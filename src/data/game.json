@@ -254,5 +254,16 @@
     "caughtLossPerSecond": 0.5,
     "healFieldSeconds": 10,
     "moveEveryTicks": 2
+  },
+  "wild": {
+    "maxBands": 8,
+    "tileCapacity": 40,
+    "thinkEverySeconds": 2,
+    "bandit": { "hp": 10, "dps": 0.9, "speed": 1.6, "symbol": "☠", "name": "Bandits" },
+    "deserters": { "checkEverySeconds": 10, "minDistance": 40, "minSoldiers": 150, "share": 0.3 },
+    "outlaws": { "everySeconds": 240, "firstAfterSeconds": 300, "size": 80, "minDistance": 15, "maxDistance": 60 },
+    "raid": { "minCount": 60, "range": 70, "guardPer": 50, "stealPerBanditPerSecond": 0.02, "joinShare": 0.1, "fleeOdds": 1.5, "fleeRadius": 8, "growPerSecond": 0.3, "max": 500 },
+    "rejoin": { "radius": 6, "odds": 3 },
+    "minCount": 5
   }
 }

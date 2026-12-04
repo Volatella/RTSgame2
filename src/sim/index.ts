@@ -9,3 +9,4 @@ export { boxSum } from './grid';
 export * from './morale';
 export * from './structures';
 export * from './wounded';
+export * from './wild';

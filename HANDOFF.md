@@ -1,6 +1,10 @@
 # Handoff
 
-## Where things stand (Phase 6 started: v0.6.1, the wounded)
+## Where things stand (Phase 6: v0.6.2, bandits)
+
+0.6.2: the wild, a third force (`src/sim/wild.ts`, `WildBand` in state.ts): deserters and outlaw camps, raids on rich towns, rejoining. Fights the kingdoms inside `fight` via `wildFight`. AI v AI seed 12345: outlaw camps from minute 9, deserters at minute 12, all hunted down; 20.8 ms per tick average over 16 minutes. The user has since sent many design changes (see PLAN.md "Direction, 2026-12-04 evening"); rewrite the plan around them before building more.
+
+## v0.6.1
 
 0.6.1: wounded walk home to heal and rejoin (`src/sim/wounded.ts`; `buildFieldMany` in field.ts gives a distance field to several places). AI v AI seed 12345: by minute 14 each side has ~500 wounded on the road and 2,400–3,300 healed back; 18 ms per tick average over 14 minutes. Next: 0.6.2 deserters and bandits.
 

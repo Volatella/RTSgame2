@@ -22,6 +22,7 @@ import { cfg, K, KIND, T, TPS } from './config';
 import { passable, tileOf } from './map';
 import type { Army, Side, SimState, Structure } from './state';
 import { addStructure } from './structures';
+import { wildCentre } from './wild';
 
 const DEFEND = -2;
 const CAPITAL = -3;
@@ -50,6 +51,17 @@ function strengthNear(s: SimState, side: Side, cx: number, cy: number, r: number
   let n = 0;
   for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(size - 1, Math.floor(cy + r)); y++)
     for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(size - 1, Math.floor(cx + r)); x++) n += t[y * size + x];
+  return n;
+}
+
+/** Enemy soldiers plus wild fighters (bandits...) near a point. */
+function hostileNear(s: SimState, foe: Side, cx: number, cy: number, r: number): number {
+  const size = s.map.size;
+  const W = s.wildTot;
+  let n = strengthNear(s, foe, cx, cy, r);
+  if (!s.wilds.length) return n;
+  for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(size - 1, Math.floor(cy + r)); y++)
+    for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(size - 1, Math.floor(cx + r)); x++) n += W[y * size + x];
   return n;
 }
 
@@ -140,13 +152,25 @@ function think(s: SimState, side: Side): void {
     const onOurLand = s.owner[tileOf(s.map, p)] === side;
     if (onOurLand || Math.hypot(p.x - home.x, p.y - home.y) < c.threatRadius) threats.push({ ...p, n: e.count });
   }
-  threats.sort((p, q) => q.n - p.n);
-  for (const t of threats) {
+  // Bandits on our land or near one of our towns.
+  const wildThreat = new Set<number>();
+  for (const w of s.wilds) {
+    if (w.count < c.threatSoldiers) continue;
+    const p = wildCentre(s, w);
+    const close = s.owner[tileOf(s.map, p)] === side || s.structures.some((t) => t.side === side && t.kind === 'town' && Math.hypot(t.x - p.x, t.y - p.y) < c.threatRadius);
+    if (close) {
+      threats.push({ ...p, n: w.count });
+      wildThreat.add(threats.length - 1);
+    }
+  }
+  const order = threats.map((_, k) => k).sort((p, q) => threats[q].n - threats[p].n);
+  for (const k of order) {
+    const t = threats[k];
     const need = t.n * c.attackOdds;
     let got = 0;
     for (const a of [...free].sort((p, q) => dist(at(p), t) - dist(at(q), t))) {
       if (got >= need) break;
-      take(a, DEFEND, 'Defending our land', t.x, t.y);
+      take(a, DEFEND, wildThreat.has(k) ? 'Hunting bandits' : 'Defending our land', t.x, t.y);
       got += a.count;
     }
   }
@@ -258,8 +282,8 @@ function think(s: SimState, side: Side): void {
   for (const a of crew) {
     if (a.manual) continue;
     const here = at(a);
-    if (strengthNear(s, foe, here.x, here.y, w.fleeRadius) >= b.threatSoldiers) {
-      const to = safe.filter((p) => strengthNear(s, foe, p.x, p.y, w.fleeRadius) < b.threatSoldiers).sort((p, q) => dist(here, p) - dist(here, q))[0] ?? home;
+    if (hostileNear(s, foe, here.x, here.y, w.fleeRadius) >= b.threatSoldiers) {
+      const to = safe.filter((p) => hostileNear(s, foe, p.x, p.y, w.fleeRadius) < b.threatSoldiers).sort((p, q) => dist(here, p) - dist(here, q))[0] ?? home;
       take(a, FLEE, 'Fleeing to safety', to.x, to.y);
       a.paving = false;
     } else workers.push(a);
@@ -367,9 +391,11 @@ function work(s: SimState, side: Side, bands: Army[], at: (a: Army) => P, take: 
     const near = (p: P) => Math.hypot(p.x - here.x, p.y - here.y);
 
     // Raiders close by that it can beat.
-    const enemy = strengthNear(s, foe, here.x, here.y, b.threatRadius);
+    const enemy = hostileNear(s, foe, here.x, here.y, b.threatRadius);
     if (!a.civilian && enemy >= b.threatSoldiers && a.count >= enemy) {
-      const e = nearestEnemy(s, foe, here);
+      const e1 = nearestEnemy(s, foe, here);
+      const e2 = nearestWild(s, here, b.threatRadius);
+      const e = e1 && e2 ? (dist(e1, here) <= dist(e2, here) ? e1 : e2) : (e1 ?? e2);
       if (e) {
         take(a, LOCAL, 'Driving off raiders', e.x, e.y);
         continue;
@@ -669,6 +695,20 @@ function nearestEnemy(s: SimState, foe: Side, p: P): P | null {
     if (e.side !== foe || e.count < 1) continue;
     const c = armyCentre(s, e);
     const d = Math.hypot(c.x - p.x, c.y - p.y);
+    if (d < bd) {
+      bd = d;
+      best = c;
+    }
+  }
+  return best;
+}
+
+function nearestWild(s: SimState, p: P, r: number): P | null {
+  let best: P | null = null;
+  let bd = r;
+  for (const w of s.wilds) {
+    const c = wildCentre(s, w);
+    const d = dist(c, p);
     if (d < bd) {
       bd = d;
       best = c;
