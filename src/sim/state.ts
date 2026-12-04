@@ -36,6 +36,12 @@ export interface Structure {
   hp: number;
   /** Placed by an order (the generals send builders), not started by an army on its own. */
   ordered: boolean;
+  /** 1..3: palisade, stone, citadel (forts); village, town, city (towns). */
+  level: number;
+  /** Forts: work put into the next upgrade. */
+  work: number;
+  /** Towns: people living there. */
+  people: number;
 }
 
 /** Something worth telling the player. Rebuilt every tick; not part of the state hash. */
@@ -94,8 +100,11 @@ export interface SideState {
   cap: number;
   /** Tiles of territory joined to the capital. */
   land: number;
-  /** Finished towns joined to the capital. */
+  /** Finished towns joined to the capital, the recruits and cap they bring, and people in all towns. */
   towns: number;
+  townRate: number;
+  townCap: number;
+  people: number;
   /** Digging-in speed factor (timber). */
   digIn: number;
   alive: number;
@@ -145,6 +154,12 @@ export interface SimState {
   broken: [Uint8Array, Uint8Array];
   /** Distance field to each side's capital (where routers run). Derived from the map. */
   home: [Float32Array, Float32Array];
+  /** Soldier-steps through each tile (fades slowly); busy tiles become roads. */
+  traffic: Float32Array;
+  /** 0 none, 1 track, 2 road. Faster marching. */
+  road: Uint8Array;
+  /** Farmland round towns: -1 none, else the side farming it. */
+  farm: Int8Array;
   /** Ticks each side's soldiers on a tile have been in contact (for cavalry charges). */
   contact: [Uint16Array, Uint16Array];
   structures: Structure[];
@@ -170,6 +185,9 @@ export function createState(opts: NewGameOptions): SimState {
     cap: 0,
     land: 0,
     towns: 0,
+    townRate: 0,
+    townCap: 0,
+    people: 0,
     digIn: 1,
     alive: 0,
     spawned: 0,
@@ -195,6 +213,9 @@ export function createState(opts: NewGameOptions): SimState {
     tot: [new Float32Array(N), new Float32Array(N)],
     totK: [kindLayers(N), kindLayers(N)],
     contact: [new Uint16Array(N), new Uint16Array(N)],
+    traffic: new Float32Array(N),
+    road: new Uint8Array(N),
+    farm: new Int8Array(N).fill(-1),
     morale: [new Float32Array(N).fill(1), new Float32Array(N).fill(1)],
     broken: [new Uint8Array(N), new Uint8Array(N)],
     home: [buildField(map, map.bases[0].x, map.bases[0].y), buildField(map, map.bases[1].x, map.bases[1].y)],
@@ -237,7 +258,7 @@ export function addArmy(s: SimState, side: Side, x: number, y: number, garrison 
     manualTicks: 0,
     holdTicks: 0,
     doing: garrison ? 'Guarding the capital' : 'Forming up',
-    field: buildField(s.map, x, y),
+    field: buildField(s.map, x, y, undefined, s.road),
     count: 0,
     counts: new Array(K).fill(0),
     arrived: 0,

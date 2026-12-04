@@ -205,12 +205,13 @@ export function fight(s: SimState): void {
     const fc = cfg.structures.fort;
     const e = 1 - st.side;
     const enemy = s.tot[e];
-    const R = fc.towerRange;
+    const R = fc.towerRange[st.level - 1];
+    const towerDps = fc.towerDps[st.level - 1];
     let n = 0;
     for (let y = Math.max(0, Math.floor(st.y - R)); y <= Math.min(size - 1, Math.floor(st.y + R)); y++)
       for (let x = Math.max(0, Math.floor(st.x - R)); x <= Math.min(size - 1, Math.floor(st.x + R)); x++) n += enemy[y * size + x];
     if (n <= 0) continue;
-    const per = (fc.towerDps * DT) / n;
+    const per = (towerDps * DT) / n;
     for (let y = Math.max(0, Math.floor(st.y - R)); y <= Math.min(size - 1, Math.floor(st.y + R)); y++)
       for (let x = Math.max(0, Math.floor(st.x - R)); x <= Math.min(size - 1, Math.floor(st.x + R)); x++) {
         const j = y * size + x;
@@ -225,7 +226,7 @@ export function fight(s: SimState): void {
     const routing = s.broken[side];
     const routHit = cfg.morale.routDamageTaken;
     const cover = fortCover[side];
-    const fortHit = cfg.structures.fort.damageTaken;
+    const fortHit = [1, ...cfg.structures.fort.damageTaken];
     const hasCover = cover.length === N;
     for (let k = 0; k < K; k++) {
       const d = dmg[side][k];
@@ -234,7 +235,7 @@ export function fight(s: SimState): void {
       const hp = KIND_HP[k];
       for (let i = 0; i < N; i++) {
         if (d[i] <= 0 || t[i] <= 0) continue;
-        const def = TERRAIN_DEFENSE[terrain[i]] * (1 - c.entrenchDefense * ent[i]) * (routing[i] ? routHit : 1) * (hasCover && cover[i] ? fortHit : 1);
+        const def = TERRAIN_DEFENSE[terrain[i]] * (1 - c.entrenchDefense * ent[i]) * (routing[i] ? routHit : 1) * (hasCover ? fortHit[cover[i]] : 1);
         const killed = Math.min(t[i], (d[i] * def) / hp);
         lr[i] = killed / t[i];
       }

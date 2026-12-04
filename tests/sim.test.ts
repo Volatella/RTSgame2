@@ -4,6 +4,7 @@ import { moveArmies } from '../src/sim/armies';
 import { applyLosses, fight, sumArmies } from '../src/sim/combat';
 import { buildField } from '../src/sim/field';
 import { routingShare, updateMorale } from '../src/sim/morale';
+import { addStructure, updateLand } from '../src/sim/structures';
 
 describe('map', () => {
   it('is symmetric under a half turn and every node is reachable', () => {
@@ -130,5 +131,39 @@ describe('simulation', () => {
     };
     expect(setup(true)).toBeGreaterThan(0.5);
     expect(setup(false)).toBe(0);
+  });
+
+  it('a town in supply grows and farms the plains round it', () => {
+    const s = createState({ seed: 5, ai: [false, false] });
+    const b = s.map.bases[0];
+    // Own and supply a patch of land, with a finished village on it.
+    const t = addStructure(s, 0, 'town', b.x + 12, b.y, false)!;
+    expect(t).not.toBeNull();
+    t.progress = 1;
+    t.people = cfg.structures.town.startPeople;
+    for (let i = 0; i < s.owner.length; i++) {
+      const x = i % s.map.size;
+      const y = Math.floor(i / s.map.size);
+      if (Math.hypot(x - t.x, y - t.y) < 10) s.owner[i] = 0;
+    }
+    for (let k = 0; k < 120; k++) updateLand(s, () => true);
+    let farms = 0;
+    for (let i = 0; i < s.farm.length; i++) if (s.farm[i] === 0) farms++;
+    expect(farms).toBeGreaterThan(10);
+    expect(t.people).toBeGreaterThan(cfg.structures.town.startPeople * 1.5);
+  });
+
+  it('busy tiles become roads, and routes follow roads', () => {
+    const s = createState({ seed: 5, ai: [false, false] });
+    const b = s.map.bases[0];
+    const y = Math.floor(b.y);
+    const x0 = Math.floor(b.x) + 3;
+    const goal = { x: x0 + 12, y: y + 0.5 };
+    const before = buildField(s.map, goal.x, goal.y)[y * s.map.size + x0];
+    for (let x = x0; x <= x0 + 12; x++) s.traffic[y * s.map.size + x] = cfg.roads.roadAt + 1;
+    updateLand(s, () => true);
+    expect(s.road[y * s.map.size + x0 + 5]).toBe(2);
+    const after = buildField(s.map, goal.x, goal.y, undefined, s.road)[y * s.map.size + x0];
+    expect(after).toBeLessThan(before);
   });
 });

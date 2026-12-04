@@ -109,8 +109,42 @@
     "damagePerEnemy": 0.5,
     "regenPerSecond": 5,
     "minSpacing": 8,
-    "fort": { "buildCost": 4000, "hp": 3000, "max": 6, "coverRadius": 4, "damageTaken": 0.6, "towerRange": 6, "towerDps": 15, "territoryRadius": 3 },
-    "town": { "buildCost": 6000, "hp": 4000, "max": 6, "rate": 5, "cap": 3000, "territoryRadius": 4 }
+    "//levels": "Per-level lists: index 0 is level 1. Forts: palisade, stone, citadel. Towns: village, town, city.",
+    "fort": {
+      "buildCost": 4000, "max": 6,
+      "upgradeCost": [6000, 10000],
+      "levelNames": ["palisade fort", "stone fort", "citadel"],
+      "hp": [3000, 6000, 10000],
+      "coverRadius": [4, 5, 6],
+      "damageTaken": [0.6, 0.45, 0.3],
+      "towerRange": [6, 7, 8],
+      "towerDps": [15, 30, 50],
+      "territoryRadius": [3, 4, 5]
+    },
+    "town": {
+      "buildCost": 6000, "max": 6,
+      "levelNames": ["village", "town", "city"],
+      "levelAtPeople": [1000, 3000],
+      "hp": [4000, 7000, 12000],
+      "territoryRadius": [4, 6, 8],
+      "farmRadius": [3, 5, 7],
+      "startPeople": 200,
+      "baseRoom": 300,
+      "roomPerFarm": 40,
+      "growthPerSecond": 0.01,
+      "newFarmsPerSecond": 2,
+      "siegeLossPerSecond": 0.02,
+      "rate": 2,
+      "ratePer1000People": 4,
+      "capPerPerson": 2
+    }
+  },
+  "roads": {
+    "//": "Traffic is soldier-steps through a tile; it fades by fadePerSecond. Above trackAt a track forms, above roadAt a road. Roads never vanish.",
+    "trackAt": 3000,
+    "roadAt": 15000,
+    "fadePerSecond": 0.001,
+    "speed": [1, 1.3, 1.7]
   },
   "goals": {
     "max": 8,

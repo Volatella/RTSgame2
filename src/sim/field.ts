@@ -3,7 +3,9 @@
 // neighbours; slow terrain costs more, impassable tiles are never entered and
 // diagonal steps may not cut the corner of an impassable tile.
 
-import { TERRAIN_SPEED } from './config';
+import { cfg, TERRAIN_SPEED } from './config';
+
+const ROAD_SPEED = Float64Array.from(cfg.roads.speed);
 import type { MapData } from './map';
 
 export const UNREACHABLE = 1e9;
@@ -28,7 +30,8 @@ const LEN = Float64Array.from(NEIGHBOURS.map((v) => v[2]));
 let heapIdx = new Int32Array(1024);
 let heapKey = new Float64Array(1024);
 
-export function buildField(m: MapData, goalX: number, goalY: number, out?: Float32Array): Float32Array {
+/** `road` (optional): tracks and roads make tiles quicker to cross, so routes follow them. */
+export function buildField(m: MapData, goalX: number, goalY: number, out?: Float32Array, road?: Uint8Array): Float32Array {
   const size = m.size;
   const N = size * size;
   const dist = out ?? new Float32Array(N);
@@ -116,7 +119,7 @@ export function buildField(m: MapData, goalX: number, goalY: number, out?: Float
       if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
       const j = ny * size + nx;
       if (done[j]) continue;
-      const sp = speed[ter[j]];
+      const sp = speed[ter[j]] * (road ? ROAD_SPEED[road[j]] : 1);
       if (sp <= 0) continue;
       if (k >= 4 && (speed[ter[y * size + nx]] <= 0 || speed[ter[ny * size + x]] <= 0)) continue;
       const nd = di + LEN[k] / sp;

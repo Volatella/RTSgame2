@@ -79,6 +79,16 @@ function think(s: SimState, side: Side): void {
     if (a.arrived >= cfg.army.arrivedShare * a.count) a.manualTicks += c.thinkEveryTicks;
     if (a.manualTicks >= cfg.goals.manualReleaseSeconds * TPS) a.manual = false;
   }
+  // A garrison led away by hand goes back to the capital once it is handed back.
+  const gar = s.armies.find((a) => a.side === side && a.garrison);
+  if (gar) {
+    if (gar.manual && gar.arrived >= cfg.army.arrivedShare * gar.count) gar.manualTicks += c.thinkEveryTicks;
+    if (gar.manual && gar.manualTicks >= cfg.goals.manualReleaseSeconds * TPS) gar.manual = false;
+    if (!gar.manual && Math.hypot(gar.x - home.x, gar.y - home.y) > 2) {
+      send(s, gar, home.x, home.y);
+      gar.doing = 'Returning to the capital';
+    } else if (!gar.manual) gar.doing = 'Guarding the capital';
+  }
   const free = new Set(field.filter((a) => !a.manual));
   const g = cfg.goals;
 

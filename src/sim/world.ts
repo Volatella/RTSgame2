@@ -12,7 +12,7 @@ import { lossRatio } from './combat';
 import { boxSum } from './grid';
 import { passable, tileOf } from './map';
 import type { Side, SimState } from './state';
-import { updateFortCover } from './structures';
+import { updateFortCover, updateLand } from './structures';
 
 let infl: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
 let connected: [Uint8Array, Uint8Array] = [new Uint8Array(0), new Uint8Array(0)];
@@ -57,7 +57,7 @@ export function updateTerritory(s: SimState): void {
   // Finished forts and towns hold the ground round them.
   for (const st of s.structures) {
     if (st.progress < 1) continue;
-    const R = cfg.structures[st.kind].territoryRadius;
+    const R = cfg.structures[st.kind].territoryRadius[st.level - 1];
     for (let y = Math.floor(st.y - R); y <= Math.floor(st.y + R); y++)
       for (let x = Math.floor(st.x - R); x <= Math.floor(st.x + R); x++) {
         if (x < 0 || y < 0 || x >= size || y >= size) continue;
@@ -156,11 +156,25 @@ export function updateTerritory(s: SimState): void {
       if (reg[i] >= 0) count[reg[i]][side]++;
     }
     s.sides[side].land = land;
-    // Towns pay while joined to the capital.
+    // Towns pay while joined to the capital: a little for the town, more for its people.
+    const tc = cfg.structures.town;
     let towns = 0;
-    for (const st of s.structures)
-      if (st.side === side && st.kind === 'town' && st.progress >= 1 && con[tileOf(s.map, st)]) towns++;
-    s.sides[side].towns = towns;
+    let rate = 0;
+    let cap = 0;
+    let people = 0;
+    for (const st of s.structures) {
+      if (st.side !== side || st.kind !== 'town' || st.progress < 1) continue;
+      people += st.people;
+      if (!con[tileOf(s.map, st)]) continue;
+      towns++;
+      rate += tc.rate + (tc.ratePer1000People * st.people) / 1000;
+      cap += tc.capPerPerson * st.people;
+    }
+    const sd = s.sides[side];
+    sd.towns = towns;
+    sd.townRate = rate;
+    sd.townCap = cap;
+    sd.people = people;
   }
   s.regions.forEach((r, k) => {
     const tiles = Math.max(1, s.map.regions[k].tiles);
@@ -171,6 +185,8 @@ export function updateTerritory(s: SimState): void {
     s.regions.forEach((r, k) => (dig += cfg.regions[s.map.regions[k].kind].digIn * r.held[side]));
     s.sides[side].digIn = dig;
   }
+
+  updateLand(s, (side, i) => s.supplied[side][i] === 1);
 
   // Digging in: soldiers that stay on their own land dig in; empty ground fills back in.
   const c = cfg.combat;

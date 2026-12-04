@@ -1,21 +1,15 @@
 # Handoff
 
-## Where things stand (Phase 3 done: goals, not micromanagement)
+## Where things stand (Phase 4 done: living land, v0.4.0)
 
-The user found Phase 2 hard to control and hard to read, and asked for "part RTS, part god simulator": units that act on their own, spread out, take positions, dig in and build towns and forts. PLAN.md was rewritten first (brief, pillars, "Goals and structures" section, phase table).
+Phase 3 (goals, forts and towns, morale, readable screen) plus Phase 4: towns with people that grow from village to town to city, farms round towns, roads from traffic, fort levels. Every change is now merged by Claude straight away (user request); version numbers in package.json and CHANGELOG.md.
 
-Built:
-- **Generals run both sides.** The AI (`ai.ts`) now plays the player's side too. The player places **goal markers** (attack here, hold here) and **building sites** (fort, town); the generals send armies, choose recipes and shares, create and merge armies. Any army can still be taken over (select, right-click): it is **hand-led** (✋) until a minute after it arrives, or until "Let it act alone" (L).
-- **Forts and towns** (`structures.ts`): built by soldiers standing at the site; forts cut damage taken nearby and shoot; towns add recruits, cap and supply; both hold their ground as territory; enemies with no defenders there wear them down. The generals start towns in regions they hold and forts where an army has held a spot for a minute.
-- **Morale and rout** (`morale.ts`): per-tile morale that moves with the soldiers; outnumbered, flanked, losing or cut-off tiles break, stop fighting and run home, then rally and return.
-- **Readable screen**: one badge per army at its centre (number, size; own armies also say what they are doing), a dashed arrow to where it is going, a glowing front line, ⚔ battle markers with a who-has-more bar, goal markers, forts and towns with build rings and hp bars, routers drawn pale, territory as a light wash with a line only where the two sides meet. Top bar: soldiers you v enemy as a bar, recruits per second (hover for where they come from), regions, towns and forts, capitals. Plain messages (click one to look there). Tips bar for new players. Tools bar at the bottom (keys 1–5). Side panel: armies and what they are doing, goals, building sites, regions; old controls (recipes, shares, split, merge, detach) are gone from the UI (the sim still has them).
+**The user's direction (2026-12-04): autonomy is the keyword.** Matches should feel like a world coming to life, not a StarCraft match; big armies should break up into many semi-autonomous bands that march in formation when needed and otherwise work on their own. PLAN.md has this as Phase 5, "Bands and a living world", with a design. Build that next.
 
 ### Measured (this container, no GPU)
-- `npm test`: 6 tests pass (adds: a surrounded block breaks, an even frontal fight holds).
-- `npm run headless -- --determinism`: PASS.
-- `npm run headless -- --bench`: 50,000 v 50,000, **8.4 ms per tick** average (was 5.5 before morale), worst 68 ms.
-- AI v AI 15 min, seed 12345: each side builds ~6 towns by minute 13, routs of a few hundred soldiers at a time along the front; 10.8 ms per tick with ~45,000 alive, worst 113 ms (one tick over budget). No forts built without player goals in that run (armies rarely hold a spot for a full minute).
-- Browser (headless Chromium, software drawing, 4× speed): 37–46 fps zoomed out, ~21 fps zoomed into a battle; sim 10–13 ms per tick. At 1× speed the sim costs a quarter as much per second.
+- `npm test`: 8 tests pass (adds: a town in supply grows and farms; busy tiles become roads and routes follow them).
+- AI v AI 15 min, seed 12345: by minute 15 each side has 5–6 towns (one city, one town, the rest villages), ~11,000 people, ~780 road tiles; 10.5 ms per tick with ~55,000 soldiers alive, worst 116 ms.
+- Earlier numbers (Phase 3): bench 50k v 50k 8.4 ms per tick; browser 37–46 fps zoomed out at 4×.
 
 ### Launcher and updates
 - `Play (Windows).bat` / `Play (Mac).command` -> `npm run play` (`scripts/play.mjs`). First run puts an "RTS 2D" button on the desktop that starts the launcher.
@@ -35,7 +29,6 @@ Built:
 - Frame rate not measured on a real machine.
 
 ## Next session: ambitious plan
-1. **Play-test feedback first**: ask the user how goals feel. Likely asks: a "stance" per goal (raid, siege, hold to the last), drawing a line to hold instead of a point, priorities between goals.
-2. **Phase 4, living land**: towns grow (village → town → city) with population that feeds recruits; farms appear round towns; roads form on paths armies use a lot and make them faster; forts upgrade (palisade → stone → citadel). All per-tile layers, cheap.
-3. Smarter generals: keep a reserve; send it at a breaking enemy sector; pull back an army that is about to break; use forts as anchors of a line.
-4. Performance: morale update and region/town scans every tick could run every 2 ticks; profile with `NODE_OPTIONS=--cpu-prof npm run headless -- --bench`.
+1. **Phase 5, bands and a living world** (see PLAN.md "Bands"): many small bands per side, each choosing its own work (fight, build, settle, guard, patrol); formations for goals; watchtowers; roads paved between towns; villages anywhere good. Field cache shared by destination, budget of field builds per tick.
+2. Then the commander AI (Phase 6) on top of bands: reserves, breakthroughs, pulling back breaking bands.
+3. Performance: morale every 2 ticks; profile with `NODE_OPTIONS=--cpu-prof npm run headless -- --bench`.
