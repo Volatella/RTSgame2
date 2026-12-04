@@ -7,6 +7,7 @@ import { routingShare, updateMorale } from '../src/sim/morale';
 import { addStructure, updateLand } from '../src/sim/structures';
 import { checkOutcome } from '../src/sim/world';
 import { updateWounded } from '../src/sim/wounded';
+import { addWild } from '../src/sim/wild';
 
 describe('map', () => {
   it('is symmetric under a half turn and every node is reachable', () => {
@@ -219,6 +220,29 @@ describe('simulation', () => {
     expect(s.sides[0].healed).toBeGreaterThan(50);
     expect(left + s.sides[0].healed).toBeGreaterThan(99);
     expect(g.count - before).toBeCloseTo(s.sides[0].healed, 3);
+  });
+
+  it('bandits raid an unguarded town, and soldiers next to them cut them down', () => {
+    const s = createState({ seed: 5, ai: [false, false] });
+    const b = s.map.bases[0];
+    const t = addStructure(s, 0, 'town', b.x + 30, b.y, false)!;
+    t.progress = 1;
+    t.people = 2000;
+    const w = addWild(s, 'bandit', t.x, t.y + 2, -1);
+    w.layer[tileOf(s.map, { x: t.x, y: t.y + 2 })] = 200;
+    w.x0 = w.x1 = Math.floor(t.x);
+    w.y0 = w.y1 = Math.floor(t.y + 2);
+    w.raid = t.id;
+    w.count = 200;
+    for (let k = 0; k < 20 * TPS; k++) step(s);
+    expect(t.people).toBeLessThan(1950);
+    const before = s.wilds[0]?.count ?? 0;
+    expect(before).toBeGreaterThan(50);
+    // A band of soldiers walks up to them.
+    s.armies.find((a) => a.garrison && a.side === 0)!.layers[0][tileOf(s.map, { x: t.x + 1, y: t.y + 2 })] += 400;
+    resetBounds(s.armies.find((a) => a.garrison && a.side === 0)!);
+    for (let k = 0; k < 20 * TPS; k++) step(s);
+    expect(s.wilds[0]?.count ?? 0).toBeLessThan(before * 0.5);
   });
 });
 

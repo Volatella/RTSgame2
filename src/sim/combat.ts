@@ -16,6 +16,7 @@ import { cfg, DT, K, KIND, KIND_HP, KINDS, TERRAIN_ATTACK, TERRAIN_DEFENSE, TPS 
 import { boxSum } from './grid';
 import { kindLayers, type SimState } from './state';
 import { fortCover } from './structures';
+import { wildFight } from './wild';
 
 let near: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
 let inRange: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
@@ -241,6 +242,9 @@ export function fight(s: SimState): void {
         for (let d = 0; d < K; d++) dmg[e][d][j] += per * s.totK[e][d][j];
       }
   }
+
+  // The wild (bandits) and the kingdoms.
+  wildFight(s, dmg);
 
   // Damage to losses.
   for (const side of [0, 1] as const) {

@@ -2,6 +2,12 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.6.2: bandits
+- A third force, the wild: bandits (dark marks, grey ☠ badge, ⛺ camp) fight anyone near them.
+- Soldiers routing far from home may desert and turn bandit; deserters who meet a big band of their old kingdom come back.
+- Outlaw camps appear in the wilds from minute 5.
+- Bandits raid the richest, least guarded town in reach: they steal people and burn farms. Your generals hunt them; your workers run from them.
+
 ## v0.6.1: the wounded
 - 40% of soldiers lost in a fight are only wounded. They walk (pale crosses) to the nearest town or the capital, heal there and rejoin a band.
 - Enemies who catch the wounded on the way cut them down.

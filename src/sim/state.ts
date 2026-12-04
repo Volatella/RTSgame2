@@ -50,6 +50,36 @@ export interface Structure {
   name: string;
 }
 
+export type WildKind = 'bandit' | 'undead' | 'monster';
+
+/**
+ * A band of the wild: a third force that belongs to no kingdom and fights
+ * anyone next to it. One density layer (no unit types), its own camp.
+ */
+export interface WildBand {
+  id: number;
+  kind: WildKind;
+  layer: Float32Array;
+  /** Bounding box of its tiles (x0 > x1 when empty). */
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  count: number;
+  /** Its camp (bandits), barrow (undead) or den (monsters). */
+  homeX: number;
+  homeY: number;
+  /** Where it is going, and the field that leads there. */
+  x: number;
+  y: number;
+  field: Float32Array;
+  /** Deserters remember their kingdom (-1: none). */
+  from: number;
+  doing: string;
+  /** Structure id it is raiding (-1 none). */
+  raid: number;
+}
+
 /** Something worth telling the player. Rebuilt every tick; not part of the state hash. */
 export interface GameEvent {
   side: Side;
@@ -185,6 +215,10 @@ export interface SimState {
   contact: [Uint16Array, Uint16Array];
   structures: Structure[];
   nextId: number;
+  /** Bandits (and later undead and monsters): the wild, a third force. */
+  wilds: WildBand[];
+  /** Wild fighters per tile, all bands together. Rebuilt every tick. */
+  wildTot: Float32Array;
   /** Option: big towns may rebel. */
   rebellion: boolean;
   /** Distance fields by target tile, shared by armies going to the same place. Derived, not hashed. */
@@ -253,6 +287,8 @@ export function createState(opts: NewGameOptions): SimState {
     healField: [buildField(map, map.bases[0].x, map.bases[0].y), buildField(map, map.bases[1].x, map.bases[1].y)],
     structures: [],
     nextId: 1,
+    wilds: [],
+    wildTot: new Float32Array(N),
     rebellion: opts.rebellion ?? true,
     fields: new Map(),
     events: [],

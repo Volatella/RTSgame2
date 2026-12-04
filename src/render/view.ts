@@ -13,7 +13,8 @@ import { maxHp } from '../sim/structures';
 import { deaths } from '../sim/combat';
 import { cfg, K, KIND, KINDS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
-import type { Army, Side, SimState, Structure } from '../sim/state';
+import type { Army, Side, SimState, Structure, WildBand } from '../sim/state';
+import { kindCfg, wildCentre } from '../sim/wild';
 import { drawTerrain } from './terrainImage';
 
 export interface Camera {
@@ -52,6 +53,8 @@ export function armyColor(a: Army): string {
 }
 /** Each unit type a little lighter or darker than its army's colour. */
 const KIND_TINT = [0, 0.25, 0.5, -0.35, 0.65];
+const WILD_COLOUR: Record<string, string> = { bandit: 'rgb(48,40,52)', undead: 'rgb(150,170,140)', monster: 'rgb(110,60,30)' };
+
 function tint([r, g, b]: [number, number, number], t: number): string {
   const f = (v: number) => Math.round(t >= 0 ? v + (255 - v) * t : v * (1 + t));
   return `rgb(${f(r)},${f(g)},${f(b)})`;
@@ -524,6 +527,44 @@ export class View {
     // Army badges: size, what they are doing and where they are going.
     this.badges = [];
     for (const a of s.armies) this.drawBadge(ctx, a, ox, oy, z, viewer, selected.has(a.id), time);
+    for (const wb of s.wilds) this.drawWild(ctx, wb, ox, oy, z);
+  }
+
+  /** A wild band: its camp, and a grey badge with its size and what it is up to. */
+  private drawWild(ctx: CanvasRenderingContext2D, wb: WildBand, ox: number, oy: number, z: number): void {
+    const hx = ox + wb.homeX * z;
+    const hy = oy + wb.homeY * z;
+    ctx.font = '16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(wb.kind === 'bandit' ? '⛺' : '☠', hx, hy);
+    if (wb.count < 1) return;
+    const c = wildCentre(this.s, wb);
+    const sx = ox + c.x * z;
+    const sy = oy + c.y * z;
+    const n = wb.count >= 1000 ? `${(wb.count / 1000).toFixed(1)}k` : `${Math.round(wb.count)}`;
+    const text = `${kindCfg(wb.kind).symbol} ${n}`;
+    ctx.font = 'bold 12px sans-serif';
+    const bw = ctx.measureText(text).width + 12;
+    const bh = 19;
+    ctx.fillStyle = '#2e2a30';
+    ctx.strokeStyle = '#c9b98a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(sx - bw / 2, sy - bh / 2, bw, bh, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f0e6c8';
+    ctx.fillText(text, sx, sy + 1);
+    if (z >= 2.5) {
+      ctx.font = '11px sans-serif';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      const line = `${kindCfg(wb.kind).name}: ${wb.doing}`;
+      ctx.strokeText(line, sx, sy + bh / 2 + 9);
+      ctx.fillStyle = '#e8dcb8';
+      ctx.fillText(line, sx, sy + bh / 2 + 9);
+    }
   }
 
   private drawStructure(ctx: CanvasRenderingContext2D, st: Structure, sx: number, sy: number, z: number): void {
@@ -813,6 +854,28 @@ export class View {
         }
       }
     }
+    // The wild (bandits): dark marks.
+    for (const wb of s.wilds) {
+      if (wb.x0 > wb.x1) continue;
+      ctx.beginPath();
+      for (let y = Math.max(vy0, wb.y0); y <= Math.min(vy1, wb.y1); y++)
+        for (let x = Math.max(vx0, wb.x0); x <= Math.min(vx1, wb.x1); x++) {
+          const i = y * size + x;
+          const v = wb.layer[i];
+          if (v <= 0) continue;
+          const want = v / perDot;
+          let n = Math.floor(want);
+          if (hash01(i * 41 + wb.id) < want - n) n++;
+          for (let q = 0; q < n; q++) {
+            const sx = ox + (x + 0.1 + 0.8 * hash01(i * 19 + q * 5 + wb.id) + Math.sin(time * 1.1 + q + i) * 0.04) * z;
+            const sy = oy + (y + 0.1 + 0.8 * hash01(i * 23 + q * 3 + wb.id)) * z;
+            ctx.rect(sx - d / 2, sy - d / 2, d, d);
+          }
+        }
+      ctx.fillStyle = WILD_COLOUR[wb.kind];
+      ctx.fill();
+    }
+
     // The wounded, walking home to heal: small pale crosses.
     const cw = Math.max(1, d * 0.45);
     for (const side of [0, 1] as const) {
