@@ -97,9 +97,11 @@ export function updateWounded(s: SimState): void {
   }
 }
 
-/** Healed soldiers rejoin a band where they stand, by its recipe. */
-function rejoin(s: SimState, a: Army, mixSum: number, i: number, n: number): void {
+/** Healed soldiers rejoin a band (where the band is), by its recipe. */
+function rejoin(s: SimState, a: Army, mixSum: number, at: number, n: number): void {
   const size = s.map.size;
+  // They join the band where it stands, so it stays compact.
+  const i = a.hub >= 0 ? a.hub : at;
   for (let k = 0; k < K; k++) {
     if (k === KIND.WORKER) continue;
     const share = mixSum > 0 ? a.mix[k] / mixSum : k === 0 ? 1 : 0;

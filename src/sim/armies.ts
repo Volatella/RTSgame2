@@ -374,6 +374,8 @@ export function refreshArmy(s: SimState, a: Army, grow: number): void {
   const size = s.map.size;
   const F = a.field;
   const dust = cfg.army.dust;
+  // Stragglers catch up once a second per band (bands take turns).
+  const straggler = (s.tick + a.id) % 10 === 0 ? cfg.army.straggler : 0;
   const zone = zoneRadius(a);
   const xa = Math.max(0, a.x0 - grow);
   const xb = Math.min(size - 1, a.x1 + grow);
@@ -384,9 +386,15 @@ export function refreshArmy(s: SimState, a: Army, grow: number): void {
   let x1 = -1;
   let y1 = -1;
   let arrived = 0;
-  a.counts.fill(0);
+  let hub = -1;
+  let hubV = 0;
   if (a.x0 <= a.x1) {
     for (let k = 0; k < K; k++) {
+      // Types the army has none of are empty layers: skip them.
+      if (a.counts[k] <= 0) {
+        a.counts[k] = 0;
+        continue;
+      }
       const L = a.layers[k];
       let count = 0;
       for (let y = ya; y <= yb; y++) {
@@ -398,8 +406,44 @@ export function refreshArmy(s: SimState, a: Army, grow: number): void {
             L[i] = 0;
             continue;
           }
+          if (v < straggler && F[i] > zone && F[i] < UNREACHABLE) {
+            // A few stragglers left behind: they catch up with the band (one
+            // tile a tick, downhill), so bands leave no long thin trails.
+            let j = -1;
+            let bd = F[i];
+            for (let n = 0; n < 8; n++) {
+              const nx = x + NEIGHBOURS[n][0];
+              const ny = y + NEIGHBOURS[n][1];
+              if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+              const q = ny * size + nx;
+              if (F[q] < bd) {
+                bd = F[q];
+                j = q;
+              }
+            }
+            if (j >= 0) {
+              L[i] = 0;
+              L[j] += v;
+              const jx = j % size;
+              const jy = (j - jx) / size;
+              // Count it now unless the scan will still reach that tile.
+              if (j < i || jx < xa || jx > xb || jy > yb) {
+                count += v;
+                if (F[j] <= zone) arrived += v;
+                if (jx < x0) x0 = jx;
+                if (jx > x1) x1 = jx;
+                if (jy < y0) y0 = jy;
+                if (jy > y1) y1 = jy;
+              }
+              continue;
+            }
+          }
           count += v;
           if (F[i] <= zone) arrived += v;
+          if (v > hubV) {
+            hubV = v;
+            hub = i;
+          }
           if (x < x0) x0 = x;
           if (x > x1) x1 = x;
           if (y < y0) y0 = y;
@@ -409,12 +453,14 @@ export function refreshArmy(s: SimState, a: Army, grow: number): void {
       a.counts[k] = count;
     }
   }
+  if (x1 < 0) a.counts.fill(0);
   a.x0 = x0;
   a.y0 = y0;
   a.x1 = x1;
   a.y1 = y1;
   a.count = a.counts.reduce((p, q) => p + q, 0);
   a.arrived = arrived;
+  a.hub = hub;
   if (a.mode === 'move' && a.count > 0 && arrived >= cfg.army.arrivedShare * a.count) a.mode = 'attack';
 }
 
@@ -438,7 +484,8 @@ export function recruit(s: SimState): void {
   for (const side of [0, 1] as const) {
     const st = s.sides[side];
     const rg = cfg.regions;
-    const landRate = (rg.landRatePer1000Tiles * st.land) / 1000;
+    // Land pays more the more you hold, but each new tile a little less (no runaway snowball).
+    const landRate = rg.landRatePer1000Tiles * Math.pow(st.land / 1000, rg.landExponent);
     let regionRate = 0;
     let capN = sp.baseCap + (rg.landCapPer1000Tiles * st.land) / 1000;
     s.regions.forEach((r, k) => {
@@ -471,12 +518,17 @@ export function recruit(s: SimState): void {
       for (let k = 0; k < K; k++) {
         if (mix[k] <= 0) continue;
         const n = (pts * mix[k]) / w / KIND_COST[k];
-        for (let dy = -1; dy <= 1; dy++)
-          for (let dx = -1; dx <= 1; dx++) {
-            const i = tileOf(s.map, { x: b.x + dx, y: b.y + dy });
-            a.layers[k][i] += n / 9;
-            include(a, i % size, Math.floor(i / size));
-          }
+        if (!a.garrison && a.hub >= 0 && s.supplied[side][a.hub]) {
+          // Reinforcements join the band where it stands (it stays compact).
+          a.layers[k][a.hub] += n;
+          include(a, a.hub % size, Math.floor(a.hub / size));
+        } else
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) {
+              const i = tileOf(s.map, { x: b.x + dx, y: b.y + dy });
+              a.layers[k][i] += n / 9;
+              include(a, i % size, Math.floor(i / size));
+            }
         a.counts[k] += n;
         a.count += n;
         st.spawned += n;
@@ -511,7 +563,7 @@ function spawnWorkers(s: SimState, side: Side): void {
         best = a;
       }
     }
-    const i = tileOf(s.map, { x, y });
+    const i = best.hub >= 0 ? best.hub : tileOf(s.map, { x, y });
     best.layers[KIND.WORKER][i] += n;
     include(best, i % size, Math.floor(i / size));
     best.counts[KIND.WORKER] += n;
@@ -532,8 +584,10 @@ export function transfer(from: Army, into: Army, fraction: number): void {
   if (from.x0 > from.x1) return;
   const size = Math.round(Math.sqrt(from.field.length));
   for (let k = 0; k < K; k++) {
+    if (from.counts[k] <= 0) continue;
     const A = from.layers[k];
     const Bl = into.layers[k];
+    let moved = 0;
     for (let y = from.y0; y <= from.y1; y++)
       for (let x = from.x0; x <= from.x1; x++) {
         const i = y * size + x;
@@ -542,8 +596,12 @@ export function transfer(from: Army, into: Army, fraction: number): void {
         const t = v * fraction;
         A[i] -= t;
         Bl[i] += t;
+        moved += t;
         include(into, x, y);
       }
+    // Keep the counts exact: empty types are skipped by every pass.
+    from.counts[k] -= moved;
+    into.counts[k] += moved;
   }
 }
 

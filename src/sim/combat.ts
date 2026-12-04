@@ -43,6 +43,7 @@ export function sumArmies(s: SimState): void {
     if (a.x0 > a.x1) continue;
     const t = s.tot[a.side];
     for (let k = 0; k < K; k++) {
+      if (a.counts[k] <= 0) continue;
       const tk = s.totK[a.side][k];
       const L = a.layers[k];
       for (let y = a.y0; y <= a.y1; y++) {
@@ -281,6 +282,7 @@ export function applyLosses(s: SimState): void {
     let hurt = 0;
     const W = s.wounded[a.side];
     for (let k = 0; k < K; k++) {
+      if (a.counts[k] <= 0) continue;
       const lr = lossRatio[a.side][k];
       const L = a.layers[k];
       // Soldiers (not workers) are often only wounded: out of the fight, they walk home to heal.

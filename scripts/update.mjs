@@ -19,6 +19,20 @@ function mainBranch() {
   return ref ? ref.replace(/^origin\//, '') : null;
 }
 
+/** The library list in package-lock.json at a commit, without the game's own version number. */
+function libraries(ref) {
+  const text = out(['show', `${ref}:package-lock.json`]);
+  if (!text) return '';
+  try {
+    const lock = JSON.parse(text);
+    delete lock.version;
+    if (lock.packages?.['']) delete lock.packages[''].version;
+    return JSON.stringify(lock);
+  } catch {
+    return text;
+  }
+}
+
 /**
  * Looks on GitHub for a newer version.
  * state: 'current' | 'behind' | 'dirty' (local edits, will not update) | 'offline' | 'nogit'
@@ -34,8 +48,9 @@ export function checkForUpdate() {
   const needsSwitch = current !== branch;
   if (behind === 0 && !needsSwitch) return { state: 'current', branch };
   const dirty = (out(['status', '--porcelain', '--untracked-files=no']) ?? '') !== '';
-  // A changed package-lock.json means new libraries: the launcher must run again.
-  const lockChanged = git(['diff', '--quiet', 'HEAD', remote, '--', 'package-lock.json']).status !== 0;
+  // Changed libraries in package-lock.json mean the launcher must run again
+  // (a new version number alone does not count).
+  const lockChanged = libraries('HEAD') !== libraries(remote);
   return { state: dirty ? 'dirty' : 'behind', branch, behind, lockChanged };
 }
 
