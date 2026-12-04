@@ -84,9 +84,9 @@ export function addStructure(s: SimState, side: Side, kind: StructureKind, x: nu
 }
 
 /** A structure is gone: leave ruins. */
-function ruin(s: SimState, st: Structure): void {
+export function ruin(s: SimState, st: Structure): void {
   s.structures.splice(s.structures.indexOf(st), 1);
-  if (st.progress >= 1) s.ruins.push({ x: st.x, y: st.y, kind: st.kind, level: st.level, age: 0 });
+  if (st.progress >= 1) s.ruins.push({ x: st.x, y: st.y, kind: st.kind, level: st.level, age: 0, abandoned: false });
 }
 
 export function updateStructures(s: SimState): void {
@@ -95,7 +95,8 @@ export function updateStructures(s: SimState): void {
   const R = c.workRadius;
   // Ruins crumble away.
   for (const r of s.ruins) r.age += DT;
-  if (s.ruins.length && s.ruins[0].age > c.ruins.ruinSeconds) s.ruins = s.ruins.filter((r) => r.age <= c.ruins.ruinSeconds);
+  const life = (r: { abandoned: boolean }) => (r.abandoned ? cfg.settle.abandonedRuinSeconds : c.ruins.ruinSeconds);
+  if (s.ruins.some((r) => r.age > life(r))) s.ruins = s.ruins.filter((r) => r.age <= life(r));
   for (const st of [...s.structures]) {
     if (st.progress >= 1) {
       st.age += DT;

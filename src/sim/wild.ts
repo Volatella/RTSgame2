@@ -44,6 +44,8 @@ function grow(N: number): void {
 
 export function kindCfg(kind: WildKind): { hp: number; dps: number; speed: number; name: string; symbol: string } {
   switch (kind) {
+    case 'undead':
+      return cfg.wild.undead;
     default:
       return cfg.wild.bandit;
   }
@@ -87,7 +89,7 @@ function includeWild(w: WildBand, x: number, y: number): void {
 }
 
 /** Put `n` wild fighters on and round a tile. */
-function place(s: SimState, w: WildBand, x: number, y: number, n: number): void {
+export function place(s: SimState, w: WildBand, x: number, y: number, n: number): void {
   const size = s.map.size;
   const cells: number[] = [];
   for (let dy = -1; dy <= 1; dy++)
@@ -351,7 +353,7 @@ function brain(s: SimState, w: WildBand): void {
     if (best) {
       w.raid = best.id;
       go(s, w, best.x, best.y, `Raiding the ${structureName(best)}`);
-      s.events.push({ side: best.side, text: `Bandits are raiding your ${structureName(best)}!`, x: best.x, y: best.y });
+      s.events.push({ side: best.side, text: `${kindCfg(w.kind).name} are raiding your ${structureName(best)}!`, x: best.x, y: best.y });
       return;
     }
   }
@@ -377,7 +379,7 @@ function raid(s: SimState, w: WildBand): void {
       // Unopposed long enough, they take the town over.
       if (soldiersNear(s, t.side, t.x, t.y, 4) < r.guardedBelow) w.raidTicks++;
       else w.raidTicks = 0;
-      if (w.raidTicks >= r.takeTownAfterSeconds * TPS && !t.rebel) {
+      if (w.raidTicks >= r.takeTownAfterSeconds * TPS && !t.rebel && w.kind === 'bandit') {
         t.rebel = true;
         t.bandits = true;
         t.hp = maxHp(t);

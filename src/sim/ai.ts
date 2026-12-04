@@ -18,12 +18,13 @@
 // are kept steady (a band keeps its job until it is done or hopeless).
 
 import { applyCommand, armyCentre, zoneRadius } from './armies';
-import { cfg, K, KIND, T, TPS } from './config';
+import { cfg, K, KIND, TPS } from './config';
 import { passable, tileOf } from './map';
 import type { Army, Side, SimState, Structure } from './state';
 import { routingShare } from './morale';
 import { addStructure } from './structures';
 import { wildCentre } from './wild';
+import { nextFloat } from './rng';
 
 const DEFEND = -2;
 const CAPITAL = -3;
@@ -34,6 +35,7 @@ const GUARD = -7;
 const REBELS = -8;
 const FLEE = -9;
 const STAGE = -10;
+const TRADE = -11;
 const GOAL = -1000; // GOAL - goal id
 const BUILD = -1000000; // BUILD - structure id
 
@@ -395,11 +397,7 @@ function think(s: SimState, side: Side): void {
       s.events.push({ side, text: `Band ${a.label} is building a fort.`, x: a.x, y: a.y });
     }
   }
-  s.map.regions.forEach((r, k) => {
-    if (s.regions[k].held[side] < c.heldEnough) return;
-    if (r.tiles < 20 || s.structures.some((t) => t.side === side && t.kind === 'town' && Math.hypot(t.x - r.x, t.y - r.y) < cfg.bands.settleSpacing)) return;
-    if (addStructure(s, side, 'town', r.tx, r.ty, false)) s.events.push({ side, text: r.name ? `Your people are building a town in ${r.name}.` : 'Your people are building a town in new land.', x: r.tx, y: r.ty });
-  });
+  // (Towns are not ordered: they grow by themselves where people come and go; see settle.ts.)
 
   // 8. Recipes: answer what the enemy fields. Every third band is cavalry.
   const seen = new Array(K).fill(0);
@@ -469,7 +467,6 @@ function work(s: SimState, side: Side, bands: Army[], at: (a: Army) => P, take: 
     const tk = task[a.id];
     if (tk !== undefined && tk <= BUILD) busy.add(BUILD - tk);
   }
-  let settleSites: P[] | null = null;
   let towerSites: P[] | null = null;
   const paving = new Set<string>();
   for (const a of bands) if (a.paving) paving.add(pairKey(a.workA, a.workB));
@@ -521,24 +518,6 @@ function work(s: SimState, side: Side, bands: Army[], at: (a: Army) => P, take: 
       busy.add(site.id);
       take(a, BUILD - site.id, `Building a ${site.kind === 'tower' ? 'watchtower' : site.kind}`, site.x, site.y);
       continue;
-    }
-
-    // Found a village on good open land.
-    const towns = mine.filter((t) => t.kind === 'town').length;
-    if (towns < sc.town.max) {
-      settleSites ??= findSettleSites(s, side);
-      const spot: P | undefined = settleSites.filter((p) => near(p) < b.buildRange * 1.5).sort((p, q) => near(p) - near(q))[0];
-      if (spot) {
-        const t = addStructure(s, side, 'town', spot.x, spot.y, false);
-        if (t) {
-          settleSites = settleSites.filter((p) => Math.hypot(p.x - spot.x, p.y - spot.y) >= b.settleSpacing);
-          mine.push(t);
-          busy.add(t.id);
-          s.events.push({ side, text: `Band ${a.label} is founding a new village.`, x: t.x, y: t.y });
-          take(a, BUILD - t.id, 'Founding a village', t.x, t.y);
-          continue;
-        }
-      }
     }
 
     // A watchtower on the border.
@@ -596,9 +575,33 @@ function work(s: SimState, side: Side, bands: Army[], at: (a: Army) => P, take: 
     }
 
     if (a.civilian) {
-      // Nothing to build: rest in the nearest town.
-      const rest = [home, ...mine.filter((t) => t.kind === 'town' && t.progress >= 1)].sort((p, q) => near(p) - near(q))[0];
-      take(a, IDLE, 'Resting in town', rest.x - 1, rest.y + 1);
+      // Nothing to build: trade between the towns (the traffic grows hamlets and roads).
+      const towns = mine.filter((t) => t.kind === 'town' && t.progress >= 1);
+      if (cur === TRADE) {
+        const to = place(s, side, a.workA);
+        if (to && near(to) > 3) {
+          take(a, TRADE, a.workA === 0 ? 'Trading with the capital' : 'Trading', to.x, to.y);
+          continue;
+        }
+      }
+      const stops: { id: number; x: number; y: number; w: number }[] = [{ id: 0, x: home.x, y: home.y, w: s.sides[side].courtPeople + 200 }];
+      for (const t of towns) stops.push({ id: t.id, x: t.x, y: t.y, w: t.people });
+      const away = stops.filter((p) => near(p) > 6);
+      if (!away.length) {
+        take(a, IDLE, 'Resting in town', home.x - 1, home.y + 1);
+        continue;
+      }
+      let pick = nextFloat(s.rng) * away.reduce((p, q) => p + q.w, 0);
+      let to = away[away.length - 1];
+      for (const p of away) {
+        pick -= p.w;
+        if (pick <= 0) {
+          to = p;
+          break;
+        }
+      }
+      a.workA = to.id;
+      take(a, TRADE, 'Trading', to.x, to.y);
       continue;
     }
     soldierWork(s, side, a, mine, busy, near, take);
@@ -704,27 +707,6 @@ function roadToPave(s: SimState, side: Side, mine: Structure[], taken: Set<strin
   return best;
 }
 
-/** Good open land for a village: own supplied plains with plenty of plains round, away from other buildings. */
-function findSettleSites(s: SimState, side: Side): P[] {
-  const size = s.map.size;
-  const b = cfg.bands;
-  const out: { p: P; score: number }[] = [];
-  const blocked = [...s.structures, ...s.map.bases];
-  for (let y = 4; y < size - 4; y += 6)
-    for (let x = 4; x < size - 4; x += 6) {
-      const i = y * size + x;
-      if (s.owner[i] !== side || !s.supplied[side][i] || s.map.terrain[i] !== T.PLAINS) continue;
-      const p = { x: x + 0.5, y: y + 0.5 };
-      if (blocked.some((t) => Math.hypot(t.x - p.x, t.y - p.y) < b.settleSpacing)) continue;
-      let plains = 0;
-      for (let dy = -4; dy <= 4; dy++)
-        for (let dx = -4; dx <= 4; dx++) if (s.map.terrain[(y + dy) * size + x + dx] === T.PLAINS) plains++;
-      if (plains < b.settleMinPlains) continue;
-      out.push({ p, score: plains });
-    }
-  out.sort((p, q) => q.score - p.score);
-  return out.map((o) => o.p);
-}
 
 /** Spots on the edge of the side's land, facing the enemy or the wild, away from other towers and forts. */
 function findTowerSites(s: SimState, side: Side): P[] {

@@ -50,6 +50,8 @@ export interface Structure {
   age: number;
   /** A place name, given once people have lived there a while ('' until then). */
   name: string;
+  /** Seconds it has been of no use; abandoned when this grows long. */
+  idle?: number;
 }
 
 export type WildKind = 'bandit' | 'undead' | 'monster';
@@ -143,8 +145,10 @@ export interface Ruin {
   y: number;
   kind: StructureKind;
   level: number;
-  /** Seconds since it fell. */
+  /** Seconds since it fell (or was left). */
   age: number;
+  /** Left by its people rather than destroyed: the undead may rise here. */
+  abandoned: boolean;
 }
 
 export interface SideState {
@@ -241,6 +245,8 @@ export interface SimState {
   wilds: WildBand[];
   /** What is left where a structure was destroyed; building there again starts part done. Fades with age. */
   ruins: Ruin[];
+  /** Civilian traffic per tile and side (worker-seconds, fading): where enough gathers, a hamlet forms. */
+  footfall: [Float32Array, Float32Array];
   /** Wild fighters per tile, all bands together. Rebuilt every tick. */
   wildTot: Float32Array;
   /** Option: big towns may rebel. */
@@ -317,6 +323,7 @@ export function createState(opts: NewGameOptions): SimState {
     nextId: 1,
     wilds: [],
     ruins: [],
+    footfall: [new Float32Array(N), new Float32Array(N)],
     wildTot: new Float32Array(N),
     rebellion: opts.rebellion ?? true,
     fields: new Map(),

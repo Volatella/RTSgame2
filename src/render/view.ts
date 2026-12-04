@@ -52,7 +52,7 @@ export function armyColor(a: Army): string {
 }
 /** Each unit type a little lighter or darker than its army's colour. */
 /** Zoom (pixels per tile) at which structures are drawn as built things, not icons. */
-const BUILT_ZOOM = 5;
+const BUILT_ZOOM = 2.5;
 const KIND_TINT = [0, 0.25, 0.5, -0.35, 0.65];
 const WILD_COLOUR: Record<string, string> = { bandit: 'rgb(48,40,52)', undead: 'rgb(150,170,140)', monster: 'rgb(110,60,30)' };
 
@@ -612,6 +612,15 @@ export class View {
     const roof = `rgb(${rgb.join(',')})`;
     const wall = `rgb(${rgb.map((v) => Math.round(v * 0.45 + 60)).join(',')})`;
     const p = st.progress;
+    if (p < 1) {
+      // Scaffolding: the outline of what is going up.
+      const half = (st.kind === 'town' ? 1.9 : st.kind === 'fort' ? 1.6 : 0.6) * z;
+      ctx.strokeStyle = 'rgba(240,220,160,0.8)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.strokeRect(sx - half, sy - half, half * 2, half * 2);
+      ctx.setLineDash([]);
+    }
     ctx.globalAlpha = p >= 1 ? 1 : 0.7;
     if (st.kind === 'town') {
       const spread = 1 + st.level * 0.9;

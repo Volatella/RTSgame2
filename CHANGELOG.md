@@ -2,6 +2,13 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.6.9: towns grow from people
+- Your generals no longer decide "build a village here". Towns grow by themselves where people come and go: civilians (and a little, the camp followers of armies) leave footfall, and where enough piles up on your land away from other towns, a hamlet springs up.
+- Civilians with nothing to build trade between your towns, wearing roads and growing hamlets along the way.
+- Useless places are abandoned: towns that dwindle away, watchtowers far from any border, forts nobody mans far from any enemy. They are left as ruins.
+- The undead 💀 may rise from lonely abandoned ruins and go after the living. Those they kill join them.
+- Structures are drawn as buildings from a lower zoom, with scaffolding while they go up.
+
 ## v0.6.8: structures you can see, ruins and stone towers
 - Zoom in and structures are built things: towns are clusters of houses that spread as they grow, forts are walled squares with corner towers and a gate (the walls rise side by side while being built), towers are blocks of wood, then stone.
 - A fallen town is usually razed now (taken only 3 times in 10). Anything destroyed leaves ruins that crumble away over a few minutes; building there again starts half done.
