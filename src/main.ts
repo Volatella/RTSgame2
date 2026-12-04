@@ -528,6 +528,12 @@ function calendar(ticks: number): string {
 }
 const ICON = { town: '🏠', fort: '🏰', tower: '🗼' };
 
+/** The capital's name and health, or "Settlers' camp" before the first town. */
+function seat(st: { founded: boolean; courtName: string; capitalHp: number }): string {
+  if (!st.founded) return '⛺ Settlers';
+  return `♜ ${st.courtName || 'Capital'} ${Math.ceil((st.capitalHp / cfg.capital.hp) * 100)}%`;
+}
+
 function updateHud(): void {
   const now = performance.now();
   if (!panelDirty && now - lastPanel < 300) return;
@@ -551,7 +557,7 @@ function updateHud(): void {
     `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b> wounded</span>` +
     `<span title="Workers build towns, forts, watchtowers and roads">⚒ <b>${fmt(my.workers)}</b> v ${fmt(en.workers)}</span>` +
     `<span>🏠 <b>${towns(me)}</b> v ${towns(foe)} · 🏰 <b>${forts(me)}</b> v ${forts(foe)}</span>` +
-    `<span>Capital ${Math.ceil((my.capitalHp / cfg.capital.hp) * 100)}% · enemy ${Math.ceil((en.capitalHp / cfg.capital.hp) * 100)}%</span>`;
+    `<span title="Your capital is your biggest town; until the first town is built your people are a camp of settlers">${seat(my)} · enemy ${seat(en)}</span>`;
 
   const list = selectedArmies();
   const sel = list[0];

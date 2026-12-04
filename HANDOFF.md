@@ -1,6 +1,10 @@
 # Handoff
 
-## Where things stand (Phase 6: v0.6.6, water and rock)
+## Where things stand (Phase 6: v0.6.7, start with people)
+
+0.6.7: `SideState.founded/courtPeople/courtName`. world.ts `updateCourt` (called from checkOutcome every `kingdom.courtCheckSeconds`): a camp (capitalHp × `campHp`) becomes a capital in its first finished town; the court moves to a town with `courtMoveMargin` × the capital's people; the old seat becomes a town structure. view.ts draws ⛺ "Settlers" before founding and the capital's name after. Founding comes at about minute 2.5–3 on seed 12345; 9 ms per tick over 6 minutes. Next: 0.6.8 physical structures, upgrades, ruins (PLAN.md Direction 4–6).
+
+## v0.6.6 (water and rock)
 
 0.6.6: armies.ts moveArmy: a tile is "flowing" when enemies within bow range ≤ engagedEnemy; flowing tiles fill to `army.flowFill` (0.5), use linear downhill weights (wider spread) and cohesion pull × `flowCohesion`. combat.ts: packed tiles (own soldiers from `rockFrom` 0.5 to full capacity) take up to `rockDefense` 30% less damage. view.ts: marching dots drift like a current, fighting blocks pack tight. AI v AI seed 12345: 11.1 ms per tick over 12 minutes; losses by minute 12 about 5k per side (was 14k). User asked for less testing: typecheck only unless needed.
 
