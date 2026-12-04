@@ -6,6 +6,7 @@ import { buildField } from '../src/sim/field';
 import { routingShare, updateMorale } from '../src/sim/morale';
 import { addStructure, updateLand } from '../src/sim/structures';
 import { checkOutcome } from '../src/sim/world';
+import { updateWounded } from '../src/sim/wounded';
 
 describe('map', () => {
   it('is symmetric under a half turn and every node is reachable', () => {
@@ -202,4 +203,22 @@ describe('simulation', () => {
     expect(run(true)).toBe(true);
     expect(run(false)).toBe(false);
   });
+
+  it('the wounded walk to the capital, heal and rejoin a band', () => {
+    const s = createState({ seed: 5, ai: [false, false] });
+    const b = s.map.bases[0];
+    const g = s.armies.find((a) => a.side === 0 && a.garrison)!;
+    const before = g.count;
+    const i = tileOf(s.map, { x: b.x + 15, y: b.y });
+    s.wounded[0][i] = 100;
+    for (let t = 1; t <= 90 * TPS; t++) {
+      s.tick = t;
+      updateWounded(s);
+    }
+    const left = s.wounded[0].reduce((p, v) => p + v, 0);
+    expect(s.sides[0].healed).toBeGreaterThan(50);
+    expect(left + s.sides[0].healed).toBeGreaterThan(99);
+    expect(g.count - before).toBeCloseTo(s.sides[0].healed, 3);
+  });
 });
+

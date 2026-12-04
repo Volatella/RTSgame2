@@ -122,6 +122,9 @@ export interface SideState {
   /** Soldiers alive (not counting workers), and workers alive. */
   alive: number;
   workers: number;
+  /** Wounded on their way to be healed, and all healed so far. */
+  wounded: number;
+  healed: number;
   spawned: number;
   lost: number;
   nextLabel: number;
@@ -166,6 +169,10 @@ export interface SimState {
   morale: [Float32Array, Float32Array];
   /** 1 where a side's soldiers are routing (running home, not fighting). */
   broken: [Uint8Array, Uint8Array];
+  /** Wounded per tile per side: out of the fight, walking to be healed. */
+  wounded: [Float32Array, Float32Array];
+  /** Distance to each side's nearest place of healing (capital, towns). Rebuilt every few seconds. */
+  healField: [Float32Array, Float32Array];
   /** Distance field to each side's capital (where routers run). Derived from the map. */
   home: [Float32Array, Float32Array];
   /** Soldier-steps through each tile (fades slowly); busy tiles become roads. */
@@ -211,6 +218,8 @@ export function createState(opts: NewGameOptions): SimState {
     digIn: 1,
     alive: 0,
     workers: 0,
+    wounded: 0,
+    healed: 0,
     spawned: 0,
     lost: 0,
     nextLabel: 1,
@@ -240,6 +249,8 @@ export function createState(opts: NewGameOptions): SimState {
     morale: [new Float32Array(N).fill(1), new Float32Array(N).fill(1)],
     broken: [new Uint8Array(N), new Uint8Array(N)],
     home: [buildField(map, map.bases[0].x, map.bases[0].y), buildField(map, map.bases[1].x, map.bases[1].y)],
+    wounded: [new Float32Array(N), new Float32Array(N)],
+    healField: [buildField(map, map.bases[0].x, map.bases[0].y), buildField(map, map.bases[1].x, map.bases[1].y)],
     structures: [],
     nextId: 1,
     rebellion: opts.rebellion ?? true,

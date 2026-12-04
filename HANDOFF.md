@@ -1,6 +1,10 @@
 # Handoff
 
-## Where things stand (Phase 5 done: a kingdom, not a match, v0.5.0)
+## Where things stand (Phase 6 started: v0.6.1, the wounded)
+
+0.6.1: wounded walk home to heal and rejoin (`src/sim/wounded.ts`; `buildFieldMany` in field.ts gives a distance field to several places). AI v AI seed 12345: by minute 14 each side has ~500 wounded on the road and 2,400–3,300 healed back; 18 ms per tick average over 14 minutes. Next: 0.6.2 deserters and bandits.
+
+## Phase 5 (v0.5.0)
 
 Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type that builds and does not fight), watchtowers, border forts and roads built by workers, place names, rebellion (option), towns taken instead of razed, the court moving to the biggest town when a capital falls, border pushes instead of capital rushes, years and seasons, a 40,000-soldier ceiling per side. Every change is merged by Claude straight away (user request); version numbers in package.json and CHANGELOG.md.
 

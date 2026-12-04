@@ -32,6 +32,11 @@ let heapKey = new Float64Array(1024);
 
 /** `road` (optional): tracks and roads make tiles quicker to cross, so routes follow them. */
 export function buildField(m: MapData, goalX: number, goalY: number, out?: Float32Array, road?: Uint8Array): Float32Array {
+  return buildFieldMany(m, [{ x: goalX, y: goalY }], out, road);
+}
+
+/** Distance to the nearest of several goals. */
+export function buildFieldMany(m: MapData, goals: ReadonlyArray<{ x: number; y: number }>, out?: Float32Array, road?: Uint8Array): Float32Array {
   const size = m.size;
   const N = size * size;
   const dist = out ?? new Float32Array(N);
@@ -78,31 +83,33 @@ export function buildField(m: MapData, goalX: number, goalY: number, out?: Float
     return top;
   };
 
-  // Start from the passable tile nearest the goal.
-  let gx = Math.min(size - 1, Math.max(0, Math.floor(goalX)));
-  let gy = Math.min(size - 1, Math.max(0, Math.floor(goalY)));
-  if (TERRAIN_SPEED[m.terrain[gy * size + gx]] <= 0) {
-    let best = -1;
-    let bestD = Infinity;
-    for (let r = 1; r < 12 && best < 0; r++)
-      for (let y = gy - r; y <= gy + r; y++)
-        for (let x = gx - r; x <= gx + r; x++) {
-          if (x < 0 || y < 0 || x >= size || y >= size) continue;
-          const i = y * size + x;
-          if (TERRAIN_SPEED[m.terrain[i]] <= 0) continue;
-          const d = (x - gx) ** 2 + (y - gy) ** 2;
-          if (d < bestD) {
-            bestD = d;
-            best = i;
+  // Start from the passable tile nearest each goal.
+  for (const goal of goals) {
+    let gx = Math.min(size - 1, Math.max(0, Math.floor(goal.x)));
+    let gy = Math.min(size - 1, Math.max(0, Math.floor(goal.y)));
+    if (TERRAIN_SPEED[m.terrain[gy * size + gx]] <= 0) {
+      let best = -1;
+      let bestD = Infinity;
+      for (let r = 1; r < 12 && best < 0; r++)
+        for (let y = gy - r; y <= gy + r; y++)
+          for (let x = gx - r; x <= gx + r; x++) {
+            if (x < 0 || y < 0 || x >= size || y >= size) continue;
+            const i = y * size + x;
+            if (TERRAIN_SPEED[m.terrain[i]] <= 0) continue;
+            const d = (x - gx) ** 2 + (y - gy) ** 2;
+            if (d < bestD) {
+              bestD = d;
+              best = i;
+            }
           }
-        }
-    if (best < 0) return dist;
-    gx = best % size;
-    gy = (best - gx) / size;
+      if (best < 0) continue;
+      gx = best % size;
+      gy = (best - gx) / size;
+    }
+    const start = gy * size + gx;
+    dist[start] = 0;
+    push(start, 0);
   }
-  const start = gy * size + gx;
-  dist[start] = 0;
-  push(start, 0);
 
   const speed = TERRAIN_SPEED;
   const ter = m.terrain;

@@ -813,6 +813,29 @@ export class View {
         }
       }
     }
+    // The wounded, walking home to heal: small pale crosses.
+    const cw = Math.max(1, d * 0.45);
+    for (const side of [0, 1] as const) {
+      const W = s.wounded[side];
+      ctx.beginPath();
+      for (let y = vy0; y <= vy1; y++)
+        for (let x = vx0; x <= vx1; x++) {
+          const i = y * size + x;
+          const v = W[i];
+          if (v <= 0) continue;
+          const want = v / perDot;
+          let n = Math.floor(want);
+          if (hash01(i * 37 + side) < want - n) n++;
+          for (let q = 0; q < n; q++) {
+            const sx = ox + (x + hash01(i * 13 + q * 7 + side)) * z;
+            const sy = oy + (y + hash01(i * 17 + q * 11 + side)) * z;
+            ctx.rect(sx - cw * 1.5, sy - cw / 2, cw * 3, cw);
+            ctx.rect(sx - cw / 2, sy - cw * 1.5, cw, cw * 3);
+          }
+        }
+      ctx.fillStyle = tint(SIDE_RGB[side], 0.75);
+      ctx.fill();
+    }
   }
 }
 

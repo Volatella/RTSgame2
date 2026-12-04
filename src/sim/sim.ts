@@ -6,6 +6,7 @@ import { applyCommand, moveArmies, recruit, refreshArmy, type Command } from './
 import { applyLosses, fight, sumArmies } from './combat';
 import { cfg } from './config';
 import { settleMorale, updateMorale } from './morale';
+import { updateWounded } from './wounded';
 import { updateStructures } from './structures';
 import type { SimState } from './state';
 import { checkOutcome, cutOffLosses, updateTerritory } from './world';
@@ -26,6 +27,7 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   cutOffLosses(s);
   updateMorale(s);
   applyLosses(s);
+  updateWounded(s);
   for (const a of s.armies) refreshArmy(s, a, 0);
   sumArmies(s);
   updateStructures(s);

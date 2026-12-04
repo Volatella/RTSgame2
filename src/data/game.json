@@ -245,5 +245,14 @@
     "archerHoldRange": 3,
     "defaultMix": [3, 1, 2, 0, 0],
     "maxMix": 5
+  },
+  "wounded": {
+    "share": 0.4,
+    "speed": 1.0,
+    "healRadius": 3,
+    "healPerSecond": 0.05,
+    "caughtLossPerSecond": 0.5,
+    "healFieldSeconds": 10,
+    "moveEveryTicks": 2
   }
 }

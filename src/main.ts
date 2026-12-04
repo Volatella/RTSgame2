@@ -548,6 +548,7 @@ function updateHud(): void {
     `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s <span style="color:#888">(enemy +${en.rate.toFixed(0)})</span></span>` +
     `<span title="Regions you hold more than half of, joined to your capital">Regions <b>${held(me)}</b> v ${held(foe)}</span>` +
     `<span title="People living in your towns; they bring recruits">People <b>${fmt(my.people)}</b> v ${fmt(en.people)}</span>` +
+    `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b> wounded</span>` +
     `<span title="Workers build towns, forts, watchtowers and roads">⚒ <b>${fmt(my.workers)}</b> v ${fmt(en.workers)}</span>` +
     `<span>🏠 <b>${towns(me)}</b> v ${towns(foe)} · 🏰 <b>${forts(me)}</b> v ${forts(foe)}</span>` +
     `<span>Capital ${Math.ceil((my.capitalHp / cfg.capital.hp) * 100)}% · enemy ${Math.ceil((en.capitalHp / cfg.capital.hp) * 100)}%</span>`;
