@@ -56,6 +56,7 @@ export function hashState(s: SimState): string {
   for (const a of s.armies) h = mixU32(mixU32(mixU32(mixU32(mixU32(mixU32(h, a.manual ? 1 : 0), a.manualTicks), a.holdTicks), a.paving ? 1 : 0), a.workA + 1), a.workB + 1 + (a.civilian ? 1 << 30 : 0));
   h = mixBytes(mixBytes(h, s.morale[0]), s.morale[1]);
   h = mixBytes(mixBytes(h, s.broken[0]), s.broken[1]);
+  h = mixBytes(mixBytes(h, s.wounded[0]), s.wounded[1]);
   if (s.outcome) h = mixU32(mixU32(h, s.outcome.winner), s.outcome.tick);
   return h.toString(16).padStart(8, '0');
 }

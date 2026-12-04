@@ -419,7 +419,7 @@ export function refreshArmy(s: SimState, a: Army, grow: number): void {
 }
 
 /** Grow an army's bounding box to include tile (x, y). */
-function include(a: Army, x: number, y: number): void {
+export function include(a: Army, x: number, y: number): void {
   if (a.x0 > a.x1) {
     a.x0 = a.x1 = x;
     a.y0 = a.y1 = y;

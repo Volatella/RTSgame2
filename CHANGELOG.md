@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.6.1: the wounded
+- 40% of soldiers lost in a fight are only wounded. They walk (pale crosses) to the nearest town or the capital, heal there and rejoin a band.
+- Enemies who catch the wounded on the way cut them down.
+- Top bar shows ✚ wounded; hover for how many have healed and gone back.
+
 ## v0.5.0: a kingdom, not a match
 - Many small bands instead of a few big armies; they march in formation for goals and otherwise pick their own work.
 - Workers ⚒: your people come out of the capital and your towns and build villages, watchtowers, border forts and roads on their own. They run from enemies.

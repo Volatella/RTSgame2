@@ -12,7 +12,7 @@
 // Damage dealt depends on the attacker's ground; damage taken on the
 // defender's ground and on how dug in they are.
 
-import { cfg, DT, K, KIND_HP, KINDS, TERRAIN_ATTACK, TERRAIN_DEFENSE, TPS } from './config';
+import { cfg, DT, K, KIND, KIND_HP, KINDS, TERRAIN_ATTACK, TERRAIN_DEFENSE, TPS } from './config';
 import { boxSum } from './grid';
 import { kindLayers, type SimState } from './state';
 import { fortCover } from './structures';
@@ -270,12 +270,17 @@ export function applyLosses(s: SimState): void {
   const size = s.map.size;
   if (deaths.length !== size * size) deaths = new Float32Array(size * size);
   deaths.fill(0);
+  const ws = cfg.wounded.share;
   for (const a of s.armies) {
     if (a.x0 > a.x1) continue;
     let lost = 0;
+    let hurt = 0;
+    const W = s.wounded[a.side];
     for (let k = 0; k < K; k++) {
       const lr = lossRatio[a.side][k];
       const L = a.layers[k];
+      // Soldiers (not workers) are often only wounded: out of the fight, they walk home to heal.
+      const w = k === KIND.WORKER ? 0 : ws;
       let lostK = 0;
       for (let y = a.y0; y <= a.y1; y++) {
         const row = y * size;
@@ -288,13 +293,15 @@ export function applyLosses(s: SimState): void {
           const kk = v * Math.min(1, r);
           L[i] = v - kk;
           lostK += kk;
-          deaths[i] += kk;
+          deaths[i] += kk * (1 - w);
+          W[i] += kk * w;
         }
       }
       a.counts[k] -= lostK;
       lost += lostK;
+      hurt += lostK * w;
     }
     a.count -= lost;
-    s.sides[a.side].lost += lost;
+    s.sides[a.side].lost += lost - hurt;
   }
 }
