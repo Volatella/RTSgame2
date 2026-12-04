@@ -1,6 +1,12 @@
 # Handoff
 
-## Where things stand (Phase 6: v0.6.4, forming up and battles worth watching)
+## Where things stand (Phase 6: v0.6.5, provinces)
+
+0.6.5: the map is about 80 provinces (map.ts: mirrored Voronoi pairs, province 2n mirrors 2n+1, `Region.food/ore/timber` from terrain) instead of 12 resource points. Income, recruit cap and dig-in come from riches × share held (`cfg.provinces`). Provinces are named from their first town; the view draws faint borders and quiet names only when zoomed in; hovering the map shows riches (main.ts `updateHover`, `#hover`). Lower mountains, wider fords. AI v AI seed 12345: 11.2 ms per tick average over 12 minutes, ~24 v 19 of 80 provinces held at minute 12; browser (no GPU, 4×) 30–47 fps. 12 tests pass.
+
+Next: 0.6.6 "water and rock" (user's latest ask): looser, flowing cohesion on the march; packed, hard-to-push ranks in contact. Then PLAN.md "Direction" items 2, 4–8.
+
+## v0.6.4
 
 0.6.4: forming up before charging (STAGE task in ai.ts), ranks-and-files drawing (view.ts drawDots), forts behind long fights (`frontHeat` per side), bandit towns (`Structure.bandits`, wild.ts raid), border watchtowers. AI v AI seed 12345: 11.2 ms per tick average over 16 minutes; browser (no GPU, 4×) 16–26 fps zoomed in.
 

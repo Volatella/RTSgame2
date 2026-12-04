@@ -294,7 +294,7 @@ function think(s: SimState, side: Side): void {
       if (s.regions[cur].held[side] < c.heldEnough && a.count * c.giveUpOdds >= enemy) {
         claimed.add(cur);
         regionBands--;
-        take(a, cur, `Taking ${r.name}`, r.tx, r.ty);
+        take(a, cur, r.name ? `Taking ${r.name}` : 'Taking land', r.tx, r.ty);
         continue;
       }
     }
@@ -306,7 +306,8 @@ function think(s: SimState, side: Side): void {
       if (held >= c.heldEnough) return;
       const enemy = strengthNear(s, foe, r.tx, r.ty, c.nearRadius);
       if (a.count < Math.max(enemy * c.attackOdds, enemy > 0 ? c.minAttack : 0)) return;
-      const value = cfg.regions[r.kind].rate * (1 - held);
+      if (r.tiles < 20) return;
+      const value = (r.food + r.ore + r.timber) * (1 - held);
       const d = Math.hypot(r.tx - here.x, r.ty - here.y) + 0.5 * Math.hypot(r.tx - home.x, r.ty - home.y);
       const score = value / (20 + d);
       if (score > bestScore) {
@@ -318,7 +319,7 @@ function think(s: SimState, side: Side): void {
       claimed.add(best);
       regionBands--;
       const r = s.map.regions[best];
-      take(a, best, `Taking ${r.name}`, r.tx, r.ty);
+      take(a, best, r.name ? `Taking ${r.name}` : 'Taking land', r.tx, r.ty);
     }
   }
 
@@ -396,8 +397,8 @@ function think(s: SimState, side: Side): void {
   }
   s.map.regions.forEach((r, k) => {
     if (s.regions[k].held[side] < c.heldEnough) return;
-    if (s.structures.some((t) => t.side === side && t.kind === 'town' && Math.hypot(t.x - r.x, t.y - r.y) < cfg.mapgen.regionRadius + 3)) return;
-    if (addStructure(s, side, 'town', r.tx, r.ty, false)) s.events.push({ side, text: `Your people are building a town in ${r.name}.`, x: r.tx, y: r.ty });
+    if (r.tiles < 20 || s.structures.some((t) => t.side === side && t.kind === 'town' && Math.hypot(t.x - r.x, t.y - r.y) < cfg.bands.settleSpacing)) return;
+    if (addStructure(s, side, 'town', r.tx, r.ty, false)) s.events.push({ side, text: r.name ? `Your people are building a town in ${r.name}.` : 'Your people are building a town in new land.', x: r.tx, y: r.ty });
   });
 
   // 8. Recipes: answer what the enemy fields. Every third band is cavalry.

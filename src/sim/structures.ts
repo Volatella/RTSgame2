@@ -17,7 +17,7 @@
 //    follow. Traffic fades; roads stay.
 
 import { cfg, DT, KIND, T, TPS } from './config';
-import { passable, tileOf } from './map';
+import { KIND_WORDS, passable, tileOf } from './map';
 import { nextFloat } from './rng';
 import type { Side, SimState, Structure, StructureKind } from './state';
 
@@ -84,6 +84,12 @@ export function updateStructures(s: SimState): void {
       st.age += DT;
       if (!st.name && st.kind !== 'tower' && st.age >= c.nameAfterSeconds) {
         st.name = placeName(s, st.kind === 'fort');
+        // The province takes its name from its first named town.
+        const prov = s.map.regions[s.map.region[tileOf(s.map, st)]];
+        if (st.kind === 'town' && prov && !prov.name) {
+          const w = KIND_WORDS[prov.kind];
+          prov.name = `${st.name} ${w[st.id % w.length]}`;
+        }
         s.events.push({ side: st.side, text: `Your people have named a ${structureName({ ...st, name: '' })}: ${st.name}.`, x: st.x, y: st.y });
       }
     }

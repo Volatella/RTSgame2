@@ -34,7 +34,6 @@ const ARMY_SHADES: [number, number, number][][] = [
   [[229, 64, 46], [242, 121, 58], [201, 47, 79], [240, 160, 64], [212, 85, 58], [184, 58, 42]],
   [[47, 110, 230], [56, 160, 232], [90, 90, 224], [47, 192, 208], [74, 134, 240], [42, 82, 184]],
 ];
-const REGION_ICON: Record<string, string> = { farmland: '🌾', mines: '⛏', timber: '🌲' };
 export const KIND_ICON = KINDS.map((k) => k.symbol);
 
 function hash01(n: number): number {
@@ -302,11 +301,18 @@ export class View {
         d[o + 3] = paved ? 230 : 150;
       }
       if (edgeR[i]) {
-        // Resource region borders: gold.
-        d[o] = 236;
-        d[o + 1] = 200;
-        d[o + 2] = 90;
-        d[o + 3] = 150;
+        // Province borders: a faint dark line, barely there.
+        if (d[o + 3] === 0) {
+          d[o] = 20;
+          d[o + 1] = 20;
+          d[o + 2] = 20;
+          d[o + 3] = 26;
+        } else {
+          d[o] *= 0.8;
+          d[o + 1] *= 0.8;
+          d[o + 2] *= 0.8;
+          d[o + 3] = Math.max(d[o + 3], 60);
+        }
       }
     }
     this.landCtx.putImageData(this.landImg, 0, 0);
@@ -417,32 +423,22 @@ export class View {
       this.drawFx(ctx, cam, w, h, time);
     }
 
-    // Regions: name, kind and who holds how much.
-    for (let k = 0; k < s.map.regions.length; k++) {
-      const r = s.map.regions[k];
-      const held = s.regions[k].held;
-      const sx = ox + r.x * z;
-      // Above the region's centre, clear of a town built there.
-      const sy = oy + r.y * z - 22;
-      if (sx < -100 || sy < -40 || sx > w + 100 || sy > h + 40) continue;
-      const small = z < 4;
-      ctx.font = `${small ? 11 : 13}px sans-serif`;
+    // Provinces people have settled carry a name (quietly, like a map's lettering).
+    if (z >= 2) {
+      ctx.font = `italic ${z >= 4 ? 15 : 12}px Georgia, serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const label = small ? REGION_ICON[r.kind] : `${REGION_ICON[r.kind]} ${r.name}`;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
-      ctx.strokeText(label, sx, sy);
-      ctx.fillStyle = '#f6e7b4';
-      ctx.fillText(label, sx, sy);
-      const bw = small ? 22 : 60;
-      const by = sy + (small ? 9 : 11);
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(sx - bw / 2 - 1, by - 1, bw + 2, 5);
-      ctx.fillStyle = `rgb(${SIDE_RGB[0].join(',')})`;
-      ctx.fillRect(sx - bw / 2, by, bw * held[0], 3);
-      ctx.fillStyle = `rgb(${SIDE_RGB[1].join(',')})`;
-      ctx.fillRect(sx + bw / 2 - bw * held[1], by, bw * held[1], 3);
+      for (const r of s.map.regions) {
+        if (!r.name) continue;
+        const sx = ox + r.x * z;
+        const sy = oy + r.y * z - 26;
+        if (sx < -100 || sy < -40 || sx > w + 100 || sy > h + 40) continue;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.strokeText(r.name, sx, sy);
+        ctx.fillStyle = 'rgba(250,238,205,0.8)';
+        ctx.fillText(r.name, sx, sy);
+      }
     }
 
     // Capitals.

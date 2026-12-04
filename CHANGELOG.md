@@ -2,6 +2,13 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.6.5: provinces instead of resource points
+- No more labelled resource spots. The whole map is cut into about 80 provinces, each with its own mix of food, ore and timber from its land (plains, hills, forest).
+- Province borders are faint lines; hover the map to see a province's riches and who holds it.
+- A province gets a name once people settle it, from its first town.
+- Income and the recruit cap come from the riches of the land you hold. The panel shows your land's food, ore and timber.
+- Wider river crossings, more fords and lower mountains: fewer hard chokepoints.
+
 ## v0.6.4: forming up, and battles worth watching
 - Bands form up a few tiles short of the enemy and charge together instead of streaming in.
 - Soldiers are drawn in little ranks and files; route arrows only for the army you select.
