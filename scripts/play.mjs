@@ -21,6 +21,11 @@ else if (info.state === 'dirty') {
   console.log('  To discard your edits and update, run:  git checkout -- .   then  npm run play');
 } else if (applyUpdate()) console.log(`  Updated to the newest version (${info.behind} change${info.behind === 1 ? '' : 's'}).`);
 else console.log('  Could not update. Starting the version you already have.');
+try {
+  console.log(`  Game version: v${JSON.parse(readFileSync('package.json', 'utf8')).version}`);
+} catch {
+  // No package.json: nothing to show.
+}
 
 console.log('\n[2/3] Checking libraries...');
 const lock = existsSync('package-lock.json') ? readFileSync('package-lock.json') : Buffer.from('');

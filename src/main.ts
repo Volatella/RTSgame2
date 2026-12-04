@@ -14,6 +14,11 @@ import { armyCentre, zoneRadius, type Command } from './sim/armies';
 import { routingShare } from './sim/morale';
 import { armyColor, drawMinimap, KIND_ICON, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
+import pkg from '../package.json';
+
+/** Version of this build (package.json); bumped every iteration, see CHANGELOG.md. */
+const VERSION = `v${pkg.version}`;
+document.title = `RTS 2D ${VERSION}`;
 
 // ---------- Setup from the address bar ----------
 const params = new URLSearchParams(location.search);
@@ -528,7 +533,7 @@ function updateHud(): void {
   const why = `Recruits per second: ${base.toFixed(0)} base + ${land.toFixed(0)} from land + ${regions.toFixed(0)} from regions + ${townRate.toFixed(0)} from towns`;
   const leftPct = me === 0 ? share * 100 : (1 - share) * 100;
   topbar.innerHTML =
-    `<span>${clock(state.tick)} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
+    `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span>${clock(state.tick)} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span>Soldiers <b class="${me === 0 ? 'red' : 'blue'}">${fmt(my.alive)}</b><span class="power"><i style="width:${leftPct}%"></i></span><b class="${me === 0 ? 'blue' : 'red'}">${fmt(en.alive)}</b> enemy</span>` +
     `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s <span style="color:#888">(enemy +${en.rate.toFixed(0)})</span></span>` +
     `<span title="Regions you hold more than half of, joined to your capital">Regions <b>${held(me)}</b> v ${held(foe)}</span>` +
@@ -583,7 +588,7 @@ function updateHud(): void {
     `<details style="margin-top:10px"><summary class="muted">Settings</summary>` +
     `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my armies</label>` +
     `<label><input type="checkbox" data-ai="${foe}" ${state.sides[foe].ai ? 'checked' : ''}> Enemy plays</label>` +
-    `<div class="muted">Seed ${seed}</div></details>`;
+    `<div class="muted">Seed ${seed} · ${VERSION}</div></details>`;
   panel.innerHTML = html;
 }
 
@@ -671,6 +676,7 @@ function showEnd(): void {
     `<div><h1>${won ? 'Victory' : 'Defeat'}</h1>` +
     `<div>${won ? 'The enemy capital has fallen.' : 'Your capital has fallen.'} Match time ${clock(o.tick)}.</div>` +
     `<div>Your losses ${fmt(state.sides[me].lost)} · enemy losses ${fmt(state.sides[foe].lost)}</div>` +
+    `<div class="muted">RTS 2D ${VERSION} · seed ${seed}</div>` +
     `<button id="again">New match</button><button id="look">Keep looking</button></div>`;
   document.getElementById('again')!.onclick = () => {
     params.set('seed', String(Math.floor(Math.random() * 1e6)));

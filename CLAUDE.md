@@ -13,7 +13,7 @@ This is the 2D, mass-scale successor of the 3D RTSgame. Patterns (sim/render spl
 7. At the end of each phase tell me the exact command to run the game and what to try.
 8. If the plan is unclear, or two parts of it conflict, ask me before building around it.
 9. If I change a design decision, update PLAN.md first, then the code.
-10. Commit to git at the end of every phase. Keep HANDOFF.md up to date in the same commit: where things stand, known problems, and an ambitious plan for the next session.
+10. Every iteration that goes into a pull request gets a new version number in `package.json` (`0.<phase>.<n>`: a new phase bumps the middle number, a smaller change bumps the last) and an entry at the top of `CHANGELOG.md`. The game shows the version in the top bar. Commit to git at the end of every phase. Keep HANDOFF.md up to date in the same commit: where things stand, known problems, and an ambitious plan for the next session.
 11. Skip unnecessary checks: `npm run typecheck` before committing is enough unless a change clearly needs more (`npm test`, `npm run headless`).
 12. No long balance or tuning runs unless I ask: give new features sensible starting numbers and let me play and balance.
 
