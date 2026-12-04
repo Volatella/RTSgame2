@@ -58,6 +58,7 @@ export function hashState(s: SimState): string {
   h = mixBytes(mixBytes(h, s.broken[0]), s.broken[1]);
   h = mixBytes(mixBytes(h, s.wounded[0]), s.wounded[1]);
   for (const sd of s.sides) for (const v of sd.frontHeat) h = mixF64(h, v);
+  for (const r of s.ruins) for (const v of [r.x, r.y, r.level, r.age]) h = mixF64(h, v);
   for (const w of s.wilds) {
     h = mixU32(h, w.id);
     h = mixBytes(h, w.layer);

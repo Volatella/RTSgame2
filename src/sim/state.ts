@@ -138,6 +138,15 @@ export interface Army {
   y1: number;
 }
 
+export interface Ruin {
+  x: number;
+  y: number;
+  kind: StructureKind;
+  level: number;
+  /** Seconds since it fell. */
+  age: number;
+}
+
 export interface SideState {
   /** True while the computer plays this side. */
   ai: boolean;
@@ -230,6 +239,8 @@ export interface SimState {
   nextId: number;
   /** Bandits (and later undead and monsters): the wild, a third force. */
   wilds: WildBand[];
+  /** What is left where a structure was destroyed; building there again starts part done. Fades with age. */
+  ruins: Ruin[];
   /** Wild fighters per tile, all bands together. Rebuilt every tick. */
   wildTot: Float32Array;
   /** Option: big towns may rebel. */
@@ -305,6 +316,7 @@ export function createState(opts: NewGameOptions): SimState {
     structures: [],
     nextId: 1,
     wilds: [],
+    ruins: [],
     wildTot: new Float32Array(N),
     rebellion: opts.rebellion ?? true,
     fields: new Map(),

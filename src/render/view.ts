@@ -51,6 +51,8 @@ export function armyColor(a: Army): string {
   return `rgb(${armyRgb(a).join(',')})`;
 }
 /** Each unit type a little lighter or darker than its army's colour. */
+/** Zoom (pixels per tile) at which structures are drawn as built things, not icons. */
+const BUILT_ZOOM = 5;
 const KIND_TINT = [0, 0.25, 0.5, -0.35, 0.65];
 const WILD_COLOUR: Record<string, string> = { bandit: 'rgb(48,40,52)', undead: 'rgb(150,170,140)', monster: 'rgb(110,60,30)' };
 
@@ -483,7 +485,8 @@ export class View {
       }
     }
 
-    // Forts and towns.
+    // Ruins, then forts and towns.
+    this.drawRuins(ctx, ox, oy, z);
     for (const st of s.structures) this.drawStructure(ctx, st, ox + st.x * z, oy + st.y * z, z);
 
     // Battles (zoomed out): crossed swords and who has more soldiers there.
@@ -579,8 +582,118 @@ export class View {
     }
   }
 
+  /** Rubble where something stood: grey stones, fading with age. */
+  private drawRuins(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number): void {
+    if (z < 3) return;
+    const life = cfg.structures.ruins.ruinSeconds;
+    for (const r of this.s.ruins) {
+      const half = r.kind === 'tower' ? 0.6 : r.kind === 'fort' ? 1.5 + r.level : 1 + r.level;
+      ctx.globalAlpha = Math.max(0.15, 0.85 * (1 - r.age / life));
+      ctx.fillStyle = '#6d6a62';
+      const n = r.kind === 'tower' ? 4 : 10 + r.level * 6;
+      for (let q = 0; q < n; q++) {
+        const hx = hash01(r.x * 977 + r.y * 131 + q * 7);
+        const hy = hash01(r.x * 313 + r.y * 719 + q * 11);
+        const w = (0.25 + hash01(q * 3 + r.x) * 0.35) * z;
+        ctx.fillRect(ox + (r.x + (hx * 2 - 1) * half) * z - w / 2, oy + (r.y + (hy * 2 - 1) * half) * z - w / 2, w, w * 0.7);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * Zoomed in, a structure stands on the map as a built thing: a town is a
+   * cluster of houses that spreads as it grows, a fort a ring of walls with
+   * corner towers that rises as it is built, a tower a block of stone.
+   * Returns the half-size in pixels, for the label and health bar.
+   */
+  private drawBuilt(ctx: CanvasRenderingContext2D, st: Structure, sx: number, sy: number, z: number): number {
+    const rgb = st.rebel ? [120, 120, 110] : SIDE_RGB[st.side];
+    const roof = `rgb(${rgb.join(',')})`;
+    const wall = `rgb(${rgb.map((v) => Math.round(v * 0.45 + 60)).join(',')})`;
+    const p = st.progress;
+    ctx.globalAlpha = p >= 1 ? 1 : 0.7;
+    if (st.kind === 'town') {
+      const spread = 1 + st.level * 0.9;
+      const houses = p < 1 ? Math.max(1, Math.round(p * 6)) : Math.max(6, Math.min(90, Math.round(st.people / 25)));
+      const hw = Math.max(2, z * 0.55);
+      for (let q = 0; q < houses; q++) {
+        // A spiral out from the middle, each house a little off the grid.
+        const ang = q * 2.39996;
+        const rad = Math.sqrt((q + 0.5) / houses) * spread * (houses < 30 ? 0.6 + houses / 75 : 1);
+        const jx = (hash01(st.id * 97 + q) - 0.5) * 0.4;
+        const jy = (hash01(st.id * 61 + q * 3) - 0.5) * 0.4;
+        const hx = sx + (Math.cos(ang) * rad + jx) * z;
+        const hy = sy + (Math.sin(ang) * rad + jy) * z;
+        ctx.fillStyle = wall;
+        ctx.fillRect(hx - hw / 2, hy - hw / 2, hw, hw);
+        ctx.fillStyle = roof;
+        ctx.fillRect(hx - hw / 2, hy - hw / 2, hw, hw * 0.55);
+      }
+      if (st.level >= 2 && p >= 1) {
+        // A hall in the middle.
+        ctx.fillStyle = '#e9dfc4';
+        ctx.fillRect(sx - hw * 0.8, sy - hw * 0.8, hw * 1.6, hw * 1.6);
+        ctx.fillStyle = roof;
+        ctx.fillRect(sx - hw * 0.8, sy - hw * 0.8, hw * 1.6, hw * 0.7);
+      }
+      ctx.globalAlpha = 1;
+      return spread * z;
+    }
+    if (st.kind === 'fort') {
+      const half = (1 + st.level * 0.6) * z;
+      const t = Math.max(2, z * (0.25 + st.level * 0.12));
+      ctx.fillStyle = 'rgba(60,50,35,0.35)';
+      ctx.fillRect(sx - half, sy - half, half * 2, half * 2);
+      // Walls rise side by side as the fort is built.
+      ctx.fillStyle = st.level >= 2 ? '#a59d8c' : '#8a6a3e';
+      const sides = Math.min(4, p * 4);
+      const seg = (k: number, f: number) => {
+        if (f <= 0) return;
+        const L = half * 2 * f;
+        if (k === 0) ctx.fillRect(sx - half, sy - half, L, t);
+        else if (k === 1) ctx.fillRect(sx + half - t, sy - half, t, L);
+        else if (k === 2) ctx.fillRect(sx + half - L, sy + half - t, L, t);
+        else ctx.fillRect(sx - half, sy + half - L, t, L);
+      };
+      for (let k = 0; k < 4; k++) seg(k, Math.min(1, sides - k));
+      if (p >= 1) {
+        // Gate, corner towers and a keep in the side's colour.
+        ctx.fillStyle = 'rgba(60,50,35,0.9)';
+        ctx.fillRect(sx - t, sy + half - t, t * 2, t);
+        ctx.fillStyle = st.level >= 2 ? '#8d8676' : '#6e5330';
+        const ct = t * 1.8;
+        for (const [cx, cy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.fillRect(sx + cx * half - ct / 2, sy + cy * half - ct / 2, ct, ct);
+        ctx.fillStyle = roof;
+        const kp = Math.max(3, z * (0.5 + st.level * 0.25));
+        ctx.fillRect(sx - kp / 2, sy - kp / 2, kp, kp);
+      }
+      ctx.globalAlpha = 1;
+      return half;
+    }
+    // Tower: wood, then stone.
+    const tw = Math.max(4, z * (0.6 + st.level * 0.2)) * (p < 1 ? 0.5 + p * 0.5 : 1);
+    ctx.fillStyle = st.level >= 2 ? '#9b9484' : '#7a5a32';
+    ctx.fillRect(sx - tw / 2, sy - tw / 2, tw, tw);
+    ctx.fillStyle = roof;
+    ctx.fillRect(sx - tw / 4, sy - tw / 4, tw / 2, tw / 2);
+    ctx.globalAlpha = 1;
+    return tw / 2;
+  }
+
   private drawStructure(ctx: CanvasRenderingContext2D, st: Structure, sx: number, sy: number, z: number): void {
     const done = st.progress >= 1;
+    if (z >= BUILT_ZOOM) {
+      const half = this.drawBuilt(ctx, st, sx, sy, z);
+      if (st.rebel) {
+        ctx.font = `${Math.round(Math.max(12, z * 1.2))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(st.bandits ? '☠' : '✊', sx + half, sy - half);
+      }
+      this.structureLabel(ctx, st, sx, sy, half);
+      return;
+    }
     const r = Math.max(9, Math.min(18, z * 1.4)) * (0.85 + 0.15 * st.level);
     ctx.globalAlpha = done ? 1 : 0.55;
     ctx.fillStyle = st.rebel ? 'rgb(120,120,110)' : `rgb(${SIDE_RGB[st.side].join(',')})`;
@@ -600,6 +713,12 @@ export class View {
       ctx.font = `${Math.round(r)}px sans-serif`;
       ctx.fillText(st.bandits ? '☠' : '✊', sx + r, sy - r);
     }
+    this.structureLabel(ctx, st, sx, sy, r);
+  }
+
+  /** Name and size under a structure, a build ring while it goes up, and a health bar when hurt. */
+  private structureLabel(ctx: CanvasRenderingContext2D, st: Structure, sx: number, sy: number, r: number): void {
+    const done = st.progress >= 1;
     if (done && st.kind !== 'tower') {
       // Name (once it has one), then level (forts) or people (towns) under the icon.
       const count = st.kind === 'fort' ? ['I', 'II', 'III'][st.level - 1] : st.people >= 1000 ? `${(st.people / 1000).toFixed(1)}k` : `${Math.round(st.people)}`;

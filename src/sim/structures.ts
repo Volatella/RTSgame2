@@ -34,7 +34,7 @@ const END = ['ford', 'wick', 'by', 'ton', 'dale', 'mere', 'bury', 'stead', 'ham'
 const FORT_END = ['hold', 'keep', 'watch', 'guard', 'wall', 'tor'];
 
 /** A new place name, not yet used by any structure. */
-function placeName(s: SimState, fort: boolean): string {
+export function placeName(s: SimState, fort: boolean): string {
   const ends = fort ? FORT_END : END;
   let name = '';
   for (let t = 0; t < 40 && (!name || s.structures.some((q) => q.name === name)); t++)
@@ -71,14 +71,31 @@ export function addStructure(s: SimState, side: Side, kind: StructureKind, x: nu
     age: 0,
     name: '',
   };
+  // Building on the ruins of one of the same kind: part of the work is already there.
+  const ru = c.ruins;
+  const ri = s.ruins.findIndex((r) => r.kind === kind && Math.hypot(r.x - st.x, r.y - st.y) <= ru.ruinReach);
+  if (ri >= 0) {
+    st.progress = ru.ruinHeadStart;
+    st.hp = c[kind].hp[0] * ru.ruinHeadStart;
+    s.ruins.splice(ri, 1);
+  }
   s.structures.push(st);
   return st;
+}
+
+/** A structure is gone: leave ruins. */
+function ruin(s: SimState, st: Structure): void {
+  s.structures.splice(s.structures.indexOf(st), 1);
+  if (st.progress >= 1) s.ruins.push({ x: st.x, y: st.y, kind: st.kind, level: st.level, age: 0 });
 }
 
 export function updateStructures(s: SimState): void {
   const c = cfg.structures;
   const size = s.map.size;
   const R = c.workRadius;
+  // Ruins crumble away.
+  for (const r of s.ruins) r.age += DT;
+  if (s.ruins.length && s.ruins[0].age > c.ruins.ruinSeconds) s.ruins = s.ruins.filter((r) => r.age <= c.ruins.ruinSeconds);
   for (const st of [...s.structures]) {
     if (st.progress >= 1) {
       st.age += DT;
@@ -123,6 +140,11 @@ export function updateStructures(s: SimState): void {
         if (st.kind === 'town') st.people = c.town.startPeople;
         s.events.push({ side: st.side, text: `A ${structureName(st)} is finished.`, x: st.x, y: st.y });
       }
+    } else if (st.kind === 'tower' && st.progress >= 1 && st.level < 3 && theirs <= 1 && st.age >= c.tower.upgradeAfterSeconds[st.level - 1]) {
+      // Towers left in peace are rebuilt in stone.
+      st.level++;
+      st.hp = maxHp(st);
+      s.events.push({ side: st.side, text: `A watchtower was rebuilt as a ${structureName(st)}.`, x: st.x, y: st.y });
     } else if (st.kind === 'fort' && st.progress >= 1 && st.level < 3 && mine > 0 && theirs <= 1) {
       // Soldiers stationed at a fort keep strengthening it.
       st.work += workers * DT;
@@ -136,7 +158,7 @@ export function updateStructures(s: SimState): void {
     if (theirs > 1 && mine < 1) {
       st.hp -= theirs * c.damagePerEnemy * DT;
       if (st.kind === 'town') st.people *= 1 - c.town.siegeLossPerSecond * DT;
-      if (st.hp <= 0 && st.kind === 'town' && st.progress >= 1) {
+      if (st.hp <= 0 && st.kind === 'town' && st.progress >= 1 && nextFloat(s.rng) < c.ruins.captureChance) {
         // A town is taken, not razed: the border moves.
         const taker = (1 - st.side) as Side;
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was taken by the enemy!`, x: st.x, y: st.y });
@@ -145,7 +167,7 @@ export function updateStructures(s: SimState): void {
         st.people *= cfg.rebellion.keepPeople;
         st.hp = maxHp(st) * 0.25;
       } else if (st.hp <= 0) {
-        s.structures.splice(s.structures.indexOf(st), 1);
+        ruin(s, st);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was destroyed!`, x: st.x, y: st.y });
         s.events.push({ side: (1 - st.side) as Side, text: `You destroyed an enemy ${structureName(st)}.`, x: st.x, y: st.y });
       }
