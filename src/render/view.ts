@@ -447,6 +447,18 @@ export class View {
       const st = s.sides[side];
       const sx = ox + b.x * z;
       const sy = oy + b.y * z;
+      if (!st.founded) {
+        // A camp of settlers, not yet a kingdom.
+        const rc = Math.max(8, z * 1.6);
+        ctx.font = `${Math.round(rc * 1.6)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⛺', sx, sy);
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillStyle = '#f4ead0';
+        ctx.fillText('Settlers', sx, sy + rc + 8);
+        continue;
+      }
       const r = Math.max(9, z * cfg.capital.radius * 0.8);
       ctx.fillStyle = st.capitalHp > 0 ? `rgb(${SIDE_RGB[side].join(',')})` : '#333';
       ctx.strokeStyle = '#111';
@@ -458,6 +470,10 @@ export class View {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('♜', sx, sy + 1);
+      if (st.courtName) {
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(st.courtName, sx, sy + r + 9);
+      }
       const frac = st.capitalHp / cfg.capital.hp;
       if (frac < 1) {
         ctx.fillStyle = '#111';

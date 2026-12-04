@@ -11,7 +11,7 @@ import { cfg, DT, K, TPS } from './config';
 import { lossRatio } from './combat';
 import { boxSum } from './grid';
 import { passable, tileOf } from './map';
-import type { Side, SimState } from './state';
+import type { Side, SimState, Structure } from './state';
 import { updateFortCover, updateLand } from './structures';
 import { applyCommand } from './armies';
 import { buildField } from './field';
@@ -176,7 +176,7 @@ export function updateTerritory(s: SimState): void {
     sd.towns = towns;
     sd.townRate = rate;
     sd.townCap = cap;
-    sd.people = people;
+    sd.people = people + sd.courtPeople;
   }
   s.regions.forEach((r, k) => {
     const tiles = Math.max(1, s.map.regions[k].tiles);
@@ -225,8 +225,71 @@ export function cutOffLosses(s: SimState): void {
  * A fallen capital is not the end: the court moves to the kingdom's biggest
  * town. A kingdom with no town left has fallen.
  */
+/**
+ * The court sits in the kingdom's biggest town. A camp becomes a capital in
+ * its first finished town; later the court moves to a town much bigger than
+ * the capital, and the old seat stays behind as a town.
+ */
+function updateCourt(s: SimState): void {
+  const k = cfg.kingdom;
+  const every = Math.max(1, Math.round(k.courtCheckSeconds * TPS));
+  if (s.tick % every !== 0) return;
+  const tc = cfg.structures.town;
+  for (const side of [0, 1] as const) {
+    const st = s.sides[side];
+    if (st.capitalHp <= 0) continue;
+    // The capital's people grow like a town's.
+    if (st.founded) st.courtPeople += tc.growthPerSecond * st.courtPeople * (1 - st.courtPeople / k.courtRoom) * k.courtCheckSeconds;
+    const town = s.structures
+      .filter((t) => t.side === side && t.kind === 'town' && t.progress >= 1 && !t.rebel)
+      .sort((p, q) => q.people - p.people || p.id - q.id)[0];
+    if (!town) continue;
+    if (st.founded && (town.people < k.courtMinPeople || town.people < st.courtPeople * k.courtMoveMargin)) continue;
+    const b = s.map.bases[side];
+    const label = town.name || 'a town';
+    if (st.founded) {
+      // The old seat stays as a town.
+      const old: Structure = {
+        id: s.nextId++,
+        side,
+        kind: 'town',
+        x: b.x,
+        y: b.y,
+        progress: 1,
+        hp: 0,
+        ordered: false,
+        rebel: false,
+        bandits: false,
+        level: 1,
+        work: 0,
+        people: st.courtPeople,
+        age: 0,
+        name: s.sides[side].courtName,
+      };
+      old.level = old.people >= tc.levelAtPeople[1] ? 3 : old.people >= tc.levelAtPeople[0] ? 2 : 1;
+      old.hp = tc.hp[old.level - 1];
+      s.structures.push(old);
+    }
+    s.structures.splice(s.structures.indexOf(town), 1);
+    b.x = Math.floor(town.x);
+    b.y = Math.floor(town.y);
+    s.home[side] = buildField(s.map, b.x, b.y);
+    const share = st.capitalHp / (cfg.capital.hp * (st.founded ? 1 : k.campHp));
+    st.capitalHp = cfg.capital.hp * Math.max(0.5, share);
+    st.courtPeople = town.people;
+    st.courtName = town.name;
+    const g = s.armies.find((a) => a.side === side && a.garrison);
+    if (g) applyCommand(s, { type: 'move', side, army: g.id, x: b.x, y: b.y, mode: 'attack' });
+    const first = !st.founded;
+    st.founded = true;
+    s.events.push({ side, text: first ? `Your people have founded a kingdom: ${label} is the capital.` : `${label} is now your biggest town: the court moves there.`, x: b.x, y: b.y });
+    s.events.push({ side: (1 - side) as Side, text: first ? `The enemy has founded a kingdom at ${label}.` : `The enemy court has moved to ${label}.`, x: b.x, y: b.y });
+  }
+}
+
 export function checkOutcome(s: SimState): void {
   if (s.outcome) return;
+  updateCourt(s);
   for (const side of [0, 1] as const) {
     const st = s.sides[side];
     if (st.capitalHp > 0) continue;
@@ -238,6 +301,9 @@ export function checkOutcome(s: SimState): void {
       return;
     }
     s.structures.splice(s.structures.indexOf(town), 1);
+    st.courtPeople = town.people;
+    st.courtName = town.name;
+    st.founded = true;
     const b = s.map.bases[side];
     b.x = town.x;
     b.y = town.y;

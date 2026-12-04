@@ -2,6 +2,12 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.6.7: start with people, not a capital
+- Each side starts as a ⛺ camp of settlers and soldiers. The camp is weak.
+- The first town your people finish becomes your capital, and the kingdom is founded.
+- The capital is your biggest town: when another town grows to half again as big, the court moves there and the old capital stays as a town.
+- The top bar shows your capital's name; the capital's people count in People.
+
 ## v0.6.6: water and rock
 - On the move soldiers flow like water: loose and spread out, streaming round obstacles, drawn as a drifting current of dots.
 - In contact they set like rock: packed tight ranks, drawn as solid blocks. A packed line takes up to 30% less damage, so it holds against a loose rush.

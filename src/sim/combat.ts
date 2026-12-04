@@ -198,7 +198,7 @@ export function fight(s: SimState): void {
         }
     }
     if (atWalls > 0) st.capitalHp = Math.max(0, st.capitalHp - atWalls * cc.damagePerFighter * DT);
-    else st.capitalHp = Math.min(cc.hp, st.capitalHp + cc.regenPerSecond * DT);
+    else st.capitalHp = Math.min(cc.hp * (st.founded ? 1 : cfg.kingdom.campHp), st.capitalHp + cc.regenPerSecond * DT);
   }
 
   // Free (rebel) towns: their militia shoots soldiers of both sides nearby.

@@ -142,6 +142,12 @@ export interface SideState {
   /** True while the computer plays this side. */
   ai: boolean;
   capitalHp: number;
+  /** False while the side is still a camp of settlers; the first finished town becomes the capital. */
+  founded: boolean;
+  /** People living at the capital (it was a town once); the court moves to a town much bigger than this. */
+  courtPeople: number;
+  /** The capital's name (the town it was). */
+  courtName: string;
   /** Recruit points per second right now, and the cap on soldiers alive. */
   rate: number;
   cap: number;
@@ -248,7 +254,10 @@ export function createState(opts: NewGameOptions): SimState {
   const N = map.size * map.size;
   const side = (ai: boolean): SideState => ({
     ai,
-    capitalHp: cfg.capital.hp,
+    capitalHp: cfg.capital.hp * cfg.kingdom.campHp,
+    founded: false,
+    courtPeople: 0,
+    courtName: '',
     rate: 0,
     cap: 0,
     land: 0,

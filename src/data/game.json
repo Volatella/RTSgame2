@@ -223,7 +223,13 @@
   "kingdom": {
     "secondsPerSeason": 60,
     "seasons": ["Spring", "Summer", "Autumn", "Winter"],
-    "newCapitalHp": 0.5
+    "newCapitalHp": 0.5,
+    "//court": "Each side starts as a camp of settlers, not a capital. The camp is weak (campHp of a capital). The first finished town becomes the capital; after that the court moves to any town with courtMoveMargin times the capital's people (at least courtMinPeople), checked every courtCheckSeconds; the old seat stays as a town. The capital's people grow like a town's toward courtRoom.",
+    "campHp": 0.3,
+    "courtMoveMargin": 1.5,
+    "courtMinPeople": 1500,
+    "courtCheckSeconds": 5,
+    "courtRoom": 4000
   },
   "goals": {
     "max": 8,
