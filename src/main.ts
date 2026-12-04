@@ -598,7 +598,7 @@ function updateHud(): void {
     for (const t of built.sort((p, q) => (p.kind === q.kind ? q.people - p.people : rank[p.kind] - rank[q.kind]))) {
       const what = structureName(t);
       const detail = t.rebel
-        ? '<span style="color:#f2e08a">✊ rebelled</span>'
+        ? `<span style="color:#f2e08a">${t.bandits ? '☠ held by bandits' : '✊ rebelled'}</span>`
         : t.kind === 'town'
           ? `${fmt(t.people)} people`
           : t.kind === 'tower'

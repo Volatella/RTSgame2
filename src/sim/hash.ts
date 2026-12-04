@@ -47,7 +47,7 @@ export function hashState(s: SimState): string {
   h = mixU32(h, s.nextId);
   for (const t of s.structures) {
     h = mixU32(mixU32(mixU32(mixU32(h, t.id), t.side), t.kind === 'fort' ? 1 : t.kind === 'town' ? 2 : 3), t.level);
-    for (const v of [t.x, t.y, t.progress, t.hp, t.work, t.people, t.rebel ? 1 : 0, t.age, t.name.length]) h = mixF64(h, v);
+    for (const v of [t.x, t.y, t.progress, t.hp, t.work, t.people, t.rebel ? 1 : 0, t.bandits ? 1 : 0, t.age, t.name.length]) h = mixF64(h, v);
   }
   h = mixBytes(mixBytes(mixBytes(h, s.traffic), s.road), s.farm);
   h = mixU32(h, s.rebellion ? 1 : 0);
@@ -57,6 +57,7 @@ export function hashState(s: SimState): string {
   h = mixBytes(mixBytes(h, s.morale[0]), s.morale[1]);
   h = mixBytes(mixBytes(h, s.broken[0]), s.broken[1]);
   h = mixBytes(mixBytes(h, s.wounded[0]), s.wounded[1]);
+  for (const sd of s.sides) for (const v of sd.frontHeat) h = mixF64(h, v);
   for (const w of s.wilds) {
     h = mixU32(h, w.id);
     h = mixBytes(h, w.layer);

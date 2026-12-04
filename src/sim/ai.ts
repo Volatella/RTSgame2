@@ -33,6 +33,7 @@ const PAVE = -6;
 const GUARD = -7;
 const REBELS = -8;
 const FLEE = -9;
+const STAGE = -10;
 const GOAL = -1000; // GOAL - goal id
 const BUILD = -1000000; // BUILD - structure id
 
@@ -187,8 +188,30 @@ function think(s: SimState, side: Side): void {
   }
 
   // 2b. Fronts: wherever our soldiers and theirs touch, and they outnumber us
-  //     there, send the nearest free bands quickly.
-  for (const f of findFronts(s, side)) {
+  //     there, send the nearest free bands quickly. Where fighting goes on
+  //     for a while, a fort goes up a little behind the front.
+  const fronts = findFronts(s, side);
+  const heat = st.frontHeat;
+  const secs = c.thinkEveryTicks / TPS;
+  for (let k = 0; k < heat.length; k++) heat[k] *= g.frontHeatFade;
+  for (const f of fronts) {
+    const cell = Math.floor(f.y / 16) * Math.ceil(s.map.size / 16) + Math.floor(f.x / 16);
+    while (heat.length <= cell) heat.push(0);
+    heat[cell] += secs;
+    if (heat[cell] < g.frontFortAfterSeconds) continue;
+    const d = dist(f, home) || 1;
+    const back = Math.min(g.frontFortBehind, d);
+    const fx = f.x + ((home.x - f.x) / d) * back;
+    const fy = f.y + ((home.y - f.y) / d) * back;
+    if (s.structures.some((t) => t.side === side && t.kind === 'fort' && Math.hypot(t.x - fx, t.y - fy) < g.autoFortSpacing)) continue;
+    if (s.owner[tileOf(s.map, { x: fx, y: fy })] !== side) continue;
+    const t = addStructure(s, side, 'fort', fx, fy, false);
+    if (t) {
+      heat[cell] = 0;
+      s.events.push({ side, text: 'Fighting has gone on here a while: your people are building a fort behind the front.', x: t.x, y: t.y });
+    }
+  }
+  for (const f of fronts) {
     let need = f.enemy * c.attackOdds - f.mine;
     if (need <= 0) continue;
     for (const a of [...free].filter((q) => q.count >= b.minCrew).sort((p, q) => dist(at(p), f) - dist(at(q), f))) {
@@ -328,10 +351,23 @@ function think(s: SimState, side: Side): void {
       const e = nearestHostileTile(s, foe, here, R);
       if (!e) continue;
       const g = c.aggroGrid;
-      // Keep the current target while hostiles are still there; else snap to the grid so bands share fields.
-      const keep = task[a.id] === LOCAL && hostileNear(s, foe, a.x, a.y, 3) >= 1;
-      if (keep) a.doing = 'Engaging the enemy';
-      else take(a, LOCAL, 'Engaging the enemy', Math.floor(e.x / g) * g + g / 2, Math.floor(e.y / g) * g + g / 2);
+      const snap = (v: number) => Math.floor(v / g) * g + g / 2;
+      const d = dist(here, e);
+      // Form up first: gather a few tiles short of the enemy, then charge together.
+      const formed = task[a.id] === STAGE && a.arrived >= cfg.army.arrivedShare * a.count;
+      if (task[a.id] === LOCAL || formed || d <= c.formUpDistance + 2) {
+        // Keep the current target while hostiles are still there; else snap to the grid so bands share fields.
+        const keep = task[a.id] === LOCAL && hostileNear(s, foe, a.x, a.y, 3) >= 1;
+        if (keep) a.doing = 'Engaging the enemy';
+        else take(a, LOCAL, 'Charging the enemy', snap(e.x), snap(e.y));
+      } else {
+        const ux = (e.x - here.x) / (d || 1);
+        const uy = (e.y - here.y) / (d || 1);
+        const sx = e.x - ux * c.formUpDistance;
+        const sy = e.y - uy * c.formUpDistance;
+        if (task[a.id] === STAGE) a.doing = 'Forming up';
+        else take(a, STAGE, 'Forming up', snap(sx), snap(sy));
+      }
       free.delete(a);
     } else if (hostile > friends * c.fallbackOdds) {
       const to = shelters.filter((p) => dist(p, here) > 3).sort((p, q) => dist(p, here) - dist(q, here))[0] ?? home;
@@ -521,27 +557,6 @@ function work(s: SimState, side: Side, bands: Army[], at: (a: Army) => P, take: 
       }
     }
 
-    // A fort on the border facing the enemy: one for every two towns.
-    const forts = mine.filter((t) => t.kind === 'fort').length;
-    if (forts < Math.min(sc.fort.max, Math.floor(towns / 2))) {
-      towerSites ??= findTowerSites(s, side);
-      const enemyHome = s.map.bases[foe];
-      const spot: P | undefined = towerSites
-        .filter((p) => near(p) < b.buildRange && !mine.some((t) => t.kind === 'fort' && dist(t, p) < cfg.goals.autoFortSpacing))
-        .sort((p, q) => dist(p, enemyHome) - dist(q, enemyHome))[0];
-      if (spot) {
-        const t = addStructure(s, side, 'fort', spot.x, spot.y, false);
-        if (t) {
-          towerSites = towerSites.filter((p) => Math.hypot(p.x - spot.x, p.y - spot.y) >= b.towerSpacing);
-          mine.push(t);
-          busy.add(t.id);
-          s.events.push({ side, text: 'Your workers are raising a fort on the border.', x: t.x, y: t.y });
-          take(a, BUILD - t.id, 'Raising a border fort', t.x, t.y);
-          continue;
-        }
-      }
-    }
-
     // Pave a road between two of its towns (or a town and the capital).
     if (a.paving && cur === PAVE) {
       const A = place(s, side, a.workA);
@@ -716,17 +731,17 @@ function findTowerSites(s: SimState, side: Side): P[] {
   const own = s.owner;
   const out: P[] = [];
   const blocked = [...s.structures.filter((t) => t.side === side && t.kind !== 'town'), s.map.bases[side]];
-  for (let y = 3; y < size - 3; y += 4)
-    for (let x = 3; x < size - 3; x += 4) {
+  for (let y = 3; y < size - 3; y += 3)
+    for (let x = 3; x < size - 3; x += 3) {
       const i = y * size + x;
       if (own[i] !== side || !passable(s.map, i)) continue;
-      // Edge: some tile 3 away is not ours (and is land).
+      // Edge: some tile 2 away is not ours (and is land): as close to the border as it can be.
       let edge = false;
       for (const [dx, dy] of [
-        [3, 0],
-        [-3, 0],
-        [0, 3],
-        [0, -3],
+        [2, 0],
+        [-2, 0],
+        [0, 2],
+        [0, -2],
       ]) {
         const j = (y + dy) * size + x + dx;
         if (own[j] !== side && passable(s.map, j)) edge = true;

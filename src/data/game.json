@@ -126,7 +126,7 @@
       "territoryRadius": [3, 4, 5]
     },
     "tower": {
-      "buildCost": 1500, "max": 10,
+      "buildCost": 1500, "max": 16,
       "levelNames": ["watchtower", "watchtower", "watchtower"],
       "hp": [1500, 1500, 1500],
       "towerRange": [5, 5, 5],
@@ -173,7 +173,7 @@
     "buildRange": 60,
     "settleSpacing": 16,
     "settleMinPlains": 35,
-    "towerSpacing": 16,
+    "towerSpacing": 12,
     "pavingTraffic": 12,
     "roadDoneShare": 0.7,
     "fieldCacheSeconds": 60,
@@ -194,7 +194,7 @@
     "//": "Chance per check for each town with minPeople or more.",
     "checkEverySeconds": 30,
     "minPeople": 1000,
-    "chance": 0.04,
+    "chance": 0.02,
     "chancePeople": 3000,
     "distanceFactor": 0.01,
     "guardedSoldiers": 50,
@@ -215,6 +215,9 @@
     "manualReleaseSeconds": 60,
     "autoFortAfterSeconds": 60,
     "autoFortSpacing": 15,
+    "frontFortAfterSeconds": 40,
+    "frontFortBehind": 6,
+    "frontHeatFade": 0.98,
     "holdOdds": 1.0
   },
   "ai": {
@@ -239,7 +242,8 @@
     "aggroRange": 12,
     "engageOdds": 0.8,
     "fallbackOdds": 2,
-    "aggroGrid": 4
+    "aggroGrid": 4,
+    "formUpDistance": 4
   },
   "kinds": {
     "//": "Unit types. speed: tiles per second. size: tile room taken (a tile holds army.tileCapacity). cost: recruit points per soldier. dps: melee damage per second. vs: melee damage multiplier against each type, in list order. range/rangedDps: archers shoot enemies this many tiles away. chargeDps: extra melee damage during the first chargeSeconds of contact on a tile.",
@@ -269,10 +273,10 @@
     "tileCapacity": 40,
     "thinkEverySeconds": 2,
     "bandit": { "hp": 10, "dps": 0.9, "speed": 1.6, "symbol": "☠", "name": "Bandits" },
-    "deserters": { "checkEverySeconds": 10, "minDistance": 40, "minSoldiers": 150, "share": 0.3 },
+    "deserters": { "checkEverySeconds": 10, "minDistance": 40, "minSoldiers": 400, "share": 0.3 },
     "outlaws": { "everySeconds": 240, "firstAfterSeconds": 300, "size": 80, "minDistance": 15, "maxDistance": 60 },
-    "raid": { "minCount": 60, "range": 70, "guardPer": 50, "stealPerBanditPerSecond": 0.02, "joinShare": 0.1, "fleeOdds": 1.5, "fleeRadius": 8, "growPerSecond": 0.3, "max": 500 },
+    "raid": { "minCount": 60, "range": 70, "guardPer": 50, "stealPerBanditPerSecond": 0.02, "guardedBelow": 10, "takeTownAfterSeconds": 60, "joinShare": 0.1, "fleeOdds": 1.5, "fleeRadius": 8, "growPerSecond": 0.3, "max": 500 },
     "rejoin": { "radius": 6, "odds": 3 },
-    "minCount": 5
+    "minCount": 20
   }
 }
