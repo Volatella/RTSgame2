@@ -11,6 +11,10 @@ Soldiers are not simulated one by one. Each army is a *density field* on the map
 - The launcher also works on its own: put it in any folder (e.g. your Desktop) and double-click it. The first time, it downloads the game into a folder called `RTSgame2` next to it.
 - Mac, first time only: if macOS says the file "cannot be opened", right-click it, choose **Open**, then **Open** again.
 
+- **The first time** it runs, the launcher puts an **RTS 2D** button on your desktop. From then on, just double-click that.
+- **Updates are automatic.** Every time you start the game it downloads the newest version of the main branch on GitHub (whatever we have merged), installs any new libraries, then opens the game. While you play, the game checks every few minutes; when something new has been merged, a green box in the bottom-right corner offers **Update now** (this restarts the match). If an update needs new libraries, the box asks you to close the black window and press the button again.
+- If you have edited files yourself, it does not update, so your edits are safe; it tells you how to discard them.
+
 Without the launcher: open a terminal in this folder and run `npm install` once, then `npm run play`.
 
 ### How to play

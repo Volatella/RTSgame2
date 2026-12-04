@@ -11,6 +11,11 @@ A playable match: two capitals, density-field armies, combat, territory, supply,
 - `npm run headless` (seed 12345, AI v AI): 30 minutes with no winner; up to ~37,000 soldiers alive at once, ~95,000 killed, 3.4 ms per tick, worst 43 ms. Fronts form by minute 4 and move back and forth; side 1 was pulling ahead (11 of 12 nodes) by minute 30.
 - Browser (headless Chromium, software drawing): 59–60 fps on the full map and zoomed in mid-battle; no console errors. Real machines should do at least as well.
 
+### Launcher and updates
+- `Play (Windows).bat` / `Play (Mac).command` -> `npm run play` (`scripts/play.mjs`). First run puts an "RTS 2D" button on the desktop that starts the launcher.
+- `scripts/update.mjs` follows the repository's default branch on GitHub, whatever it is called (it asks `origin/HEAD`), switches to it and fast-forwards. Skips when there are local edits.
+- While the game runs, a Vite plugin (`vite.config.ts`) answers `/__update`; `src/render/updateCheck.ts` asks every 3 minutes and shows an "Update now" box. Tested end to end against a local fake GitHub: detection, in-game update and reload, and a copy on an old branch name moving to the new main branch.
+
 ### Code map
 - `src/sim/state.ts` state and army layers; `map.ts` generator; `field.ts` distance fields; `armies.ts` movement, recruiting and orders; `combat.ts` fighting and losses; `world.ts` territory, supply, digging in, nodes, outcome; `ai.ts` stand-in AI; `sim.ts` the tick; `hash.ts` state hash.
 - `src/render/terrainImage.ts` pre-drawn terrain; `view.ts` heat image, dots, nodes, capitals, flags, minimap; `src/main.ts` loop, input, panels, toasts, end screen.

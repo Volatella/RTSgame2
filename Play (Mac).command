@@ -3,6 +3,7 @@
 # Works from inside the game folder, or from anywhere else (it then downloads
 # the game into a folder called RTSgame2 next to this file the first time).
 cd "$(dirname "$0")"
+SELF="$(pwd)/$(basename "$0")"
 
 if ! command -v node >/dev/null 2>&1; then
   echo "Node.js is not installed. Opening the download page..."
@@ -29,6 +30,12 @@ if [ ! -f package.json ]; then
     fi
   fi
   cd RTSgame2
+fi
+
+# First run: put an "RTS 2D" button on the desktop that starts this launcher.
+DESK="$HOME/Desktop/RTS 2D.command"
+if [ ! -e "$DESK" ] && [ "$SELF" != "$DESK" ]; then
+  printf '#!/bin/bash\nexec "%s"\n' "$SELF" > "$DESK" && chmod +x "$DESK" && echo "Made an \"RTS 2D\" button on your desktop: double-click it to play."
 fi
 
 echo

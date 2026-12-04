@@ -24,3 +24,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font: 
 #end h1 { margin: 0 0 10px; }
 #end button { font: inherit; padding: 6px 14px; margin: 10px 4px 0; cursor: pointer; }
 #end[hidden] { display: none; }
+#update { position: fixed; bottom: 8px; right: 8px; background: #1f3a1f; border: 1px solid #5c9a5c; border-radius: 6px; padding: 8px 10px; max-width: 280px; }
+#update[hidden] { display: none; }
+#update button { font: inherit; margin-top: 6px; padding: 3px 10px; cursor: pointer; }

@@ -8,6 +8,7 @@ import { createState, type Army, type Side } from './sim/state';
 import { step } from './sim/sim';
 import type { Command } from './sim/armies';
 import { armyColor, drawMinimap, View, type Camera } from './render/view';
+import { startUpdateCheck } from './render/updateCheck';
 
 // ---------- Setup from the address bar ----------
 const params = new URLSearchParams(location.search);
@@ -523,4 +524,5 @@ function showEnd(): void {
   document.getElementById('look')!.onclick = () => (endBox.hidden = true);
 }
 
+startUpdateCheck(document.getElementById('update')!);
 requestAnimationFrame(frame);

@@ -36,6 +36,8 @@ if not exist "RTSgame2\package.json" (
 cd RTSgame2
 
 :run
+rem First run: put an "RTS 2D" shortcut on the desktop that starts this launcher.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$d=[Environment]::GetFolderPath('Desktop'); $p=Join-Path $d 'RTS 2D.lnk'; if (-not (Test-Path $p)) { $s=(New-Object -ComObject WScript.Shell).CreateShortcut($p); $s.TargetPath='%~f0'; $s.WorkingDirectory='%~dp0'; $s.Save(); Write-Host 'Made an RTS 2D shortcut on your desktop: double-click it to play.' }"
 echo.
 echo Starting the game. Your browser will open. Close this window to stop the game.
 echo.

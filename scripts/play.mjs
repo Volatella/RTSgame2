@@ -7,22 +7,20 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { applyUpdate, checkForUpdate } from './update.mjs';
 
 const run = (cmd) => spawnSync(cmd, { stdio: 'inherit', shell: true }).status === 0;
-const quiet = (cmd) => spawnSync(cmd, { shell: true, encoding: 'utf8' });
 
 console.log('\n[1/3] Getting the latest version...');
-if (existsSync('.git')) {
-  const dirty = quiet('git status --porcelain --untracked-files=no').stdout.trim();
-  if (dirty) {
-    console.log('  You have local edits, so I will not download updates (to avoid overwriting them).');
-    console.log('  To discard your edits and update, run:  git checkout -- .   then  npm run play');
-  } else if (!run('git pull --ff-only')) {
-    console.log('  Could not download updates (offline?). Starting the version you already have.');
-  }
-} else {
-  console.log('  Not a git folder; skipping.');
-}
+const info = checkForUpdate();
+if (info.state === 'nogit') console.log('  Not a git folder; skipping.');
+else if (info.state === 'offline') console.log('  Could not reach GitHub (offline?). Starting the version you already have.');
+else if (info.state === 'current') console.log('  Already up to date.');
+else if (info.state === 'dirty') {
+  console.log('  You have local edits, so I will not download updates (to avoid overwriting them).');
+  console.log('  To discard your edits and update, run:  git checkout -- .   then  npm run play');
+} else if (applyUpdate()) console.log(`  Updated to the newest version (${info.behind} change${info.behind === 1 ? '' : 's'}).`);
+else console.log('  Could not update. Starting the version you already have.');
 
 console.log('\n[2/3] Checking libraries...');
 const lock = existsSync('package-lock.json') ? readFileSync('package-lock.json') : Buffer.from('');
