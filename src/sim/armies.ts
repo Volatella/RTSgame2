@@ -145,6 +145,8 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
   const Mc = moraleCount[a.side];
   const Mr = moraleRout[a.side];
   const routPace = cfg.morale.routSpeed;
+  const road = s.road;
+  const traffic = s.traffic;
   const enemy = s.tot[1 - a.side];
   const ranged = inRange[a.side];
   const holdWhenEngaged = a.mode === 'attack';
@@ -184,7 +186,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
       const meleeHold = !rout && holdWhenEngaged && enemyNear(enemy, size, x, y) > c.engagedEnemy;
       const archerHold = !rout && holdWhenEngaged && ranged[i] > c.engagedEnemy;
       if (meleeHold && archerHold) continue;
-      const sp = TERRAIN_SPEED[terrain[i]];
+      const sp = TERRAIN_SPEED[terrain[i]] * ROAD_SPEED[road[i]];
       const inZone = !rout && d <= zone;
       const mi = morale[i];
       const ri = rout ? 1 : 0;
@@ -264,6 +266,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
             B[i] -= amt;
             B[j] += amt;
             carry(Mm, Mc, Mr, i, j, amt, mi, ri);
+            traffic[j] += amt;
             occ[i] -= amt * room;
             occ[j] += amt * room;
             rem -= amt * CAND_L[q];
@@ -277,6 +280,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           B[i] -= amt;
           B[j] += amt;
           carry(Mm, Mc, Mr, i, j, amt, mi, ri);
+            traffic[j] += amt;
           occ[i] -= amt * room;
           occ[j] += amt * room;
           rem -= amt * CAND_L[q];
@@ -296,6 +300,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           B[i] -= amt;
           B[j] += amt;
           carry(Mm, Mc, Mr, i, j, amt, mi, ri);
+            traffic[j] += amt;
           occ[i] -= amt * room;
           occ[j] += amt * room;
           rem -= amt;
@@ -322,6 +327,7 @@ function carry(M: Float32Array, C: Float32Array, R: Float32Array, i: number, j: 
   }
 }
 
+const ROAD_SPEED = Float64Array.from(cfg.roads.speed);
 const CAND_J = new Int32Array(8);
 const CAND_D = new Float32Array(8);
 const CAND_L = new Float32Array(8);
@@ -438,8 +444,8 @@ export function recruit(s: SimState): void {
       regionRate += v.rate * r.held[side];
       capN += v.cap * r.held[side];
     });
-    const townRate = st.towns * cfg.structures.town.rate;
-    capN += st.towns * cfg.structures.town.cap;
+    const townRate = st.townRate;
+    capN += st.townCap;
     st.income = [sp.baseRate, landRate, regionRate, townRate];
     st.rate = sp.baseRate + landRate + regionRate + townRate;
     st.cap = capN;
@@ -524,7 +530,7 @@ export function applyCommand(s: SimState, cmd: Command): void {
         a.doing = 'Following your order';
       }
       a.holdTicks = 0;
-      buildField(s.map, cmd.x, cmd.y, a.field);
+      buildField(s.map, cmd.x, cmd.y, a.field, s.road);
       refreshArmy(s, a, 0);
       return;
     }

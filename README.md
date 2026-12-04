@@ -26,6 +26,8 @@ It is part strategy game, part god game. **Your generals lead your armies on the
 - **5 ✖ Remove** a goal or a building (or use ✖ in the side panel).
 - **Lead an army yourself**: click its badge (or drag a box round several), then **right-click** where it should go. It shows ✋ and the generals leave it alone until a minute after it arrives. **L** hands it back at once.
 
+**The land comes to life:** finished villages grow into towns and cities as their people grow (the number under a town is its people). They farm the open plains round them (striped fields). Paths your soldiers use a lot become tracks, then roads, and armies march faster on them. Soldiers who stay at a fort strengthen it from palisade to stone fort to citadel (I, II, III under the icon).
+
 **Reading the map:**
 - Each **badge** is an army: number and soldiers. Yours also say what they are doing ("Taking Ashby vale", "Holding the line"); a dashed arrow shows where they are going.
 - The **glowing yellow line** is the front. **⚔** marks a battle; the bar under it shows who has more soldiers there.

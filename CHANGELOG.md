@@ -2,6 +2,13 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.4.0: living land
+- Towns grow: village, town, city. People grow while the town is in supply, toward the room its farms give, and bring recruits and a bigger army cap.
+- Towns farm the open plains round them (striped fields); farms burn when the land falls to the enemy.
+- Busy paths become tracks, then roads: faster marching, and new routes follow them.
+- Forts get stronger while soldiers stay at them: palisade, stone fort, citadel (more damage cut, stronger tower, more hp).
+- Top bar shows people; side panel lists your towns and forts.
+
 ## v0.3.0: goals, not micromanagement
 - Your generals lead your armies; you set goals (attack here, hold here) and order forts and towns.
 - Forts and towns, built by soldiers on site; the generals also build them on their own.

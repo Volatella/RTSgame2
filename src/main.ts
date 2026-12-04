@@ -12,6 +12,7 @@ import { createState, type Army, type Side } from './sim/state';
 import { step } from './sim/sim';
 import { armyCentre, zoneRadius, type Command } from './sim/armies';
 import { routingShare } from './sim/morale';
+import { structureName } from './sim/structures';
 import { armyColor, drawMinimap, KIND_ICON, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
 import pkg from '../package.json';
@@ -537,6 +538,7 @@ function updateHud(): void {
     `<span>Soldiers <b class="${me === 0 ? 'red' : 'blue'}">${fmt(my.alive)}</b><span class="power"><i style="width:${leftPct}%"></i></span><b class="${me === 0 ? 'blue' : 'red'}">${fmt(en.alive)}</b> enemy</span>` +
     `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s <span style="color:#888">(enemy +${en.rate.toFixed(0)})</span></span>` +
     `<span title="Regions you hold more than half of, joined to your capital">Regions <b>${held(me)}</b> v ${held(foe)}</span>` +
+    `<span title="People living in your towns; they bring recruits">People <b>${fmt(my.people)}</b> v ${fmt(en.people)}</span>` +
     `<span>🏠 <b>${towns(me)}</b> v ${towns(foe)} · 🏰 <b>${forts(me)}</b> v ${forts(foe)}</span>` +
     `<span>Capital ${Math.ceil((my.capitalHp / cfg.capital.hp) * 100)}% · enemy ${Math.ceil((en.capitalHp / cfg.capital.hp) * 100)}%</span>`;
 
@@ -577,6 +579,15 @@ function updateHud(): void {
   if (sites.length) {
     html += `<h3 style="margin-top:10px">Building</h3>`;
     for (const t of sites) html += `<div class="army" data-goal="${t.id}"><span>${t.kind === 'fort' ? '🏰 Fort' : '🏠 Town'} ${Math.round(t.progress * 100)}%</span><button data-remove="${t.id}">✖</button></div>`;
+  }
+  const built = state.structures.filter((t) => t.side === me && t.progress >= 1);
+  if (built.length) {
+    html += `<h3 style="margin-top:10px">Towns and forts</h3>`;
+    for (const t of built.sort((p, q) => (p.kind === q.kind ? q.people - p.people : p.kind === 'town' ? -1 : 1))) {
+      const what = structureName(t);
+      const detail = t.kind === 'town' ? `${fmt(t.people)} people` : t.level < 3 ? `${Math.round((t.work / cfg.structures.fort.upgradeCost[t.level - 1]) * 100)}% to next level` : 'strongest';
+      html += `<div class="army" data-goal="${t.id}"><span>${t.kind === 'town' ? '🏠' : '🏰'} ${what[0].toUpperCase()}${what.slice(1)}</span><span class="muted">${detail}</span></div>`;
+    }
   }
   html += `<h3 style="margin-top:10px">Regions</h3>`;
   state.map.regions.forEach((r, k) => {
@@ -648,6 +659,8 @@ const TIPS = [
   'Each coloured badge is an army: its number and how many soldiers. The dashed arrow shows where it is going.',
   'The glowing yellow line is the front, where the two sides are fighting. ⚔ marks a battle; its bar shows who has more soldiers there.',
   'More regions (🌾 ⛏ 🌲) and towns 🏠 joined to your capital mean more recruits. Press <kbd>4</kbd> to order a town, <kbd>3</kbd> a fort.',
+  'Towns farm the open plains round them and grow from village to town to city: more people, more recruits. Soldiers who stay at a fort strengthen it.',
+  'Paths your soldiers walk a lot turn into tracks and then roads, and armies march faster on them.',
   'Want to lead an army yourself? Click its badge, then right-click where it should go.',
 ];
 let tip = 0;

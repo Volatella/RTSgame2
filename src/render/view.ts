@@ -9,6 +9,7 @@
 
 import { armyCentre, armyPace, zoneRadius } from '../sim/armies';
 import { routingShare } from '../sim/morale';
+import { maxHp } from '../sim/structures';
 import { deaths } from '../sim/combat';
 import { cfg, K, KIND, KINDS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
@@ -276,6 +277,27 @@ export class View {
         d[o + 2] = d[o + 2] * (1 - k) + 40 * k;
         d[o + 3] = Math.max(d[o + 3], 150 * Math.min(1, ent));
       }
+      if (s.farm[i] >= 0) {
+        // Farmland: striped fields, tinted by the farming side.
+        const x = i % size;
+        const stripe = ((x + ((i - x) / size)) >> 1) & 1;
+        const [r, g, b] = SIDE_RGB[s.farm[i]];
+        d[o] = stripe ? 214 : 186;
+        d[o + 1] = stripe ? 190 : 170;
+        d[o + 2] = stripe ? 92 : 70;
+        d[o] = d[o] * 0.85 + r * 0.15;
+        d[o + 1] = d[o + 1] * 0.85 + g * 0.15;
+        d[o + 2] = d[o + 2] * 0.85 + b * 0.15;
+        d[o + 3] = 150;
+      }
+      if (s.road[i] > 0) {
+        // Tracks and roads: packed earth, then paved.
+        const paved = s.road[i] === 2;
+        d[o] = paved ? 196 : 150;
+        d[o + 1] = paved ? 178 : 118;
+        d[o + 2] = paved ? 150 : 80;
+        d[o + 3] = paved ? 230 : 150;
+      }
       if (edgeR[i]) {
         // Resource region borders: gold.
         d[o] = 236;
@@ -506,7 +528,7 @@ export class View {
 
   private drawStructure(ctx: CanvasRenderingContext2D, st: Structure, sx: number, sy: number, z: number): void {
     const done = st.progress >= 1;
-    const r = Math.max(9, Math.min(18, z * 1.4));
+    const r = Math.max(9, Math.min(18, z * 1.4)) * (0.85 + 0.15 * st.level);
     ctx.globalAlpha = done ? 1 : 0.55;
     ctx.fillStyle = `rgb(${SIDE_RGB[st.side].join(',')})`;
     ctx.strokeStyle = '#111';
@@ -520,7 +542,17 @@ export class View {
     ctx.font = `${Math.round(r * 1.2)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(st.kind === 'fort' ? '🏰' : '🏠', sx, sy + 1);
+    ctx.fillText(st.kind === 'fort' ? ['🛡', '🏰', '🏯'][st.level - 1] : ['🏠', '🏘', '🏙'][st.level - 1], sx, sy + 1);
+    if (done) {
+      // Level (forts) or people (towns) under the icon.
+      const label = st.kind === 'fort' ? ['I', 'II', 'III'][st.level - 1] : st.people >= 1000 ? `${(st.people / 1000).toFixed(1)}k` : `${Math.round(st.people)}`;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText(label, sx, sy + r + 8);
+      ctx.fillStyle = '#f6efd8';
+      ctx.fillText(label, sx, sy + r + 8);
+    }
     if (!done) {
       // Building: a progress ring.
       ctx.beginPath();
@@ -529,7 +561,7 @@ export class View {
       ctx.lineWidth = 3;
       ctx.stroke();
     }
-    const full = cfg.structures[st.kind].hp;
+    const full = maxHp(st);
     if (done && st.hp < full * 0.98) {
       const f = st.hp / full;
       ctx.fillStyle = '#111';
