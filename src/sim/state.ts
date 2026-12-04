@@ -15,6 +15,37 @@ export type Side = 0 | 1;
 export type ShareLevel = 0 | 1 | 2;
 export type ArmyMode = 'move' | 'attack';
 
+export type GoalKind = 'attack' | 'hold';
+/** A goal marker the player (or the AI) puts on the map for its generals. */
+export interface Goal {
+  id: number;
+  kind: GoalKind;
+  x: number;
+  y: number;
+}
+
+export type StructureKind = 'fort' | 'town';
+export interface Structure {
+  id: number;
+  side: Side;
+  kind: StructureKind;
+  x: number;
+  y: number;
+  /** 0..1; works from 1. */
+  progress: number;
+  hp: number;
+  /** Placed by an order (the generals send builders), not started by an army on its own. */
+  ordered: boolean;
+}
+
+/** Something worth telling the player. Rebuilt every tick; not part of the state hash. */
+export interface GameEvent {
+  side: Side;
+  text: string;
+  x: number;
+  y: number;
+}
+
 export interface Army {
   id: number;
   side: Side;
@@ -40,6 +71,13 @@ export interface Army {
   counts: number[];
   /** Soldiers inside the arrival zone, refreshed every tick. */
   arrived: number;
+  /** Sent by the player: the generals leave it alone until a while after it arrives. */
+  manual: boolean;
+  /** Ticks since a hand-led army arrived; ticks an army has held its spot (for building forts). */
+  manualTicks: number;
+  holdTicks: number;
+  /** What the army is doing, in words, for the player. */
+  doing: string;
   /** Bounding box of tiles holding soldiers (inclusive). Empty when x0 > x1. */
   x0: number;
   y0: number;
@@ -56,6 +94,8 @@ export interface SideState {
   cap: number;
   /** Tiles of territory joined to the capital. */
   land: number;
+  /** Finished towns joined to the capital. */
+  towns: number;
   /** Digging-in speed factor (timber). */
   digIn: number;
   alive: number;
@@ -64,6 +104,10 @@ export interface SideState {
   nextLabel: number;
   /** AI memory: army id -> what it is doing (see ai.ts). */
   aiTask: Record<number, number>;
+  /** Goal markers for this side's generals. */
+  goals: Goal[];
+  /** Recruit points per second by source: base, land, regions, towns. */
+  income: [number, number, number, number];
 }
 
 export interface RegionState {
@@ -95,8 +139,17 @@ export interface SimState {
   tot: [Float32Array, Float32Array];
   /** Soldiers per tile per side per unit type. Rebuilt every tick. */
   totK: [Float32Array[], Float32Array[]];
+  /** Morale of each side's soldiers on each tile (0..1); moves with them. */
+  morale: [Float32Array, Float32Array];
+  /** 1 where a side's soldiers are routing (running home, not fighting). */
+  broken: [Uint8Array, Uint8Array];
+  /** Distance field to each side's capital (where routers run). Derived from the map. */
+  home: [Float32Array, Float32Array];
   /** Ticks each side's soldiers on a tile have been in contact (for cavalry charges). */
   contact: [Uint16Array, Uint16Array];
+  structures: Structure[];
+  nextId: number;
+  events: GameEvent[];
   outcome: Outcome | null;
 }
 
@@ -116,12 +169,15 @@ export function createState(opts: NewGameOptions): SimState {
     rate: 0,
     cap: 0,
     land: 0,
+    towns: 0,
     digIn: 1,
     alive: 0,
     spawned: 0,
     lost: 0,
     nextLabel: 1,
     aiTask: {},
+    goals: [],
+    income: [0, 0, 0, 0],
   });
   const ai = opts.ai ?? [true, true];
   const s: SimState = {
@@ -139,6 +195,12 @@ export function createState(opts: NewGameOptions): SimState {
     tot: [new Float32Array(N), new Float32Array(N)],
     totK: [kindLayers(N), kindLayers(N)],
     contact: [new Uint16Array(N), new Uint16Array(N)],
+    morale: [new Float32Array(N).fill(1), new Float32Array(N).fill(1)],
+    broken: [new Uint8Array(N), new Uint8Array(N)],
+    home: [buildField(map, map.bases[0].x, map.bases[0].y), buildField(map, map.bases[1].x, map.bases[1].y)],
+    structures: [],
+    nextId: 1,
+    events: [],
     outcome: null,
   };
   for (const sd of [0, 1] as const) {
@@ -171,6 +233,10 @@ export function addArmy(s: SimState, side: Side, x: number, y: number, garrison 
     mode: 'attack',
     layers: kindLayers(N),
     mix: [...cfg.kinds.defaultMix],
+    manual: false,
+    manualTicks: 0,
+    holdTicks: 0,
+    doing: garrison ? 'Guarding the capital' : 'Forming up',
     field: buildField(s.map, x, y),
     count: 0,
     counts: new Array(K).fill(0),

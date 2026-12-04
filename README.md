@@ -19,30 +19,29 @@ Without the launcher: open a terminal in this folder and run `npm install` once,
 
 ### How to play
 
-The match starts with the computer playing **both** sides so the fronts form by themselves. The moment you give an order, your side (red, on the left) is yours.
+It is part strategy game, part god game. **Your generals lead your armies on their own**; you tell them what you want.
 
-- **Armies** are the unit you command. Each has a flag; its soldiers walk to the flag as a block and spread out around it. New recruits from your capital go to the armies whose **recruit share** is Normal or Priority (Priority gets twice as many).
-- **Unit types**: ⚔ swordsmen (all-round), ↑ spearmen (stop cavalry), ➶ archers (shoot 4 tiles over your front line, weak up close), ♞ cavalry (fast, charge hard, beat archers, die on spears). Zoomed in: swords are squares, spears tall bars, archers small dots, cavalry wide blocks.
-- **Click** a flag or a crowd of your soldiers to select that army (or click it in the panel on the right). **Drag a box** or **Shift+click** to select several; **Q** selects every army; double-click selects all armies on screen. **Right-click** to send them: they stop to fight any enemy they meet (attack-move). Several armies spread out side by side into a line facing where you clicked. **Shift+right-click** marches through without stopping until they arrive.
-- **Panel** for one army: how many of each type, a **Detach** button that turns that type into its own army (send the cavalry round a flank), and the **recruit recipe** (− / + per type, or presets like Shield wall and Bowmen) that decides what new recruits will be.
-- **B** then click: plant a new army flag (it starts empty and fills with recruits). **E** splits the selected army in half. **R** then click another army: merge into it. **X** sends an army home to the garrison. **V** cycles its recruit share (off / normal / priority).
-- **1–9** select army 1–9 (press twice to jump to it, Shift adds). **Tab** next army. **H** the garrison.
-- **Camera**: WASD, arrows, screen edges or middle-drag to pan; mouse wheel to zoom; **M** shows the whole map; click the minimap to look, right-click it to send the selected armies.
-- **Time**: Space pauses (you can still give orders); **-** and **=** change the speed (½×, 1×, 2×, 4×).
+- **Goals** (buttons at the bottom, or keys): **1 ⚔ Attack here** and **2 🛡 Hold here**, then click the map. Your generals send enough armies; they clear an attack marker once the ground is yours, and armies holding a spot dig in and build a fort.
+- **Buildings**: **3 🏰 Build fort** (soldiers near it take less damage, its tower shoots) and **4 🏠 Build town** (more recruits per second, a bigger army cap and supply, while it is joined to your capital). Your soldiers build them; the ring round the icon shows progress. Your generals also start towns in regions you hold.
+- **5 ✖ Remove** a goal or a building (or use ✖ in the side panel).
+- **Lead an army yourself**: click its badge (or drag a box round several), then **right-click** where it should go. It shows ✋ and the generals leave it alone until a minute after it arrives. **L** hands it back at once.
 
-**What matters:**
-- **Regions** (gold outlines with a name): 🌾 farmland, ⛏ mines, 🌲 timber. A region pays you by how much of its ground is your territory *joined to your capital*: more recruits per second and a higher army cap. Timber also lets you dig in faster. The bar under the name shows who holds how much. Plain land joined to your capital pays a little too.
-- **Territory** (tinted ground) belongs to whoever has clearly more soldiers nearby. Soldiers outside your supply (your territory joined to the capital, plus a few tiles) slowly waste away, so a surrounded pocket collapses.
-- **Fighting** happens wherever the two sides touch. Only the front ranks fight, so a deep army doesn't hit harder, it lasts longer. Forest and hills defend well; fords and marsh are bad places to be attacked. Mix types: spears in front of archers, cavalry on the flanks.
-- **Digging in**: soldiers that stay on their own ground dig in over a minute (brown earthworks) and take up to 40% less damage.
-- **Win** by destroying the enemy capital. Its towers shoot nearby attackers.
+**Reading the map:**
+- Each **badge** is an army: number and soldiers. Yours also say what they are doing ("Taking Ashby vale", "Holding the line"); a dashed arrow shows where they are going.
+- The **glowing yellow line** is the front. **⚔** marks a battle; the bar under it shows who has more soldiers there.
+- **Tinted ground** is territory; the line is the border between the two sides. Gold outlines are **regions** (🌾 farmland, ⛏ mines, 🌲 timber); held and joined to your capital they bring recruits.
+- **Pale, scattered soldiers are running away**: outnumbered, attacked from two sides or cut off, they break and run home, then rally.
+- Top bar: soldiers you v enemy, recruits per second (hover to see where they come from), regions, towns and forts, capitals. Messages appear at the top; click one to look there.
+- **Win** by destroying the enemy capital.
+
+**Camera**: WASD, arrows, screen edges or middle-drag to pan; wheel to zoom; **M** whole map; **Tab** next army; **Space** pause; **-** / **=** speed.
 
 ### Address options
 
 Add these to the address, e.g. `http://localhost:5173/?seed=7&ai=enemy`:
 
 - `?seed=7`: a particular map (otherwise random each match).
-- `?ai=enemy`: you are in control from the start. `?ai=both`: watch two AIs, never hands over. `?ai=none`: no AI at all.
+- `?ai=manual`: your generals stay out of it; you lead every army yourself. `?ai=none`: no enemy either.
 - `?side=1`: play blue instead of red.
 
 ## Other commands

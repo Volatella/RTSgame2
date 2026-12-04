@@ -5,10 +5,13 @@ import { runAi } from './ai';
 import { applyCommand, moveArmies, recruit, refreshArmy, type Command } from './armies';
 import { applyLosses, fight, sumArmies } from './combat';
 import { cfg } from './config';
+import { settleMorale, updateMorale } from './morale';
+import { updateStructures } from './structures';
 import type { SimState } from './state';
 import { checkOutcome, cutOffLosses, updateTerritory } from './world';
 
 export function step(s: SimState, commands: readonly Command[] = []): void {
+  s.events.length = 0;
   for (const c of commands) applyCommand(s, c);
   // The totals from the end of the last tick still hold (orders move
   // soldiers between armies, not between tiles).
@@ -17,12 +20,15 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   if (!s.outcome) recruit(s);
   moveArmies(s);
   sumArmies(s);
+  settleMorale(s);
   fight(s);
   if (s.tick % cfg.territory.updateEveryTicks === 0) updateTerritory(s);
   cutOffLosses(s);
+  updateMorale(s);
   applyLosses(s);
   for (const a of s.armies) refreshArmy(s, a, 0);
   sumArmies(s);
+  updateStructures(s);
   checkOutcome(s);
   s.tick++;
 }

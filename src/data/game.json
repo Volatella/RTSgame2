@@ -54,6 +54,21 @@
     "entrenchDecaySeconds": 30,
     "entrenchDefense": 0.4
   },
+  "morale": {
+    "//": "Per tile, per side, 0..1. Drops per second; below breakAt the tile routs (runs home, does not fight) until it recovers to rallyAt.",
+    "breakAt": 0.25,
+    "rallyAt": 0.6,
+    "oddsDrop": 0.08,
+    "lossDrop": 1.0,
+    "flankDrop": 0.08,
+    "panicDrop": 0.3,
+    "unsuppliedDrop": 0.03,
+    "entrenchCalm": 0.5,
+    "recover": 0.1,
+    "recoverUnsupplied": 0.3,
+    "routSpeed": 1.4,
+    "routDamageTaken": 1.5
+  },
   "spawning": {
     "//": "Soldiers per second. A node pays only while it is in supply.",
     "baseRate": 14,
@@ -86,6 +101,24 @@
     "towerDps": 40,
     "regenPerSecond": 2,
     "damagePerFighter": 0.5
+  },
+  "structures": {
+    "//": "buildCost is worker-seconds: 100 soldiers on site build a fort in 40 s.",
+    "maxWorkers": 100,
+    "workRadius": 3,
+    "damagePerEnemy": 0.5,
+    "regenPerSecond": 5,
+    "minSpacing": 8,
+    "fort": { "buildCost": 4000, "hp": 3000, "max": 6, "coverRadius": 4, "damageTaken": 0.6, "towerRange": 6, "towerDps": 15, "territoryRadius": 3 },
+    "town": { "buildCost": 6000, "hp": 4000, "max": 6, "rate": 5, "cap": 3000, "territoryRadius": 4 }
+  },
+  "goals": {
+    "max": 8,
+    "takenEnemyBelow": 20,
+    "manualReleaseSeconds": 60,
+    "autoFortAfterSeconds": 60,
+    "autoFortSpacing": 15,
+    "holdOdds": 1.0
   },
   "ai": {
     "thinkEveryTicks": 30,

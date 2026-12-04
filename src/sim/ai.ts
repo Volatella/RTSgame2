@@ -1,23 +1,30 @@
-// Stand-in AI. Every few seconds, for each side it plays:
-//  1. keeps a few field armies (more as it grows);
+// The generals. Every few seconds, for each side they play:
+//  0. leave hand-led armies alone (until a minute after they arrive);
+//  1. keep a few field armies (more as it grows);
 //  2. sends enough armies to meet every enemy army inside its land or near
 //     its capital (biggest threat first);
 //  3. sends the other armies to take resource regions it does not fully
 //     hold, best value for the distance first, but only where it has the
 //     odds; otherwise they join up with a bigger army instead of idling;
 //  4. once clearly stronger, marches its biggest army on the enemy capital;
-//  5. picks recruit recipes that answer what the enemy fields.
+//  5. picks recruit recipes that answer what the enemy fields;
+//  6. carries out the side's goal markers (attack here, hold here), sends
+//     builders to building sites, and starts forts where armies hold a spot
+//     and towns in regions it holds.
 // It gives orders through the same commands as the player, and keeps its
 // orders steady (an army keeps its job until the job is done or hopeless).
 
 import { applyCommand, armyCentre } from './armies';
-import { cfg, K, KIND } from './config';
+import { addStructure } from './structures';
+import { cfg, K, KIND, TPS } from './config';
 import { tileOf } from './map';
 import type { Army, Side, SimState } from './state';
 
 const DEFEND = -2;
 const CAPITAL = -3;
 const REGROUP = -4;
+const GOAL = -1000; // GOAL - goal id
+const BUILD = -1000000; // BUILD - structure id
 
 interface Blob {
   x: number;
@@ -66,7 +73,14 @@ function think(s: SimState, side: Side): void {
   for (const id of Object.keys(task)) if (!field.some((a) => a.id === Number(id))) delete task[Number(id)];
   const centre = new Map<number, { x: number; y: number }>();
   for (const a of field) centre.set(a.id, armyCentre(s, a));
-  const free = new Set(field);
+  // 0. Hand-led armies: left alone until a while after they arrive.
+  for (const a of field) {
+    if (!a.manual) continue;
+    if (a.arrived >= cfg.army.arrivedShare * a.count) a.manualTicks += c.thinkEveryTicks;
+    if (a.manualTicks >= cfg.goals.manualReleaseSeconds * TPS) a.manual = false;
+  }
+  const free = new Set(field.filter((a) => !a.manual));
+  const g = cfg.goals;
 
   // 2. Threats: enemy armies on our land or near the capital.
   const threats: Blob[] = [];
@@ -85,9 +99,45 @@ function think(s: SimState, side: Side): void {
       if (got >= need) break;
       free.delete(a);
       task[a.id] = DEFEND;
+      a.doing = 'Defending our land';
       send(s, a, t.x, t.y);
       got += a.count;
     }
+  }
+
+  // 6a. Goal markers, in the order they were placed.
+  for (const goal of [...st.goals]) {
+    const enemy = strengthNear(s, foe, goal.x, goal.y, c.nearRadius);
+    if (goal.kind === 'attack' && s.owner[tileOf(s.map, goal)] === side && enemy < g.takenEnemyBelow) {
+      st.goals.splice(st.goals.indexOf(goal), 1);
+      s.events.push({ side, text: 'Objective taken.', x: goal.x, y: goal.y });
+      continue;
+    }
+    const need = goal.kind === 'attack' ? Math.max(enemy * c.attackOdds, c.minAttack) : Math.max(enemy * g.holdOdds, 1);
+    // Armies already on it keep it; then the nearest free ones join.
+    const on = [...free].filter((a) => task[a.id] === GOAL - goal.id);
+    const rest = [...free].filter((a) => task[a.id] !== GOAL - goal.id).sort((p, q) => dist(centre.get(p.id)!, goal) - dist(centre.get(q.id)!, goal));
+    let got = 0;
+    for (const a of [...on, ...rest]) {
+      if (got >= need && got > 0) break;
+      free.delete(a);
+      task[a.id] = GOAL - goal.id;
+      a.doing = goal.kind === 'attack' ? 'Attacking (your goal)' : 'Holding the line (your goal)';
+      send(s, a, goal.x, goal.y);
+      got += a.count;
+    }
+  }
+
+  // 6b. Builders for building sites that were ordered, and for towns.
+  for (const site of s.structures) {
+    if (site.side !== side || site.progress >= 1 || !(site.ordered || site.kind === 'town')) continue;
+    let builder = [...free].find((a) => task[a.id] === BUILD - site.id);
+    if (!builder) builder = [...free].sort((p, q) => dist(centre.get(p.id)!, site) - dist(centre.get(q.id)!, site))[0];
+    if (!builder) break;
+    free.delete(builder);
+    task[builder.id] = BUILD - site.id;
+    builder.doing = site.kind === 'fort' ? 'Building a fort' : 'Building a town';
+    send(s, builder, site.x, site.y);
   }
 
   // 4. Clearly stronger: the biggest free army marches on the enemy capital.
@@ -101,6 +151,7 @@ function think(s: SimState, side: Side): void {
       if (big.count < c.minAttack) continue;
       free.delete(big);
       task[big.id] = CAPITAL;
+      big.doing = 'Marching on the enemy capital';
       send(s, big, enemyHome.x, enemyHome.y);
     }
   }
@@ -116,6 +167,7 @@ function think(s: SimState, side: Side): void {
       const enemy = strengthNear(s, foe, r.tx, r.ty, c.nearRadius);
       if (s.regions[cur].held[side] < c.heldEnough && a.count * c.giveUpOdds >= enemy) {
         claimed.add(cur);
+        a.doing = `Taking ${r.name}`;
         send(s, a, r.tx, r.ty);
         continue;
       }
@@ -140,6 +192,7 @@ function think(s: SimState, side: Side): void {
       claimed.add(best);
       task[a.id] = best;
       const r = s.map.regions[best];
+      a.doing = `Taking ${r.name}`;
       send(s, a, r.tx, r.ty);
       continue;
     }
@@ -150,17 +203,43 @@ function think(s: SimState, side: Side): void {
       .sort((p, q) => dist(centre.get(p.id)!, here) - dist(centre.get(q.id)!, here))[0];
     if (bigger && a.count < c.minAttack * 3) {
       task[a.id] = REGROUP;
+      a.doing = `Joining Army ${bigger.label}`;
       const bc = centre.get(bigger.id)!;
       if (dist(bc, here) < c.mergeDistance) applyCommand(s, { type: 'merge', side, army: a.id, into: bigger.id });
       else send(s, a, bigger.x, bigger.y);
     } else if (a.count >= c.minAttack) {
       task[a.id] = CAPITAL;
+      a.doing = 'Marching on the enemy capital';
       send(s, a, enemyHome.x, enemyHome.y);
     } else {
-      // Too small for anything: wait at the nearest held region.
+      // Too small for anything: wait for recruits.
       task[a.id] = REGROUP;
+      a.doing = 'Waiting for recruits';
     }
   }
+
+  // 6c. Armies that hold a spot dig in and build a fort there; held regions get a town.
+  for (const a of field) {
+    const tk = task[a.id];
+    const holding = tk === DEFEND || (tk !== undefined && tk >= 0) || (tk !== undefined && tk <= GOAL && tk > BUILD);
+    if (!holding || a.manual || a.arrived < cfg.army.arrivedShare * a.count || a.count < c.minAttack) {
+      a.holdTicks = 0;
+      continue;
+    }
+    a.holdTicks += c.thinkEveryTicks;
+    if (a.holdTicks < g.autoFortAfterSeconds * TPS) continue;
+    if (s.structures.some((t) => t.side === side && Math.hypot(t.x - a.x, t.y - a.y) < g.autoFortSpacing)) continue;
+    if (Math.hypot(home.x - a.x, home.y - a.y) < g.autoFortSpacing) continue;
+    if (addStructure(s, side, 'fort', a.x, a.y, false)) {
+      a.doing = 'Digging in and building a fort';
+      s.events.push({ side, text: `Army ${a.label} is building a fort.`, x: a.x, y: a.y });
+    }
+  }
+  s.map.regions.forEach((r, k) => {
+    if (s.regions[k].held[side] < c.heldEnough) return;
+    if (s.structures.some((t) => t.side === side && t.kind === 'town' && Math.hypot(t.x - r.x, t.y - r.y) < cfg.mapgen.regionRadius + 3)) return;
+    if (addStructure(s, side, 'town', r.tx, r.ty, false)) s.events.push({ side, text: `Your people are building a town in ${r.name}.`, x: r.tx, y: r.ty });
+  });
 
   // 5. Recipes: answer what the enemy fields. Every third army is a fast
   // cavalry wing.

@@ -4,7 +4,9 @@ Every number in this plan is a starting value for tuning, not a commitment. All 
 
 ## Game brief
 
-A single-player RTS about **mass**: tens of thousands of soldiers pour out of two capitals, collide into fronts, dig in and grind. The player commands **armies**, not soldiers, and wins by out-producing, out-flanking and cutting off the enemy, then breaking its capital.
+Part RTS, part god game, about **mass**: tens of thousands of soldiers pour out of two capitals, spread over the land, take positions, dig in, build forts and towns, and collide into fronts. **The player sets goals and the people carry them out**: mark where to attack, where to hold, where to build a fort or a town, and your generals share out the soldiers, choose the troop mix and keep reinforcements flowing. When you want to, grab any army and send it somewhere yourself (it carries on by itself once it gets there). Win by growing faster, holding better ground and breaking the enemy capital.
+
+**Changed 2026-12-04 (user request):** the player no longer manages armies, recruit shares and recipes by hand; armies act on their own, build structures and dig in; the screen must make it obvious which army is where, where the fighting is, what each army is doing and why you are winning or losing.
 
 It is the successor of the 3D RTSgame (same pillars: mass over heroes, fronts emerge, territory is the economy, automation first with direct control always). The change is technical, and it shapes the design: **soldiers are not simulated one by one.**
 
@@ -18,8 +20,33 @@ What that gives up: no individual soldiers to select, no per-soldier stats or ve
 
 - **Mass over heroes.** Strength is numbers, ground and reinforcement rate.
 - **Fronts emerge.** Armies cannot walk into enemy-held tiles. They stop and fight where they touch, so a front forms wherever two streams meet.
-- **Territory is the economy.** Nodes pay only while joined to the capital through your territory.
-- **Armies as the unit of command.** Few, big, readable decisions: where each army goes, which armies get recruits, when to split, merge or pull back.
+- **Territory is the economy.** Regions and towns pay only while joined to the capital through your territory.
+- **Goals, not micromanagement.** The player places a few goal markers; armies (on both sides, run by the same generals) pick them up. Direct control is there but optional.
+- **Readable at a glance.** Every army has a big badge (size, what it is doing, an arrow to where it is going); the front line glows; plain-language messages say what just happened.
+
+## Goals and structures (Phase 3, as built)
+
+### Goal markers (per side, at most 8)
+- **⚔ Attack here**: generals send armies until they have the odds; the marker clears itself once the ground is yours.
+- **🛡 Hold here**: armies go there, spread into a line, dig in, and build a fort if there is none.
+- **🏰 Build fort / 🏠 Build town**: a building site; the nearest army goes to build it.
+- Markers are removed with the ✖ tool. With no markers the generals play as before (defend, take regions, push the capital when ahead).
+
+### Structures
+- Built by soldiers standing within 3 tiles of the site: progress per second = min(workers, 100) / build cost. Fort ~40 s and town ~60 s with 100 workers.
+- **Fort**: own soldiers within 4 tiles take 40% less damage; a tower shoots enemies within 6 tiles; holds its ground as territory.
+- **Town**: +5 recruits per second and +3,000 army cap while joined to the capital; holds its ground as territory and counts as supplied land.
+- Enemies within 3 tiles with none of the owner's soldiers there wear a structure down; at 0 it is destroyed.
+- **Armies build on their own**: an army that has held a spot for a minute with no fort nearby starts one; an army holding a region with no town in it starts a town at its centre. At most 6 forts and 6 towns per side.
+
+### Morale and rout
+- Each side has a morale value per tile (0–1) that moves with its soldiers. It drops when outnumbered, losing men, attacked from two or more sides, out of supply, or next to friends who are running; it recovers away from the enemy. Digging in halves the drop.
+- Below 0.25 the tile **routs**: soldiers stop fighting, take 50% more damage and run for their capital at 1.4× pace, until morale is back to 0.6, when they return to their army.
+
+### Autonomy and direct control
+- Both sides are run by the generals (the AI). The player's goal markers are their orders.
+- Select an army (click its badge) and right-click to send it yourself: it becomes **hand-led** (✋) and the generals leave it alone until a minute after it arrives. "Let it act alone" releases it at once.
+- Advanced (off by default): turn the generals off for your side and command every army by hand as in Phase 2.
 
 ## Rules (as built, Phase 2)
 
@@ -67,11 +94,11 @@ Damage against each type comes from a `vs` table in game.json.
 ### Capitals
 - Capitals have 15,000 hp. Enemy front ranks within 3 tiles damage them; towers shoot attackers within 7 tiles (40 dps); they heal slowly when left alone. A side loses when its capital falls.
 
-### Stand-in AI
+### The generals (AI)
 Every 3 s: keep 3 field armies (more as it grows, up to 6). **Defend**: enemy armies on its land or near its capital get the nearest armies until it has 1.25× their strength. **Push**: when 1.6× stronger or holding 65% of regions, its biggest free army marches on the enemy capital; when 2× stronger, every free army goes. **Regions**: other armies pick regions by value over distance, only where they have the odds, and keep their target until the odds turn (1.8×). Small armies with nothing to do merge into bigger ones. One army in three is a cavalry wing. Recruits go to defenders first, else its weakest army. It uses the same orders as the player.
 
-### Kick-start
-A match starts with the computer playing both sides, so armies march and fronts form at once. The player's side is handed over at their first order.
+### Generals on both sides
+Both sides are played by the generals from the first second, so armies march and fronts form at once. The player steers theirs with goal markers (see "Goals and structures").
 
 ## Technical approach
 
@@ -86,8 +113,8 @@ A match starts with the computer playing both sides, so armies march and fronts 
 | --- | --- | --- |
 | 1 (done) | Density armies, map, combat, territory, supply, nodes, capitals, stand-in AI, 2D view | Play a full match against the AI with 50,000+ soldiers on the map |
 | 2 (done) | **Unit kinds as layers** (swords, spears, archers, cavalry), recruit recipes, resource regions instead of nodes, cohesive movement, multi-select and group moves, rewritten AI, combat effects | Build a combined-arms army and fight over regions |
-| 3 | **Morale and rout**: tiles that are outnumbered, flanked or cut off break and flow back toward supply instead of dying in place; routing soldiers spread panic | Break a line and watch it collapse |
-| 4 | **Fieldworks and towers** built by armies that hold a line (tiers over time, from the 3D game), **roads** forming on busy routes | Turn a front into a fortress line |
+| 3 (done) | **Goals not micromanagement**: goal markers, autonomous armies, forts and towns, morale and rout, readable army badges, front line, plain messages, simpler panel | Play by setting goals and watch the people carry them out |
+| 4 | **Living land**: towns grow over time (village → town → city), roads form on busy routes, fort tiers, farms around towns, people (not only soldiers) | Watch your land fill in and grow |
 | 5 | **Commander AI**: reads the front, finds weak sectors, masses for breakthroughs, encircles pockets, defends in depth; difficulty levels | Play a real match against a thinking opponent |
 | 6 | **Factions** as data (human, orc, elf, undead archetypes from the 3D plan) | Pick a faction |
 | 7 | **Seasons and weather**: frozen rivers, mud, fog of war and scouting | Cross a frozen river in winter |
@@ -97,7 +124,7 @@ A match starts with the computer playing both sides, so armies march and fronts 
 
 | Question | Assumption for now |
 | --- | --- |
-| Players | Single player against the stand-in AI |
+| Players | Single player against the AI generals |
 | Tile size | One tile is roughly a company's frontage; 40 soldiers fill a tile |
 | Fog of war | None yet (Phase 7) |
 | Per-soldier identity | None: armies are the unit |

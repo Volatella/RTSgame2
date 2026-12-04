@@ -11,12 +11,18 @@
 import { cfg, DT, K, KIND, KIND_COST, KIND_SIZE, KIND_SPEED, TERRAIN_SPEED } from './config';
 import { buildField, NEIGHBOURS, UNREACHABLE } from './field';
 import { boxSum } from './grid';
+import { beginMoraleMoves, moraleCount, moraleMass, moraleRout } from './morale';
 import { tileOf } from './map';
-import { addArmy, garrisonOf, type Army, type ArmyMode, type ShareLevel, type Side, type SimState } from './state';
+import { addArmy, garrisonOf, type Army, type ArmyMode, type GoalKind, type ShareLevel, type Side, type SimState, type StructureKind } from './state';
+import { addStructure } from './structures';
 
 export type Command =
   | { type: 'flag'; side: Side; x: number; y: number }
-  | { type: 'move'; side: Side; army: number; x: number; y: number; mode: ArmyMode }
+  | { type: 'move'; side: Side; army: number; x: number; y: number; mode: ArmyMode; manual?: boolean }
+  | { type: 'release'; side: Side; army: number }
+  | { type: 'goal'; side: Side; kind: GoalKind; x: number; y: number }
+  | { type: 'build'; side: Side; kind: StructureKind; x: number; y: number }
+  | { type: 'remove'; side: Side; id: number }
   | { type: 'share'; side: Side; army: number; level: ShareLevel }
   | { type: 'mix'; side: Side; army: number; mix: number[] }
   | { type: 'split'; side: Side; army: number }
@@ -69,6 +75,7 @@ export function moveArmies(s: SimState): void {
   boxSum(s.tot[1], inRange[0], size, R);
   boxSum(s.tot[0], inRange[1], size, R);
 
+  beginMoraleMoves(s);
   // Alternate the order armies and tiles are handled each tick, so neither
   // side always gets first pick of free room.
   const flip = (s.tick & 1) === 1;
@@ -130,7 +137,14 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
   const terrain = s.map.terrain;
   const c = cfg.army;
   const cap = c.tileCapacity;
-  const F = a.field;
+  const flagField = a.field;
+  const homeField = s.home[a.side];
+  const routing = s.broken[a.side];
+  const morale = s.morale[a.side];
+  const Mm = moraleMass[a.side];
+  const Mc = moraleCount[a.side];
+  const Mr = moraleRout[a.side];
+  const routPace = cfg.morale.routSpeed;
   const enemy = s.tot[1 - a.side];
   const ranged = inRange[a.side];
   const holdWhenEngaged = a.mode === 'attack';
@@ -160,15 +174,20 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
         break;
       }
       if (!any) continue;
+      // Routing soldiers run for their capital instead of the flag.
+      const rout = routing[i] === 1;
+      const F = rout ? homeField : flagField;
       const d = F[i];
       if (d >= UNREACHABLE) continue;
       // Next to enemies an attacking army stands and fights; archers stop
       // as soon as enemies are within bow range.
-      const meleeHold = holdWhenEngaged && enemyNear(enemy, size, x, y) > c.engagedEnemy;
-      const archerHold = holdWhenEngaged && ranged[i] > c.engagedEnemy;
+      const meleeHold = !rout && holdWhenEngaged && enemyNear(enemy, size, x, y) > c.engagedEnemy;
+      const archerHold = !rout && holdWhenEngaged && ranged[i] > c.engagedEnemy;
       if (meleeHold && archerHold) continue;
       const sp = TERRAIN_SPEED[terrain[i]];
-      const inZone = d <= zone;
+      const inZone = !rout && d <= zone;
+      const mi = morale[i];
+      const ri = rout ? 1 : 0;
 
       // Downhill candidates (outside the zone), shared by every type.
       let n = 0;
@@ -199,7 +218,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           wsum += candW[q];
         }
       }
-      const pace = Math.min(c.cohesionMax, Math.max(c.cohesionMin, 1 + ((d - marchMid) / marchDepth) * c.cohesionPull));
+      const pace = rout ? routPace : Math.min(c.cohesionMax, Math.max(c.cohesionMin, 1 + ((d - marchMid) / marchDepth) * c.cohesionPull));
 
       for (const k of live) {
         const L = a.layers[k];
@@ -223,6 +242,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
             const amt = Math.min(rem, (diff * 0.25) / room, v * 0.25);
             B[i] -= amt;
             B[j] += amt;
+            carry(Mm, Mc, Mr, i, j, amt, mi, ri);
             occ[i] -= amt * room;
             occ[j] += amt * room;
             rem -= amt;
@@ -243,6 +263,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
             const amt = Math.min((want * candW[q]) / wsum / CAND_L[q], free);
             B[i] -= amt;
             B[j] += amt;
+            carry(Mm, Mc, Mr, i, j, amt, mi, ri);
             occ[i] -= amt * room;
             occ[j] += amt * room;
             rem -= amt * CAND_L[q];
@@ -255,6 +276,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           const amt = Math.min(rem / CAND_L[q], free);
           B[i] -= amt;
           B[j] += amt;
+          carry(Mm, Mc, Mr, i, j, amt, mi, ri);
           occ[i] -= amt * room;
           occ[j] += amt * room;
           rem -= amt * CAND_L[q];
@@ -273,6 +295,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           if (amt <= 0) continue;
           B[i] -= amt;
           B[j] += amt;
+          carry(Mm, Mc, Mr, i, j, amt, mi, ri);
           occ[i] -= amt * room;
           occ[j] += amt * room;
           rem -= amt;
@@ -284,6 +307,18 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
     const L = a.layers[k];
     const B = next[k];
     for (let y = ya; y <= yb; y++) L.set(B.subarray(y * size + xa, y * size + xb + 1), y * size + xa);
+  }
+}
+
+/** Morale (and routing) travels with soldiers who move. */
+function carry(M: Float32Array, C: Float32Array, R: Float32Array, i: number, j: number, amt: number, m: number, r: number): void {
+  M[i] -= amt * m;
+  M[j] += amt * m;
+  C[i] -= amt;
+  C[j] += amt;
+  if (r) {
+    R[i] -= amt;
+    R[j] += amt;
   }
 }
 
@@ -395,14 +430,18 @@ export function recruit(s: SimState): void {
   for (const side of [0, 1] as const) {
     const st = s.sides[side];
     const rg = cfg.regions;
-    let rate = sp.baseRate + (rg.landRatePer1000Tiles * st.land) / 1000;
+    const landRate = (rg.landRatePer1000Tiles * st.land) / 1000;
+    let regionRate = 0;
     let capN = sp.baseCap + (rg.landCapPer1000Tiles * st.land) / 1000;
     s.regions.forEach((r, k) => {
       const v = rg[s.map.regions[k].kind];
-      rate += v.rate * r.held[side];
+      regionRate += v.rate * r.held[side];
       capN += v.cap * r.held[side];
     });
-    st.rate = rate;
+    const townRate = st.towns * cfg.structures.town.rate;
+    capN += st.towns * cfg.structures.town.cap;
+    st.income = [sp.baseRate, landRate, regionRate, townRate];
+    st.rate = sp.baseRate + landRate + regionRate + townRate;
     st.cap = capN;
     let alive = 0;
     for (const a of s.armies) if (a.side === side) alive += a.count;
@@ -479,8 +518,37 @@ export function applyCommand(s: SimState, cmd: Command): void {
       a.x = cmd.x;
       a.y = cmd.y;
       a.mode = cmd.mode;
+      if (cmd.manual) {
+        a.manual = true;
+        a.manualTicks = 0;
+        a.doing = 'Following your order';
+      }
+      a.holdTicks = 0;
       buildField(s.map, cmd.x, cmd.y, a.field);
       refreshArmy(s, a, 0);
+      return;
+    }
+    case 'release': {
+      const a = army(cmd.army);
+      if (a) a.manual = false;
+      return;
+    }
+    case 'goal': {
+      const st = s.sides[cmd.side];
+      if (st.goals.length >= cfg.goals.max) return;
+      if (cmd.x < 0 || cmd.y < 0 || cmd.x >= s.map.size || cmd.y >= s.map.size) return;
+      st.goals.push({ id: s.nextId++, kind: cmd.kind, x: cmd.x, y: cmd.y });
+      return;
+    }
+    case 'build': {
+      if (cmd.x < 0 || cmd.y < 0 || cmd.x >= s.map.size || cmd.y >= s.map.size) return;
+      addStructure(s, cmd.side, cmd.kind, cmd.x, cmd.y, true);
+      return;
+    }
+    case 'remove': {
+      const st = s.sides[cmd.side];
+      st.goals = st.goals.filter((g) => g.id !== cmd.id);
+      s.structures = s.structures.filter((t) => !(t.id === cmd.id && t.side === cmd.side));
       return;
     }
     case 'share': {

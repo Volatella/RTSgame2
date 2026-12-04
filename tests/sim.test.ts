@@ -3,6 +3,7 @@ import { addArmy, cfg, createState, generateMap, hashState, resetBounds, step, t
 import { moveArmies } from '../src/sim/armies';
 import { applyLosses, fight, sumArmies } from '../src/sim/combat';
 import { buildField } from '../src/sim/field';
+import { routingShare, updateMorale } from '../src/sim/morale';
 
 describe('map', () => {
   it('is symmetric under a half turn and every node is reachable', () => {
@@ -91,5 +92,43 @@ describe('simulation', () => {
     for (let t = 0; t < 3 * TPS; t++) step(s);
     expect(s.regions[k].held[0]).toBeGreaterThan(0.8);
     expect(s.sides[0].rate).toBeGreaterThan(before + cfg.regions[r.kind].rate * 0.7);
+  });
+
+  it('a small block attacked from all sides breaks; an even frontal fight holds', () => {
+    const setup = (surround: boolean) => {
+      const s = createState({ seed: 5, ai: [false, false] });
+      const m = s.map;
+      s.sides[0].capitalHp = 0;
+      s.sides[1].capitalHp = 0;
+      for (const g of s.armies) {
+        for (const L of g.layers) L.fill(0);
+        resetBounds(g);
+      }
+      const cx = Math.floor(m.bases[0].x) + 4;
+      const cy = Math.floor(m.bases[0].y);
+      const a = addArmy(s, 0, cx + 0.5, cy + 0.5);
+      const b = addArmy(s, 1, cx + 0.5, cy + 0.5);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) a.layers[0][(cy + dy) * m.size + cx + dx] = 30;
+      for (let dy = -3; dy <= 3; dy++)
+        for (let dx = -3; dx <= 3; dx++) {
+          const ring = Math.max(Math.abs(dx), Math.abs(dy)) >= 2;
+          const front = dx === 2 && Math.abs(dy) <= 1;
+          if (surround ? ring : front) b.layers[0][(cy + dy) * m.size + cx + dx] = 30;
+        }
+      // Everyone in supply, so only the fight matters.
+      s.supplied[0].fill(1);
+      s.supplied[1].fill(1);
+      resetBounds(a);
+      resetBounds(b);
+      for (let t = 0; t < 10 * TPS; t++) {
+        sumArmies(s);
+        fight(s);
+        updateMorale(s);
+        applyLosses(s);
+      }
+      return routingShare(s, a);
+    };
+    expect(setup(true)).toBeGreaterThan(0.5);
+    expect(setup(false)).toBe(0);
   });
 });

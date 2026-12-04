@@ -7,11 +7,12 @@
 // front. On top: arrows in flight, flashes where soldiers fall, and the scars
 // battles leave on the ground.
 
-import { armyPace, zoneRadius } from '../sim/armies';
+import { armyCentre, armyPace, zoneRadius } from '../sim/armies';
+import { routingShare } from '../sim/morale';
 import { deaths } from '../sim/combat';
 import { cfg, K, KIND, KINDS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
-import type { Army, Side, SimState } from '../sim/state';
+import type { Army, Side, SimState, Structure } from '../sim/state';
 import { drawTerrain } from './terrainImage';
 
 export interface Camera {
@@ -63,6 +64,20 @@ interface Arrow {
   t0: number;
   dur: number;
 }
+/** Screen rectangle of an army's badge, for clicking. */
+export interface Badge {
+  id: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+interface Battle {
+  x: number;
+  y: number;
+  /** Soldiers of each side in the area. */
+  n: [number, number];
+}
 interface Flash {
   x: number;
   y: number;
@@ -87,6 +102,13 @@ export class View {
   private lastFxTick = -1;
   private arrows: Arrow[] = [];
   private flashes: Flash[] = [];
+  front: HTMLCanvasElement;
+  private frontCtx: CanvasRenderingContext2D;
+  private frontImg: ImageData;
+  private battles: Battle[] = [];
+  private centres = new Map<number, { x: number; y: number; rout: number }>();
+  /** Badges of the viewer's armies drawn last frame. */
+  badges: Badge[] = [];
 
   constructor(private s: SimState) {
     const size = s.map.size;
@@ -106,6 +128,10 @@ export class View {
     this.land = l.c;
     this.landCtx = l.ctx;
     this.landImg = l.img;
+    const f = mk();
+    this.front = f.c;
+    this.frontCtx = f.ctx;
+    this.frontImg = f.img;
     const sc = mk();
     this.scarCanvas = sc.c;
     this.scarCtx = sc.ctx;
@@ -146,6 +172,71 @@ export class View {
       d[o + 3] = Math.min(255, 110 + (145 * (a + b)) / full);
     }
     this.heatCtx.putImageData(this.heatImg, 0, 0);
+
+    // The front: tiles where the two sides are in contact glow.
+    const s = this.s;
+    const size = s.map.size;
+    const fd = this.frontImg.data;
+    const [c0, c1] = s.contact;
+    const B = 16;
+    const nb = size / B;
+    const cnt = new Uint16Array(nb * nb);
+    for (let i = 0; i < c0.length; i++) {
+      const o = i * 4;
+      if (c0[i] > 0 || c1[i] > 0) {
+        fd[o] = 255;
+        fd[o + 1] = 226;
+        fd[o + 2] = 120;
+        fd[o + 3] = 235;
+        const x = i % size;
+        const y = (i - x) / size;
+        cnt[Math.floor(y / B) * nb + Math.floor(x / B)]++;
+      } else fd[o + 3] = 0;
+    }
+    this.frontCtx.putImageData(this.frontImg, 0, 0);
+    // Battles: areas with a stretch of front, with both sides' strength round them.
+    this.battles = [];
+    for (let by = 0; by < nb; by++)
+      for (let bx = 0; bx < nb; bx++) {
+        if (cnt[by * nb + bx] < 3) continue;
+        // Skip if a neighbouring area with more front already speaks for this one.
+        let biggest = true;
+        for (let dy = -1; dy <= 1 && biggest; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = bx + dx;
+            const ny = by + dy;
+            if (nx < 0 || ny < 0 || nx >= nb || ny >= nb) continue;
+            const o = cnt[ny * nb + nx];
+            if (o > cnt[by * nb + bx] || (o === cnt[by * nb + bx] && ny * nb + nx < by * nb + bx)) {
+              biggest = false;
+              break;
+            }
+          }
+        if (!biggest) continue;
+        const n: [number, number] = [0, 0];
+        let sx = 0;
+        let sy = 0;
+        let w = 0;
+        for (let y = Math.max(0, (by - 1) * B); y < Math.min(size, (by + 2) * B); y++)
+          for (let x = Math.max(0, (bx - 1) * B); x < Math.min(size, (bx + 2) * B); x++) {
+            const i = y * size + x;
+            n[0] += s.tot[0][i];
+            n[1] += s.tot[1][i];
+            if (c0[i] > 0 || c1[i] > 0) {
+              sx += x + 0.5;
+              sy += y + 0.5;
+              w++;
+            }
+          }
+        this.battles.push({ x: sx / w, y: sy / w, n });
+      }
+    // Army centres and how many are running, once per tick.
+    this.centres.clear();
+    for (const a of s.armies) {
+      const c = armyCentre(s, a);
+      this.centres.set(a.id, { x: c.x, y: c.y, rout: routingShare(s, a) });
+    }
   }
 
   private updateLand(): void {
@@ -165,15 +256,17 @@ export class View {
         const [r, g, b] = SIDE_RGB[side];
         const x = i % size;
         const y = (i - x) / size;
+        // Only the border between the two sides is drawn as a line; the rest is a light wash.
+        const other = 1 - side;
         const edge =
-          (x > 0 && own[i - 1] !== side) ||
-          (x < size - 1 && own[i + 1] !== side) ||
-          (y > 0 && own[i - size] !== side) ||
-          (y < size - 1 && own[i + size] !== side);
+          (x > 0 && own[i - 1] === other) ||
+          (x < size - 1 && own[i + 1] === other) ||
+          (y > 0 && own[i - size] === other) ||
+          (y < size - 1 && own[i + size] === other);
         d[o] = r;
         d[o + 1] = g;
         d[o + 2] = b;
-        d[o + 3] = edge ? 80 : 22;
+        d[o + 3] = edge ? 120 : 34;
       }
       if (ent >= 0.05) {
         // Dug-in ground: earthworks brown.
@@ -289,6 +382,8 @@ export class View {
     ctx.drawImage(this.land, 0, 0, size, size);
     ctx.globalAlpha = dots ? 0.3 : 1;
     ctx.drawImage(this.heat, 0, 0, size, size);
+    ctx.globalAlpha = 0.55 + 0.35 * Math.sin(time * 5);
+    ctx.drawImage(this.front, 0, 0, size, size);
     ctx.globalAlpha = 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -302,7 +397,8 @@ export class View {
       const r = s.map.regions[k];
       const held = s.regions[k].held;
       const sx = ox + r.x * z;
-      const sy = oy + r.y * z;
+      // Above the region's centre, clear of a town built there.
+      const sy = oy + r.y * z - 22;
       if (sx < -100 || sy < -40 || sx > w + 100 || sy > h + 40) continue;
       const small = z < 4;
       ctx.font = `${small ? 11 : 13}px sans-serif`;
@@ -350,48 +446,172 @@ export class View {
       }
     }
 
-    // Flags of the viewer's armies.
-    for (const a of s.armies) {
-      if (a.side !== viewer) continue;
-      const sx = ox + a.x * z;
-      const sy = oy + a.y * z;
-      const isSel = selected.has(a.id);
-      if (isSel) {
-        ctx.beginPath();
-        ctx.arc(sx, sy, zoneRadius(a) * z, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,240,160,0.8)';
-        ctx.setLineDash([6, 5]);
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.setLineDash([]);
+    // Forts and towns.
+    for (const st of s.structures) this.drawStructure(ctx, st, ox + st.x * z, oy + st.y * z, z);
+
+    // Battles (zoomed out): crossed swords and who has more soldiers there.
+    if (z < 9) {
+      for (const bt of this.battles) {
+        const sx = ox + bt.x * z;
+        const sy = oy + bt.y * z;
+        if (sx < -40 || sy < -40 || sx > w + 40 || sy > h + 40) continue;
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+        ctx.strokeText('⚔', sx, sy - 14);
+        ctx.fillStyle = '#ffe9a0';
+        ctx.fillText('⚔', sx, sy - 14);
+        const tot = bt.n[0] + bt.n[1] || 1;
+        const bw = 44;
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillRect(sx - bw / 2 - 2, sy - 3, bw + 4, 8);
+        ctx.fillStyle = `rgb(${SIDE_RGB[0].join(',')})`;
+        ctx.fillRect(sx - bw / 2, sy - 1, (bw * bt.n[0]) / tot, 4);
+        ctx.fillStyle = `rgb(${SIDE_RGB[1].join(',')})`;
+        ctx.fillRect(sx - bw / 2 + (bw * bt.n[0]) / tot, sy - 1, (bw * bt.n[1]) / tot, 4);
       }
-      if (a.garrison) continue;
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = 2;
+    }
+
+    // The viewer's goal markers.
+    for (const g of s.sides[viewer].goals) {
+      const sx = ox + g.x * z;
+      const sy = oy + g.y * z;
+      const r = 13 + 2 * Math.sin(time * 4);
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = g.kind === 'attack' ? 'rgba(200,40,30,0.35)' : 'rgba(40,120,200,0.35)';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = g.kind === 'attack' ? '#ff8a6a' : '#8fd0ff';
+      ctx.stroke();
+      ctx.font = '15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      ctx.fillText(g.kind === 'attack' ? '⚔' : '🛡', sx, sy + 1);
+      ctx.font = 'bold 11px sans-serif';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      const label = g.kind === 'attack' ? 'Attack here' : 'Hold here';
+      ctx.strokeText(label, sx, sy + r + 9);
+      ctx.fillText(label, sx, sy + r + 9);
+    }
+
+    // Army badges: size, what they are doing and where they are going.
+    this.badges = [];
+    for (const a of s.armies) this.drawBadge(ctx, a, ox, oy, z, viewer, selected.has(a.id), time);
+  }
+
+  private drawStructure(ctx: CanvasRenderingContext2D, st: Structure, sx: number, sy: number, z: number): void {
+    const done = st.progress >= 1;
+    const r = Math.max(9, Math.min(18, z * 1.4));
+    ctx.globalAlpha = done ? 1 : 0.55;
+    ctx.fillStyle = `rgb(${SIDE_RGB[st.side].join(',')})`;
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (st.kind === 'fort') ctx.rect(sx - r, sy - r, r * 2, r * 2);
+    else ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.font = `${Math.round(r * 1.2)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(st.kind === 'fort' ? '🏰' : '🏠', sx, sy + 1);
+    if (!done) {
+      // Building: a progress ring.
+      ctx.beginPath();
+      ctx.arc(sx, sy, r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * st.progress);
+      ctx.strokeStyle = '#ffe48a';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    const full = cfg.structures[st.kind].hp;
+    if (done && st.hp < full * 0.98) {
+      const f = st.hp / full;
+      ctx.fillStyle = '#111';
+      ctx.fillRect(sx - r, sy - r - 8, r * 2, 4);
+      ctx.fillStyle = f > 0.5 ? '#6c6' : f > 0.25 ? '#dc4' : '#e44';
+      ctx.fillRect(sx - r, sy - r - 8, r * 2 * f, 4);
+    }
+  }
+
+  private drawBadge(ctx: CanvasRenderingContext2D, a: Army, ox: number, oy: number, z: number, viewer: Side, sel: boolean, time: number): void {
+    if (a.count < 1) return;
+    const c = this.centres.get(a.id) ?? { x: a.x, y: a.y, rout: 0 };
+    const mine = a.side === viewer;
+    const sx = ox + c.x * z;
+    const sy = oy + c.y * z;
+    const fx = ox + a.x * z;
+    const fy = oy + a.y * z;
+    // Where it is going: a dashed arrow from the army to its flag.
+    if (mine && !a.garrison && Math.hypot(a.x - c.x, a.y - c.y) > zoneRadius(a) + 2) {
+      const ang = Math.atan2(fy - sy, fx - sx);
+      ctx.strokeStyle = sel ? 'rgba(255,240,160,0.95)' : 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = sel ? 2.5 : 1.5;
+      ctx.setLineDash([7, 6]);
+      ctx.lineDashOffset = -time * 20;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.lineTo(sx, sy - 22);
+      ctx.lineTo(fx, fy);
       ctx.stroke();
-      ctx.fillStyle = armyColor(a);
+      ctx.setLineDash([]);
       ctx.beginPath();
-      ctx.moveTo(sx, sy - 22);
-      ctx.lineTo(sx + 16, sy - 17);
-      ctx.lineTo(sx, sy - 12);
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx - 11 * Math.cos(ang - 0.45), fy - 11 * Math.sin(ang - 0.45));
+      ctx.lineTo(fx - 11 * Math.cos(ang + 0.45), fy - 11 * Math.sin(ang + 0.45));
       ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle;
       ctx.fill();
-      ctx.strokeStyle = isSel ? '#fff2a0' : '#111';
-      ctx.lineWidth = isSel ? 2.5 : 1;
+    }
+    if (sel) {
+      ctx.beginPath();
+      ctx.arc(fx, fy, Math.max(6, zoneRadius(a) * z), 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,240,160,0.8)';
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      const share = a.share === 0 ? ' ·' : a.share === 2 ? ' ★' : '';
-      const label = `${a.label}: ${Math.round(a.count)}${share}${a.mode === 'move' ? ' »' : ''}`;
-      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.setLineDash([]);
+    }
+    const n = a.count >= 10000 ? `${(a.count / 1000).toFixed(0)}k` : a.count >= 1000 ? `${(a.count / 1000).toFixed(1)}k` : `${Math.round(a.count)}`;
+    const name = a.garrison ? '♜' : mine ? `${a.manual ? '✋' : ''}${a.label}` : '';
+    const text = name ? `${name}  ${n}` : n;
+    const big = 11 + Math.min(5, Math.log10(Math.max(10, a.count)) * 1.3);
+    ctx.font = `bold ${Math.round(big)}px sans-serif`;
+    const tw = ctx.measureText(text).width;
+    const bw = tw + 12;
+    const bh = big + 7;
+    const bx = sx - bw / 2;
+    const by = sy - bh / 2;
+    ctx.fillStyle = armyColor(a);
+    ctx.strokeStyle = sel ? '#fff2a0' : 'rgba(0,0,0,0.85)';
+    ctx.lineWidth = sel ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, sx, sy + 1);
+    if (mine) this.badges.push({ id: a.id, x: bx, y: by, w: bw, h: bh });
+    // What it is doing (own armies), or that it is breaking (anyone).
+    let line = mine && (sel || z >= 2.5) && !a.garrison ? a.doing : '';
+    let colour = '#f4ecd8';
+    if (c.rout > 0.25) {
+      line = mine ? 'Breaking! Running home' : 'Breaking!';
+      colour = '#ffb0a0';
+    }
+    if (line) {
+      ctx.font = '11px sans-serif';
       ctx.lineWidth = 3;
-      ctx.strokeText(label, sx + 4, sy - 25);
-      ctx.fillText(label, sx + 4, sy - 25);
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText(line, sx, by + bh + 8);
+      ctx.fillStyle = colour;
+      ctx.fillText(line, sx, by + bh + 8);
     }
   }
 
@@ -487,6 +707,9 @@ export class View {
         const L = a.layers[k];
         const sw = shapeW[k];
         const sh = shapeH[k];
+        const routing = s.broken[a.side];
+        const rp = new Path2D();
+        let anyRout = false;
         ctx.beginPath();
         for (let y = y0; y <= y1; y++) {
           for (let x = x0; x <= x1; x++) {
@@ -537,12 +760,20 @@ export class View {
               }
               const sx = ox + (x + px) * z;
               const sy = oy + (y + py) * z;
-              ctx.rect(sx - sw / 2, sy - sh / 2, sw, sh);
+              if (routing[i]) {
+                rp.rect(sx - sw / 2, sy - sh / 2, sw, sh);
+                anyRout = true;
+              } else ctx.rect(sx - sw / 2, sy - sh / 2, sw, sh);
             }
           }
         }
         ctx.fillStyle = sel ? tint([255, 236, 140], KIND_TINT[k] * 0.4) : tint(rgb, KIND_TINT[k]);
         ctx.fill();
+        if (anyRout) {
+          // Running soldiers: washed out.
+          ctx.fillStyle = tint(rgb, 0.65);
+          ctx.fill(rp);
+        }
       }
     }
   }
@@ -578,6 +809,7 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, view: View, s: SimSta
   ctx.drawImage(view.terrain, 0, 0, mw, mw);
   ctx.drawImage(view.land, 0, 0, mw, mw);
   ctx.drawImage(view.heat, 0, 0, mw, mw);
+  ctx.drawImage(view.front, 0, 0, mw, mw);
   const k = mw / s.map.size;
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 1;

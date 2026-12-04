@@ -86,8 +86,10 @@ for (let t = 1; t <= minutes * 60 * TPS && !s.outcome; t++) {
       if (touch) front++;
     }
     const kinds = (side: number) => [0, 1, 2, 3].map((k) => s.armies.filter((a) => a.side === side).reduce((p, a) => p + a.counts[k], 0).toFixed(0)).join('/');
+    const built = (sd: 0 | 1, k: string) => s.structures.filter((t) => t.side === sd && t.kind === k).map((t) => (t.progress >= 1 ? 'B' : 's')).join('') || '-';
+    const rout = (sd: 0 | 1) => { let r = 0; for (let k = 0; k < s.tot[sd].length; k++) if (s.broken[sd][k]) r += s.tot[sd][k]; return r.toFixed(0); };
     console.log(
-      `min ${String(t / 600).padStart(2)}: alive ${a.alive.toFixed(0).padStart(6)} v ${b.alive.toFixed(0).padStart(6)} | regions ${nodes(0)} v ${nodes(1)} of ${s.regions.length} | rate ${s.sides[0].rate.toFixed(0)} v ${s.sides[1].rate.toFixed(0)} | capital ${a.capitalHp.toFixed(0)} v ${b.capitalHp.toFixed(0)} | lost ${a.lost.toFixed(0)} v ${b.lost.toFixed(0)} | front tiles ${front} | types ${kinds(0)} v ${kinds(1)} | ${(total / t).toFixed(2)} ms/tick`,
+      `min ${String(t / 600).padStart(2)}: alive ${a.alive.toFixed(0).padStart(6)} v ${b.alive.toFixed(0).padStart(6)} | regions ${nodes(0)} v ${nodes(1)} of ${s.regions.length} | rate ${s.sides[0].rate.toFixed(0)} v ${s.sides[1].rate.toFixed(0)} | capital ${a.capitalHp.toFixed(0)} v ${b.capitalHp.toFixed(0)} | lost ${a.lost.toFixed(0)} v ${b.lost.toFixed(0)} | front tiles ${front} | routing ${rout(0)} v ${rout(1)} | forts ${built(0,'fort')} v ${built(1,'fort')} towns ${built(0,'town')} v ${built(1,'town')} | types ${kinds(0)} v ${kinds(1)} | ${(total / t).toFixed(2)} ms/tick`,
     );
   }
 }
