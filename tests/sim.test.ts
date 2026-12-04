@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { addArmy, createState, generateMap, hashState, resetBounds, step, tileOf, TPS, UNREACHABLE } from '../src/sim/index';
+import { addArmy, cfg, createState, generateMap, hashState, resetBounds, step, tileOf, TPS, UNREACHABLE } from '../src/sim/index';
 import { moveArmies } from '../src/sim/armies';
 import { applyLosses, fight, sumArmies } from '../src/sim/combat';
 import { buildField } from '../src/sim/field';
+import { routingShare, updateMorale } from '../src/sim/morale';
 
 describe('map', () => {
   it('is symmetric under a half turn and every node is reachable', () => {
@@ -12,7 +13,8 @@ describe('map', () => {
       for (let i = 0; i < N; i++) expect(m.terrain[i]).toBe(m.terrain[N - 1 - i]);
       const f = buildField(m, m.bases[0].x, m.bases[0].y);
       expect(f[tileOf(m, m.bases[1])]).toBeLessThan(UNREACHABLE);
-      for (const n of m.nodes) expect(f[tileOf(m, n)]).toBeLessThan(UNREACHABLE);
+      for (const r of m.regions) expect(f[tileOf(m, { x: r.tx, y: r.ty })]).toBeLessThan(UNREACHABLE);
+      expect(m.regions.length).toBe(12);
     }
   });
 });
@@ -31,7 +33,7 @@ describe('simulation', () => {
     const s = createState({ seed: 5, ai: [false, false] });
     const b = s.map.bases[0];
     const a = addArmy(s, 0, b.x + 20, b.y);
-    a.layer[tileOf(s.map, b)] = 500;
+    a.layers[0][tileOf(s.map, b)] = 500;
     resetBounds(a);
     for (let t = 0; t < 60 * TPS; t++) {
       sumArmies(s);
@@ -45,15 +47,19 @@ describe('simulation', () => {
     const s = createState({ seed: 5, ai: [false, false] });
     const m = s.map;
     const y = Math.floor(m.bases[0].y);
-    // No capital towers joining in.
+    // No capital towers or garrison archers joining in.
     s.sides[0].capitalHp = 0;
     s.sides[1].capitalHp = 0;
+    for (const g of s.armies) {
+      for (const L of g.layers) L.fill(0);
+      resetBounds(g);
+    }
     const a = addArmy(s, 0, m.bases[0].x, y + 0.5);
     const b = addArmy(s, 1, m.bases[1].x, y + 0.5);
     // Two columns side by side on open ground near base 0.
     for (let dy = -5; dy <= 5; dy++) {
-      a.layer[(y + dy) * m.size + Math.floor(m.bases[0].x) + 3] = 30;
-      b.layer[(y + dy) * m.size + Math.floor(m.bases[0].x) + 4] = 30;
+      a.layers[0][(y + dy) * m.size + Math.floor(m.bases[0].x) + 3] = 30;
+      b.layers[0][(y + dy) * m.size + Math.floor(m.bases[0].x) + 4] = 30;
     }
     resetBounds(a);
     resetBounds(b);
@@ -67,16 +73,62 @@ describe('simulation', () => {
     expect(Math.abs(a.count - b.count)).toBeLessThan(1);
   });
 
-  it('soldiers standing on a node capture it', () => {
+  it('holding a region joined to the capital raises the recruit rate', () => {
     const s = createState({ seed: 5, ai: [false, false] });
-    const n = s.nodes[0];
+    step(s);
+    const before = s.sides[0].rate;
+    // Fill the safe region nearest side 0's capital with its garrison's soldiers.
+    const b = s.map.bases[0];
+    let k = 0;
+    s.map.regions.forEach((r, j) => {
+      if (Math.hypot(r.x - b.x, r.y - b.y) < Math.hypot(s.map.regions[k].x - b.x, s.map.regions[k].y - b.y)) k = j;
+    });
     const g = s.armies.find((a) => a.side === 0 && a.garrison)!;
-    g.x = n.x;
-    g.y = n.y;
-    buildField(s.map, n.x, n.y, g.field);
-    g.layer[tileOf(s.map, n)] += 50;
+    for (let i = 0; i < s.map.region.length; i++) if (s.map.region[i] === k) g.layers[0][i] += 10;
+    // ...and the land between it and the capital.
+    const r = s.map.regions[k];
+    for (let t = 0; t <= 40; t++) g.layers[0][tileOf(s.map, { x: b.x + ((r.tx - b.x) * t) / 40, y: b.y + ((r.ty - b.y) * t) / 40 })] += 20;
     resetBounds(g);
-    for (let t = 0; t < 25 * TPS; t++) step(s);
-    expect(n.owner).toBe(0);
+    for (let t = 0; t < 3 * TPS; t++) step(s);
+    expect(s.regions[k].held[0]).toBeGreaterThan(0.8);
+    expect(s.sides[0].rate).toBeGreaterThan(before + cfg.regions[r.kind].rate * 0.7);
+  });
+
+  it('a small block attacked from all sides breaks; an even frontal fight holds', () => {
+    const setup = (surround: boolean) => {
+      const s = createState({ seed: 5, ai: [false, false] });
+      const m = s.map;
+      s.sides[0].capitalHp = 0;
+      s.sides[1].capitalHp = 0;
+      for (const g of s.armies) {
+        for (const L of g.layers) L.fill(0);
+        resetBounds(g);
+      }
+      const cx = Math.floor(m.bases[0].x) + 4;
+      const cy = Math.floor(m.bases[0].y);
+      const a = addArmy(s, 0, cx + 0.5, cy + 0.5);
+      const b = addArmy(s, 1, cx + 0.5, cy + 0.5);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) a.layers[0][(cy + dy) * m.size + cx + dx] = 30;
+      for (let dy = -3; dy <= 3; dy++)
+        for (let dx = -3; dx <= 3; dx++) {
+          const ring = Math.max(Math.abs(dx), Math.abs(dy)) >= 2;
+          const front = dx === 2 && Math.abs(dy) <= 1;
+          if (surround ? ring : front) b.layers[0][(cy + dy) * m.size + cx + dx] = 30;
+        }
+      // Everyone in supply, so only the fight matters.
+      s.supplied[0].fill(1);
+      s.supplied[1].fill(1);
+      resetBounds(a);
+      resetBounds(b);
+      for (let t = 0; t < 10 * TPS; t++) {
+        sumArmies(s);
+        fight(s);
+        updateMorale(s);
+        applyLosses(s);
+      }
+      return routingShare(s, a);
+    };
+    expect(setup(true)).toBeGreaterThan(0.5);
+    expect(setup(false)).toBe(0);
   });
 });

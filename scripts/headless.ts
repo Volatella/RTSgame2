@@ -3,7 +3,7 @@
 //   npm run headless -- --minutes 10 --seed 7
 //   npm run headless -- --determinism
 //   npm run headless -- --bench --soldiers 50000   two huge armies collide
-import { addArmy, createState, hashState, resetBounds, step, TPS, UNREACHABLE } from '../src/sim/index';
+import { addArmy, cfg, createState, hashState, resetBounds, step, TPS, UNREACHABLE } from '../src/sim/index';
 
 const args = process.argv.slice(2);
 const opt = (name: string, def: number) => {
@@ -40,12 +40,14 @@ if (args.includes('--bench')) {
         for (let x = Math.floor(b.x - r); x <= b.x + r; x++)
           if (x >= 0 && y >= 0 && x < size && y < size && a.field[y * size + x] < UNREACHABLE) tiles.push(y * size + x);
     }
-    for (const i of tiles) a.layer[i] = per / tiles.length;
+    const mix = cfg.kinds.defaultMix;
+    const w = mix.reduce((p, q) => p + q, 0);
+    for (let k = 0; k < mix.length; k++) for (const i of tiles) a.layers[k][i] = (per * mix[k]) / w / tiles.length;
     resetBounds(a);
   }
   let total = 0;
   let worst = 0;
-  const ticks = opt('ticks', 1200);
+  const ticks = opt('ticks', 2400);
   for (let t = 0; t < ticks; t++) {
     const t0 = performance.now();
     step(s);
@@ -63,7 +65,7 @@ const minutes = opt('minutes', 40);
 const s = createState({ seed });
 let worst = 0;
 let total = 0;
-const nodes = (side: number) => s.nodes.filter((n) => n.owner === side).length;
+const nodes = (side: number) => s.regions.reduce((p, r) => p + r.held[side], 0).toFixed(1);
 for (let t = 1; t <= minutes * 60 * TPS && !s.outcome; t++) {
   const t0 = performance.now();
   step(s);
@@ -83,8 +85,11 @@ for (let t = 1; t <= minutes * 60 * TPS && !s.outcome; t++) {
       }
       if (touch) front++;
     }
+    const kinds = (side: number) => [0, 1, 2, 3].map((k) => s.armies.filter((a) => a.side === side).reduce((p, a) => p + a.counts[k], 0).toFixed(0)).join('/');
+    const built = (sd: 0 | 1, k: string) => s.structures.filter((t) => t.side === sd && t.kind === k).map((t) => (t.progress >= 1 ? 'B' : 's')).join('') || '-';
+    const rout = (sd: 0 | 1) => { let r = 0; for (let k = 0; k < s.tot[sd].length; k++) if (s.broken[sd][k]) r += s.tot[sd][k]; return r.toFixed(0); };
     console.log(
-      `min ${String(t / 600).padStart(2)}: alive ${a.alive.toFixed(0).padStart(6)} v ${b.alive.toFixed(0).padStart(6)} | nodes ${nodes(0)} v ${nodes(1)} | capital ${a.capitalHp.toFixed(0)} v ${b.capitalHp.toFixed(0)} | lost ${a.lost.toFixed(0)} v ${b.lost.toFixed(0)} | front tiles ${front} | armies ${s.armies.length} | ${(total / t).toFixed(2)} ms/tick`,
+      `min ${String(t / 600).padStart(2)}: alive ${a.alive.toFixed(0).padStart(6)} v ${b.alive.toFixed(0).padStart(6)} | regions ${nodes(0)} v ${nodes(1)} of ${s.regions.length} | rate ${s.sides[0].rate.toFixed(0)} v ${s.sides[1].rate.toFixed(0)} | capital ${a.capitalHp.toFixed(0)} v ${b.capitalHp.toFixed(0)} | lost ${a.lost.toFixed(0)} v ${b.lost.toFixed(0)} | front tiles ${front} | routing ${rout(0)} v ${rout(1)} | forts ${built(0,'fort')} v ${built(1,'fort')} towns ${built(0,'town')} v ${built(1,'town')} | types ${kinds(0)} v ${kinds(1)} | ${(total / t).toFixed(2)} ms/tick`,
     );
   }
 }

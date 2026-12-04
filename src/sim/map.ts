@@ -1,5 +1,5 @@
 // Map generation. A map is a square tile grid with one terrain kind per tile,
-// two bases and a set of resource nodes. Maps are point-symmetric (turning the
+// two bases and a set of resource regions. Maps are point-symmetric (turning the
 // map 180 degrees swaps the two sides), so both sides always get the same land.
 
 import { cfg, T, TERRAIN_SPEED } from './config';
@@ -18,9 +18,34 @@ export interface MapData {
   height: Float32Array;
   /** Capital positions (tile centres), side 0 then side 1. */
   bases: [Point, Point];
-  /** Resource node positions (tile centres). Node 2k and 2k+1 are mirror images. */
-  nodes: Point[];
+  /** Resource regions. Region 2k and 2k+1 are mirror images. */
+  regions: Region[];
+  /** Region index per tile, -1 outside every region. */
+  region: Int16Array;
 }
+
+export type RegionKind = 'farmland' | 'mines' | 'timber';
+export const REGION_KINDS: RegionKind[] = ['farmland', 'mines', 'timber'];
+
+export interface Region {
+  name: string;
+  kind: RegionKind;
+  /** Centre (tile coordinates), for labels. */
+  x: number;
+  y: number;
+  /** Number of tiles in the region. */
+  tiles: number;
+  /** A tile of the region near its centre: where armies are sent to hold it. */
+  tx: number;
+  ty: number;
+}
+
+const PLACE = ['Ash', 'Mill', 'Bram', 'Thorn', 'Elder', 'Crow', 'Stone', 'Wyn', 'Fen', 'Oak', 'Hollow', 'Red', 'Grey', 'Kings', 'Marl', 'Dun'];
+const KIND_WORDS: Record<RegionKind, string[]> = {
+  farmland: ['fields', 'meadows', 'acres', 'vale'],
+  mines: ['mines', 'delvings', 'quarry', 'pits'],
+  timber: ['woods', 'timberland', 'weald', 'groves'],
+};
 
 export function passable(m: MapData, i: number): boolean {
   return TERRAIN_SPEED[m.terrain[i]] > 0;
@@ -112,37 +137,94 @@ export function generateMap(seed: number, size = cfg.sim.mapSize): MapData {
   const b0 = { x: inset + 0.5, y: Math.floor(size / 2) + 0.5 };
   const bases: [Point, Point] = [b0, mirror(b0, size)];
 
-  // Nodes: one safe node near each base, the rest scattered in side 0's half,
-  // then mirrored.
-  const nodes: Point[] = [];
-  const candidates: Point[] = [];
-  const near = { x: b0.x + 14, y: b0.y + (nextFloat(rng) < 0.5 ? -12 : 12) };
-  candidates.push(near);
-  for (let tries = 0; tries < 2000 && candidates.length < g.nodePairs; tries++) {
-    const p = { x: Math.floor(8 + nextFloat(rng) * (c - 20)) + 0.5, y: Math.floor(10 + nextFloat(rng) * (size - 20)) + 0.5 };
-    const all = [...candidates, ...candidates.map((q) => mirror(q, size)), b0, bases[1]];
-    if (all.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= g.nodeMinSpacing)) candidates.push(p);
+  // Regions: one safe region near each base, the rest scattered in side 0's
+  // half, then mirrored. Kinds take turns so every map has all three.
+  const centres: Point[] = [];
+  centres.push({ x: b0.x + 15, y: b0.y + (nextFloat(rng) < 0.5 ? -13 : 13) });
+  for (let tries = 0; tries < 2000 && centres.length < g.regionPairs; tries++) {
+    const p = { x: Math.floor(10 + nextFloat(rng) * (c - 24)) + 0.5, y: Math.floor(12 + nextFloat(rng) * (size - 24)) + 0.5 };
+    const all = [...centres, ...centres.map((q) => mirror(q, size)), b0, bases[1]];
+    if (all.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= g.regionMinSpacing)) centres.push(p);
   }
-  for (const p of candidates) nodes.push(p, mirror(p, size));
+  const region = new Int16Array(N).fill(-1);
+  const regions: Region[] = [];
+  const edge = makeNoise(rng, size, 6);
+  const used = new Set<string>();
+  const nameFor = (kind: RegionKind) => {
+    let name = '';
+    for (let t = 0; t < 30 && (!name || used.has(name)); t++) {
+      const w = KIND_WORDS[kind];
+      const place = PLACE[Math.floor(nextFloat(rng) * PLACE.length)] + ['ford', 'wick', 'by', 'ton', 'dale', 'mere'][Math.floor(nextFloat(rng) * 6)];
+      name = `${place} ${w[Math.floor(nextFloat(rng) * w.length)]}`;
+    }
+    used.add(name);
+    return name[0].toUpperCase() + name.slice(1);
+  };
+  centres.forEach((p, k) => {
+    const kind = REGION_KINDS[k % REGION_KINDS.length];
+    const q = mirror(p, size);
+    const r = g.regionRadius * (0.8 + nextFloat(rng) * 0.5);
+    const a = regions.length;
+    regions.push({ name: nameFor(kind), kind, x: p.x, y: p.y, tiles: 0, tx: p.x, ty: p.y }, { name: nameFor(kind), kind, x: q.x, y: q.y, tiles: 0, tx: q.x, ty: q.y });
+    for (let y = Math.floor(p.y - r - 3); y <= Math.ceil(p.y + r + 3); y++)
+      for (let x = Math.floor(p.x - r - 3); x <= Math.ceil(p.x + r + 3); x++) {
+        if (x < 0 || y < 0 || x >= size || y >= size) continue;
+        const i = y * size + x;
+        const j = N - 1 - i;
+        if (region[i] >= 0 || region[j] >= 0) continue;
+        const dd = Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) / r;
+        if (dd > 0.75 + edge(x, y) * 0.5) continue;
+        const t = terrain[i];
+        if (t === T.WATER || t === T.FORD) continue;
+        // Shape the land to suit the region.
+        let nt: number = t;
+        if (kind === 'farmland') nt = t === T.MOUNTAIN ? T.HILLS : T.PLAINS;
+        else if (kind === 'timber') nt = t === T.MOUNTAIN ? T.HILLS : T.FOREST;
+        else if (kind === 'mines') nt = t === T.MOUNTAIN ? T.MOUNTAIN : dd < 0.45 ? T.PLAINS : T.HILLS;
+        terrain[i] = nt;
+        terrain[j] = nt;
+        if (nt === T.MOUNTAIN) continue;
+        region[i] = a;
+        region[j] = a + 1;
+        regions[a].tiles++;
+        regions[a + 1].tiles++;
+      }
+  });
 
-  // Clear the ground round bases and nodes (first half only; symmetry copies it).
+  // Clear the ground round the capitals (both, mirrored).
   const clear = (p: Point, r: number) => {
     for (let y = Math.floor(p.y - r); y <= Math.ceil(p.y + r); y++)
       for (let x = Math.floor(p.x - r); x <= Math.ceil(p.x + r); x++) {
         if (x < 0 || y < 0 || x >= size || y >= size) continue;
-        if (Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) <= r) terrain[y * size + x] = T.PLAINS;
+        if (Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) <= r) {
+          terrain[y * size + x] = T.PLAINS;
+          terrain[N - 1 - (y * size + x)] = T.PLAINS;
+        }
       }
   };
-  for (const b of bases) clear(b, g.baseClearRadius);
-  for (const p of nodes) clear(p, g.nodeClearRadius);
+  clear(b0, g.baseClearRadius);
 
-  const map: MapData = { size, terrain, height, bases, nodes };
+  // Each region's target tile: its passable tile nearest the centre.
+  regions.forEach((r, k) => {
+    let best = Infinity;
+    for (let y = Math.floor(r.y - 16); y <= r.y + 16; y++)
+      for (let x = Math.floor(r.x - 16); x <= r.x + 16; x++) {
+        if (x < 0 || y < 0 || x >= size || y >= size || region[y * size + x] !== k) continue;
+        const d = Math.hypot(x + 0.5 - r.x, y + 0.5 - r.y);
+        if (d < best) {
+          best = d;
+          r.tx = x + 0.5;
+          r.ty = y + 0.5;
+        }
+      }
+  });
+  const map: MapData = { size, terrain, height, bases, regions, region };
 
-  // Every node and the enemy base must be reachable from base 0: carve a road
+  // Every region centre and the enemy base must be reachable from base 0: carve a road
   // through mountains (and a ford through water) to anything that is not.
-  for (let pass = 0; pass < nodes.length + 1; pass++) {
+  for (let pass = 0; pass < regions.length + 1; pass++) {
     const reach = floodFrom(map, b0);
-    const targets = [bases[1], ...nodes];
+    const targets = [bases[1], ...regions];
     const cut = targets.find((p) => !reach[tileOf(map, p)]);
     if (!cut) break;
     carve(map, b0, cut);

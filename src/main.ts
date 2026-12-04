@@ -2,24 +2,34 @@
 // The simulation runs at a fixed 10 ticks per second; orders are queued and
 // handed to the next tick, so a match can always be replayed from its seed
 // and orders.
+//
+// The player mostly sets goals (attack here, hold here, build a fort or a
+// town) and the generals carry them out. Any army can still be taken over:
+// select it and right-click.
 
-import { cfg, TPS } from './sim/config';
+import { cfg, K, KINDS, TPS } from './sim/config';
 import { createState, type Army, type Side } from './sim/state';
 import { step } from './sim/sim';
-import type { Command } from './sim/armies';
-import { armyColor, drawMinimap, View, type Camera } from './render/view';
+import { armyCentre, zoneRadius, type Command } from './sim/armies';
+import { routingShare } from './sim/morale';
+import { armyColor, drawMinimap, KIND_ICON, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
+import pkg from '../package.json';
+
+/** Version of this build (package.json); bumped every iteration, see CHANGELOG.md. */
+const VERSION = `v${pkg.version}`;
+document.title = `RTS 2D ${VERSION}`;
 
 // ---------- Setup from the address bar ----------
 const params = new URLSearchParams(location.search);
 const seed = params.has('seed') ? Number(params.get('seed')) : Math.floor(Math.random() * 1e6);
-const aiMode = params.get('ai') ?? 'kick'; // kick | enemy | none | both
 const me: Side = params.get('side') === '1' ? 1 : 0;
 const foe: Side = (1 - me) as Side;
+// ?ai=manual: you command every army yourself. ?ai=none: no enemy either.
+const aiMode = params.get('ai') ?? 'both';
 const startAi: [boolean, boolean] = [true, true];
-if (aiMode === 'enemy' || aiMode === 'none') startAi[me] = false;
+if (aiMode === 'manual' || aiMode === 'enemy' || aiMode === 'none') startAi[me] = false;
 if (aiMode === 'none') startAi[foe] = false;
-let kickStart = aiMode === 'kick';
 
 const state = createState({ seed, ai: startAi });
 const view = new View(state);
@@ -33,12 +43,14 @@ const topbar = document.getElementById('topbar')!;
 const panel = document.getElementById('panel')!;
 const toastBox = document.getElementById('toast')!;
 const help = document.getElementById('help')!;
+const toolsBox = document.getElementById('tools')!;
 const endBox = document.getElementById('end')!;
 
 const home = state.map.bases[me];
-const cam: Camera = { x: home.x + (me === 0 ? 30 : -30), y: home.y, zoom: 6 };
+const cam: Camera = { x: home.x + (me === 0 ? 40 : -40), y: home.y, zoom: 4 };
 let W = 0;
 let H = 0;
+let dprScale = 1;
 function resize(): void {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   W = window.innerWidth;
@@ -47,34 +59,102 @@ function resize(): void {
   canvas.height = Math.round(H * dpr);
   dprScale = dpr;
 }
-let dprScale = 1;
 window.addEventListener('resize', resize);
 resize();
 
-// ---------- Orders ----------
+// ---------- Orders, tools and selection ----------
 const queue: Command[] = [];
-let selected: number | null = null;
-type Mode = 'none' | 'flag' | 'merge';
-let mode: Mode = 'none';
+const selected = new Set<number>();
+type Tool = 'none' | 'attack' | 'hold' | 'fort' | 'town' | 'remove';
+let tool: Tool = 'none';
+const TOOLS: { tool: Tool; icon: string; name: string; key: string; tip: string }[] = [
+  { tool: 'attack', icon: '⚔', name: 'Attack here', key: '1', tip: 'Your generals send armies until they win the ground there.' },
+  { tool: 'hold', icon: '🛡', name: 'Hold here', key: '2', tip: 'Armies go there, spread into a line, dig in and build a fort.' },
+  { tool: 'fort', icon: '🏰', name: 'Build fort', key: '3', tip: 'A fort: soldiers near it take less damage, its tower shoots.' },
+  { tool: 'town', icon: '🏠', name: 'Build town', key: '4', tip: 'A town: more recruits and supply, if joined to your capital.' },
+  { tool: 'remove', icon: '✖', name: 'Remove', key: '5', tip: 'Click a goal marker or one of your buildings to remove it.' },
+];
 
 function order(c: Command): void {
-  if (kickStart) {
-    kickStart = false;
-    queue.push({ type: 'control', side: me, ai: false });
-    toast('You have taken command. The computer stops playing your side.');
-  }
   queue.push(c);
 }
-
 function myArmies(): Army[] {
   return state.armies.filter((a) => a.side === me);
 }
-function selectedArmy(): Army | undefined {
-  return state.armies.find((a) => a.id === selected && a.side === me);
+function selectedArmies(): Army[] {
+  return [...selected].map((id) => state.armies.find((a) => a.id === id && a.side === me)).filter((a): a is Army => !!a);
 }
-function select(id: number | null): void {
-  selected = id;
+function select(id: number | null, add = false): void {
+  if (!add) selected.clear();
+  if (id !== null) {
+    if (add && selected.has(id)) selected.delete(id);
+    else selected.add(id);
+  }
   panelDirty = true;
+}
+function setTool(t: Tool): void {
+  tool = tool === t ? 'none' : t;
+  canvas.classList.toggle('placing', tool !== 'none');
+  renderTools();
+  panelDirty = true;
+}
+
+/** Take the selected armies over and send them; several spread into a line across the direction of travel. */
+function moveSelected(x: number, y: number, march: boolean): void {
+  const list = selectedArmies();
+  if (!list.length) return;
+  const md = march ? 'move' : 'attack';
+  if (list.length === 1) {
+    order({ type: 'move', side: me, army: list[0].id, x, y, mode: md, manual: true });
+    return;
+  }
+  const cs = list.map((a) => armyCentre(state, a));
+  const gx = cs.reduce((p, c) => p + c.x, 0) / cs.length;
+  const gy = cs.reduce((p, c) => p + c.y, 0) / cs.length;
+  let dx = x - gx;
+  let dy = y - gy;
+  const m = Math.hypot(dx, dy) || 1;
+  dx /= m;
+  dy /= m;
+  const px = -dy;
+  const py = dx;
+  const line = list.map((a, k) => ({ a, side: (cs[k].x - gx) * px + (cs[k].y - gy) * py })).sort((p, q) => p.side - q.side);
+  const widths = line.map(({ a }) => Math.max(3, zoneRadius(a) * 1.6));
+  const total = widths.reduce((p, q) => p + q, 0);
+  let at = -total / 2;
+  line.forEach(({ a }, k) => {
+    const off = at + widths[k] / 2;
+    at += widths[k];
+    const tx = Math.max(0.5, Math.min(size - 0.5, x + px * off));
+    const ty = Math.max(0.5, Math.min(size - 0.5, y + py * off));
+    order({ type: 'move', side: me, army: a.id, x: tx, y: ty, mode: md, manual: true });
+  });
+}
+
+function useTool(x: number, y: number): void {
+  if (x < 0 || y < 0 || x >= size || y >= size) return;
+  if (tool === 'attack' || tool === 'hold') {
+    if (state.sides[me].goals.length >= cfg.goals.max) toast(`At most ${cfg.goals.max} goals. Remove one first (5).`);
+    else order({ type: 'goal', side: me, kind: tool, x, y });
+  } else if (tool === 'fort' || tool === 'town') {
+    const c = cfg.structures;
+    const n = state.structures.filter((t) => t.side === me && t.kind === tool).length;
+    if (n >= c[tool].max) toast(`At most ${c[tool].max} ${tool}s.`);
+    else if (state.structures.some((t) => Math.hypot(t.x - x, t.y - y) < c.minSpacing)) toast('Too close to another building.');
+    else order({ type: 'build', side: me, kind: tool, x, y });
+  } else if (tool === 'remove') {
+    let best: { id: number; d: number } | null = null;
+    for (const g of state.sides[me].goals) {
+      const d = Math.hypot(g.x - x, g.y - y);
+      if (d < 5 && (!best || d < best.d)) best = { id: g.id, d };
+    }
+    for (const t of state.structures) {
+      if (t.side !== me) continue;
+      const d = Math.hypot(t.x - x, t.y - y);
+      if (d < 4 && (!best || d < best.d)) best = { id: t.id, d };
+    }
+    if (best) order({ type: 'remove', side: me, id: best.id });
+  }
 }
 
 // ---------- Simulation loop ----------
@@ -99,7 +179,6 @@ function frame(now: number): void {
     fpsTime = 0;
   }
   if (!paused && !state.outcome) acc += dt * SPEEDS[speedIdx];
-  // Orders given while paused still go through on the next tick.
   if (paused && queue.length) acc = Math.max(acc, 1 / TPS);
   let steps = 0;
   while (acc >= 1 / TPS && steps < 8) {
@@ -113,39 +192,64 @@ function frame(now: number): void {
   if (steps === 8) acc = 0;
   panCamera(dt);
   view.draw(ctx, cam, W, H, dprScale, me, selected, now / 1000);
+  drawBox();
   drawMinimap(miniCtx, view, state, cam, W, H, mini.width);
   updateHud();
   requestAnimationFrame(frame);
 }
 
-// ---------- Events (toasts) ----------
-const lastOwner = state.nodes.map((n) => n.owner);
+// ---------- Messages ----------
+const lastHeld = state.regions.map((r) => r.held[me] >= 0.5);
+const lastFoeHeld = state.regions.map((r) => r.held[foe] >= 0.5);
 let lastCapitalAlert = -1e9;
 let lastCapHp = state.sides[me].capitalHp;
+const breaking = new Set<number>();
 function afterTick(): void {
-  state.nodes.forEach((n, k) => {
-    if (n.owner !== lastOwner[k]) {
-      if (n.owner === me) toast('Node captured.');
-      else if (lastOwner[k] === me) toast('Node lost!');
-      lastOwner[k] = n.owner;
-    }
+  for (const e of state.events) if (e.side === me) toast(e.text, e);
+  state.regions.forEach((r, k) => {
+    const reg = state.map.regions[k];
+    const mine = r.held[me] >= 0.5;
+    const theirs = r.held[foe] >= 0.5;
+    if (mine && !lastHeld[k]) toast(`${reg.name} is yours: more recruits.`, reg);
+    if (theirs && !lastFoeHeld[k] && lastHeld[k]) toast(`${reg.name} has fallen to the enemy!`, reg);
+    lastHeld[k] = mine;
+    lastFoeHeld[k] = theirs;
   });
   const hp = state.sides[me].capitalHp;
   if (hp < lastCapHp - 0.01 && state.tick - lastCapitalAlert > 20 * TPS) {
-    toast('Your capital is under attack!');
+    toast('Your capital is under attack!', home);
     lastCapitalAlert = state.tick;
   }
   lastCapHp = hp;
-  if (selected !== null && !state.armies.some((a) => a.id === selected)) select(null);
+  if (state.tick % 10 === 0)
+    for (const a of myArmies()) {
+      const r = routingShare(state, a);
+      if (r > 0.3 && !breaking.has(a.id)) {
+        breaking.add(a.id);
+        toast(`${a.garrison ? 'The garrison' : `Army ${a.label}`} is breaking and running home!`, armyCentre(state, a));
+      } else if (r < 0.1) breaking.delete(a.id);
+    }
+  for (const id of [...selected]) if (!state.armies.some((a) => a.id === id)) selected.delete(id);
   if (state.outcome && endBox.hidden) showEnd();
 }
 
-function toast(text: string): void {
+/** A message; click it to look at where it happened. */
+function toast(text: string, at?: { x: number; y: number }): void {
   const d = document.createElement('div');
   d.textContent = text;
+  if (at) {
+    d.style.pointerEvents = 'auto';
+    d.style.cursor = 'pointer';
+    d.title = 'Click to look';
+    d.onclick = () => {
+      cam.x = at.x;
+      cam.y = at.y;
+      cam.zoom = Math.max(cam.zoom, 5);
+    };
+  }
   toastBox.appendChild(d);
-  setTimeout(() => d.remove(), 3500);
-  while (toastBox.children.length > 4) toastBox.firstChild!.remove();
+  setTimeout(() => d.remove(), 6000);
+  while (toastBox.children.length > 5) toastBox.firstChild!.remove();
 }
 
 // ---------- Camera ----------
@@ -159,7 +263,7 @@ function panCamera(dt: number): void {
   if (keys.has('KeyA') || keys.has('ArrowLeft')) cam.x -= sp;
   if (keys.has('KeyD') || keys.has('ArrowRight')) cam.x += sp;
   const edge = 6;
-  if (document.hasFocus() && mouseX >= 0) {
+  if (document.hasFocus() && mouseX >= 0 && !box) {
     if (mouseX < edge) cam.x -= sp;
     if (mouseX > W - edge) cam.x += sp;
     if (mouseY < edge) cam.y -= sp;
@@ -173,7 +277,7 @@ function toTile(px: number, py: number): { x: number; y: number } {
 }
 function zoomAt(px: number, py: number, factor: number): void {
   const before = toTile(px, py);
-  cam.zoom = Math.max(Math.min(W, H) / size * 0.9, Math.min(40, cam.zoom * factor));
+  cam.zoom = Math.max((Math.min(W, H) / size) * 0.9, Math.min(40, cam.zoom * factor));
   const after = toTile(px, py);
   cam.x += before.x - after.x;
   cam.y += before.y - after.y;
@@ -183,23 +287,39 @@ function showWholeMap(): void {
   cam.y = size / 2;
   cam.zoom = (Math.min(W, H) / size) * 0.95;
 }
+function lookAt(a: Army): void {
+  const c = armyCentre(state, a);
+  cam.x = c.x;
+  cam.y = c.y;
+}
 
 // ---------- Mouse ----------
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015));
-}, { passive: false });
-let drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
+canvas.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015));
+  },
+  { passive: false },
+);
+let drag: { x: number; y: number; cx: number; cy: number } | null = null;
+let box: { x0: number; y0: number; x1: number; y1: number; add: boolean } | null = null;
+let boxStart: { x: number; y: number; add: boolean } | null = null;
+let suppressClick = false;
+
 canvas.addEventListener('mousemove', (e) => {
   mouseX = e.offsetX;
   mouseY = e.offsetY;
   if (drag) {
-    const dx = e.offsetX - drag.x;
-    const dy = e.offsetY - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-    cam.x = drag.cx - dx / cam.zoom;
-    cam.y = drag.cy - dy / cam.zoom;
+    cam.x = drag.cx - (e.offsetX - drag.x) / cam.zoom;
+    cam.y = drag.cy - (e.offsetY - drag.y) / cam.zoom;
+  }
+  if (boxStart && !box && Math.abs(e.offsetX - boxStart.x) + Math.abs(e.offsetY - boxStart.y) > 6)
+    box = { x0: boxStart.x, y0: boxStart.y, x1: e.offsetX, y1: e.offsetY, add: boxStart.add };
+  if (box) {
+    box.x1 = e.offsetX;
+    box.y1 = e.offsetY;
   }
 });
 canvas.addEventListener('mouseleave', () => {
@@ -208,69 +328,91 @@ canvas.addEventListener('mouseleave', () => {
 canvas.addEventListener('mousedown', (e) => {
   if (e.button === 1) {
     e.preventDefault();
-    drag = { x: e.offsetX, y: e.offsetY, cx: cam.x, cy: cam.y, moved: false };
+    drag = { x: e.offsetX, y: e.offsetY, cx: cam.x, cy: cam.y };
   }
+  if (e.button === 0 && tool === 'none') boxStart = { x: e.offsetX, y: e.offsetY, add: e.shiftKey };
 });
 window.addEventListener('mouseup', (e) => {
   if (e.button === 1) drag = null;
+  if (e.button === 0) {
+    if (box) finishBox(box);
+    boxStart = null;
+  }
 });
 canvas.addEventListener('click', (e) => {
+  if (suppressClick) {
+    suppressClick = false;
+    return;
+  }
   const p = toTile(e.offsetX, e.offsetY);
-  if (mode === 'flag') {
-    if (myArmies().length >= cfg.army.maxArmiesPerSide) toast(`At most ${cfg.army.maxArmiesPerSide} armies.`);
-    else order({ type: 'flag', side: me, x: p.x, y: p.y });
-    if (!e.shiftKey) setMode('none');
-    // Select the new army once it exists.
-    pendingSelectNew = true;
+  if (tool !== 'none') {
+    useTool(p.x, p.y);
+    if (!e.shiftKey) setTool(tool);
     return;
   }
-  const hit = armyAt(p.x, p.y);
-  if (mode === 'merge') {
-    const a = selectedArmy();
-    if (a && hit && hit.id !== a.id) {
-      order({ type: 'merge', side: me, army: a.id, into: hit.id });
-      select(hit.id);
-    }
-    setMode('none');
-    return;
-  }
-  select(hit ? hit.id : null);
+  const hit = armyAt(e.offsetX, e.offsetY);
+  select(hit ? hit.id : null, e.shiftKey);
 });
 canvas.addEventListener('mouseup', (e) => {
   if (e.button !== 2) return;
-  const a = selectedArmy();
-  if (!a) return;
+  if (tool !== 'none') {
+    setTool(tool);
+    return;
+  }
   const p = toTile(e.offsetX, e.offsetY);
   if (p.x < 0 || p.y < 0 || p.x >= size || p.y >= size) return;
-  order({ type: 'move', side: me, army: a.id, x: p.x, y: p.y, mode: e.shiftKey ? 'move' : 'attack' });
+  moveSelected(p.x, p.y, e.shiftKey);
 });
-let pendingSelectNew = false;
-let knownIds = new Set(state.armies.map((a) => a.id));
 
-/** The viewer's army under a point: its flag first, else the most soldiers nearby. */
-function armyAt(x: number, y: number): Army | null {
-  const flagR = 14 / cam.zoom + 0.6;
-  let best: Army | null = null;
-  let bestD = Infinity;
-  for (const a of myArmies()) {
-    if (a.garrison) continue;
-    const d = Math.hypot(a.x - x, a.y - (y + 12 / cam.zoom));
-    if (d < flagR && d < bestD) {
-      best = a;
-      bestD = d;
-    }
+function finishBox(b: { x0: number; y0: number; x1: number; y1: number; add: boolean }): void {
+  box = null;
+  suppressClick = true;
+  setTimeout(() => (suppressClick = false), 0);
+  const x0 = Math.min(b.x0, b.x1);
+  const x1 = Math.max(b.x0, b.x1);
+  const y0 = Math.min(b.y0, b.y1);
+  const y1 = Math.max(b.y0, b.y1);
+  if (!b.add) selected.clear();
+  // An army is picked when its badge is inside the box.
+  for (const bd of view.badges) {
+    const cx = bd.x + bd.w / 2;
+    const cy = bd.y + bd.h / 2;
+    const a = state.armies.find((q) => q.id === bd.id);
+    if (a && !a.garrison && cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) selected.add(bd.id);
   }
-  if (best) return best;
-  const tx = Math.floor(x);
-  const ty = Math.floor(y);
+  panelDirty = true;
+}
+
+function drawBox(): void {
+  if (!box) return;
+  ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
+  ctx.strokeStyle = 'rgba(255,240,160,0.9)';
+  ctx.fillStyle = 'rgba(255,240,160,0.1)';
+  ctx.lineWidth = 1;
+  const x = Math.min(box.x0, box.x1);
+  const y = Math.min(box.y0, box.y1);
+  ctx.fillRect(x, y, Math.abs(box.x1 - box.x0), Math.abs(box.y1 - box.y0));
+  ctx.strokeRect(x, y, Math.abs(box.x1 - box.x0), Math.abs(box.y1 - box.y0));
+}
+
+/** The viewer's army under a screen point: its badge first, else the most soldiers nearby. */
+function armyAt(px: number, py: number): Army | null {
+  for (let k = view.badges.length - 1; k >= 0; k--) {
+    const b = view.badges[k];
+    if (px >= b.x - 3 && px <= b.x + b.w + 3 && py >= b.y - 3 && py <= b.y + b.h + 3) return state.armies.find((a) => a.id === b.id) ?? null;
+  }
+  const p = toTile(px, py);
+  const tx = Math.floor(p.x);
+  const ty = Math.floor(p.y);
   const r = Math.max(1, Math.round(6 / cam.zoom));
+  let best: Army | null = null;
   let most = 0.5;
   for (const a of myArmies()) {
     let n = 0;
     for (let yy = ty - r; yy <= ty + r; yy++)
       for (let xx = tx - r; xx <= tx + r; xx++) {
         if (xx < 0 || yy < 0 || xx >= size || yy >= size) continue;
-        n += a.layer[yy * size + xx];
+        for (let k = 0; k < K; k++) n += a.layers[k][yy * size + xx];
       }
     if (n > most) {
       most = n;
@@ -283,8 +425,7 @@ function armyAt(x: number, y: number): Army | null {
 mini.addEventListener('mousedown', (e) => {
   const k = size / mini.clientWidth;
   if (e.button === 2) {
-    const a = selectedArmy();
-    if (a) order({ type: 'move', side: me, army: a.id, x: e.offsetX * k, y: e.offsetY * k, mode: e.shiftKey ? 'move' : 'attack' });
+    moveSelected(e.offsetX * k, e.offsetY * k, e.shiftKey);
     return;
   }
   cam.x = e.offsetX * k;
@@ -293,15 +434,10 @@ mini.addEventListener('mousedown', (e) => {
 mini.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- Keyboard ----------
-function setMode(m: Mode): void {
-  mode = m;
-  canvas.classList.toggle('placing', m !== 'none');
-  panelDirty = true;
-}
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   keys.add(e.code);
-  const a = selectedArmy();
+  const list = selectedArmies();
   switch (e.code) {
     case 'Space':
       paused = !paused;
@@ -315,40 +451,36 @@ window.addEventListener('keydown', (e) => {
     case 'NumpadAdd':
       speedIdx = Math.min(SPEEDS.length - 1, speedIdx + 1);
       break;
-    case 'KeyB':
-      setMode(mode === 'flag' ? 'none' : 'flag');
+    case 'Digit1':
+    case 'Digit2':
+    case 'Digit3':
+    case 'Digit4':
+    case 'Digit5':
+      setTool(TOOLS[Number(e.code.slice(5)) - 1].tool);
       break;
-    case 'KeyE':
-      if (a) order({ type: 'split', side: me, army: a.id });
-      break;
-    case 'KeyR':
-      if (a) setMode('merge');
+    case 'KeyL':
+      for (const a of list) order({ type: 'release', side: me, army: a.id });
       break;
     case 'KeyX':
     case 'Delete':
-      if (a && !a.garrison) order({ type: 'disband', side: me, army: a.id });
+      for (const a of list) if (!a.garrison) order({ type: 'disband', side: me, army: a.id });
       break;
-    case 'KeyV':
-      if (a && !a.garrison) order({ type: 'share', side: me, army: a.id, level: ((a.share + 1) % 3) as 0 | 1 | 2 });
+    case 'KeyF':
+      if (list[0]) lookAt(list[0]);
       break;
-    case 'KeyH':
-      select(myArmies().find((x) => x.garrison)?.id ?? null);
+    case 'KeyQ':
+      selected.clear();
+      for (const a of myArmies()) if (!a.garrison) selected.add(a.id);
+      panelDirty = true;
       break;
-    case 'KeyF': {
-      const s = selectedArmy();
-      const c = s ? centreOf(s) : null;
-      if (c) {
-        cam.x = c.x;
-        cam.y = c.y;
-      }
-      break;
-    }
     case 'Tab': {
       e.preventDefault();
-      const list = myArmies().filter((x) => !x.garrison);
-      if (!list.length) break;
-      const k = list.findIndex((x) => x.id === selected);
-      select(list[(k + (e.shiftKey ? list.length - 1 : 1)) % list.length].id);
+      const field = myArmies().filter((x) => !x.garrison);
+      if (!field.length) break;
+      const k = field.findIndex((x) => x.id === list[0]?.id);
+      const next = field[(k + (e.shiftKey ? field.length - 1 : 1)) % field.length];
+      select(next.id);
+      lookAt(next);
       break;
     }
     case 'Home':
@@ -356,43 +488,25 @@ window.addEventListener('keydown', (e) => {
       showWholeMap();
       break;
     case 'Escape':
-      if (mode !== 'none') setMode('none');
+      if (tool !== 'none') setTool(tool);
       else select(null);
       break;
-    default:
-      if (/^Digit[1-9]$/.test(e.code)) {
-        const n = Number(e.code.slice(5));
-        const t = myArmies().find((x) => x.label === n);
-        if (t) {
-          if (selected === t.id) {
-            const c = centreOf(t);
-            if (c) {
-              cam.x = c.x;
-              cam.y = c.y;
-            }
-          }
-          select(t.id);
-        }
-      }
   }
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 
-function centreOf(a: Army): { x: number; y: number } | null {
-  let n = 0;
-  let sx = 0;
-  let sy = 0;
-  if (a.x0 > a.x1) return { x: a.x, y: a.y };
-  for (let y = a.y0; y <= a.y1; y++)
-    for (let x = a.x0; x <= a.x1; x++) {
-      const v = a.layer[y * size + x];
-      n += v;
-      sx += v * (x + 0.5);
-      sy += v * (y + 0.5);
-    }
-  return n > 0 ? { x: sx / n, y: sy / n } : { x: a.x, y: a.y };
+// ---------- Tools bar ----------
+function renderTools(): void {
+  toolsBox.innerHTML = TOOLS.map(
+    (t) => `<button data-tool="${t.tool}" class="${tool === t.tool ? 'on' : ''}" title="${t.tip}"><span class="ic">${t.icon}</span>${t.name}<span class="k">key ${t.key}</span></button>`,
+  ).join('');
 }
+toolsBox.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button') as HTMLElement | null;
+  if (b?.dataset.tool) setTool(b.dataset.tool as Tool);
+});
+renderTools();
 
 // ---------- Top bar and panel ----------
 let panelDirty = true;
@@ -402,96 +516,122 @@ function clock(ticks: number): string {
   const s = Math.floor(ticks / TPS);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+const REGION_ICON: Record<string, string> = { farmland: '🌾', mines: '⛏', timber: '🌲' };
 
 function updateHud(): void {
-  // Select an army the player just created.
-  for (const a of state.armies)
-    if (!knownIds.has(a.id)) {
-      knownIds.add(a.id);
-      if (pendingSelectNew && a.side === me) {
-        select(a.id);
-        pendingSelectNew = false;
-      }
-    }
   const now = performance.now();
-  if (!panelDirty && now - lastPanel < 250) return;
+  if (!panelDirty && now - lastPanel < 300) return;
   lastPanel = now;
   panelDirty = false;
   const my = state.sides[me];
   const en = state.sides[foe];
-  const nodes = (sd: Side) => state.nodes.filter((n) => n.owner === sd).length;
-  const unsupplied = state.nodes.filter((n) => n.owner === me && !n.supplied).length;
-  const cls = (sd: Side) => (sd === 0 ? 'red' : 'blue');
+  const held = (sd: Side) => state.regions.filter((r) => r.held[sd] >= 0.5).length;
+  const towns = (sd: Side) => state.structures.filter((t) => t.side === sd && t.kind === 'town' && t.progress >= 1).length;
+  const forts = (sd: Side) => state.structures.filter((t) => t.side === sd && t.kind === 'fort' && t.progress >= 1).length;
+  const share = my.alive / Math.max(1, my.alive + en.alive);
+  const [base, land, regions, townRate] = my.income;
+  const why = `Recruits per second: ${base.toFixed(0)} base + ${land.toFixed(0)} from land + ${regions.toFixed(0)} from regions + ${townRate.toFixed(0)} from towns`;
+  const leftPct = me === 0 ? share * 100 : (1 - share) * 100;
   topbar.innerHTML =
-    `<span>${clock(state.tick)} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`}</span>` +
-    `<span class="${cls(me)}">You: <b>${fmt(my.alive)}</b> / ${fmt(my.cap)} soldiers · +${my.rate.toFixed(0)}/s · nodes <b>${nodes(me)}</b>${unsupplied ? ` (${unsupplied} cut off)` : ''} · capital ${Math.ceil((my.capitalHp / cfg.capital.hp) * 100)}%</span>` +
-    `<span class="${cls(foe)}">Enemy: <b>${fmt(en.alive)}</b> soldiers · nodes <b>${nodes(foe)}</b> · capital ${Math.ceil((en.capitalHp / cfg.capital.hp) * 100)}%</span>` +
-    `<span>Lost ${fmt(my.lost)} · killed ${fmt(en.lost)}</span>` +
-    (state.sides[me].ai ? `<span><b>The computer is playing your side</b> until you give an order</span>` : '') +
-    `<span style="margin-left:auto;color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span>`;
+    `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span>${clock(state.tick)} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
+    `<span>Soldiers <b class="${me === 0 ? 'red' : 'blue'}">${fmt(my.alive)}</b><span class="power"><i style="width:${leftPct}%"></i></span><b class="${me === 0 ? 'blue' : 'red'}">${fmt(en.alive)}</b> enemy</span>` +
+    `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s <span style="color:#888">(enemy +${en.rate.toFixed(0)})</span></span>` +
+    `<span title="Regions you hold more than half of, joined to your capital">Regions <b>${held(me)}</b> v ${held(foe)}</span>` +
+    `<span>🏠 <b>${towns(me)}</b> v ${towns(foe)} · 🏰 <b>${forts(me)}</b> v ${forts(foe)}</span>` +
+    `<span>Capital ${Math.ceil((my.capitalHp / cfg.capital.hp) * 100)}% · enemy ${Math.ceil((en.capitalHp / cfg.capital.hp) * 100)}%</span>`;
 
-  const sel = selectedArmy();
-  let html = '<h3>Your armies</h3>';
-  for (const a of myArmies().sort((p, q) => (p.garrison ? -1 : q.garrison ? 1 : p.label - q.label))) {
-    const name = a.garrison ? 'Garrison' : `Army ${a.label}`;
-    const share = a.garrison ? '' : ['off', '', '★'][a.share];
-    html += `<div class="army ${a.id === selected ? 'sel' : ''}" data-id="${a.id}"><span><span class="swatch" style="background:${armyColor(a)}"></span>${name} <span class="muted">${share}</span></span><b>${fmt(a.count)}</b></div>`;
-  }
-  html += `<div style="margin-top:6px"><button data-act="flag" class="${mode === 'flag' ? 'on' : ''}">+ New army (B)</button></div>`;
-  if (sel) {
-    html += `<h3 style="margin-top:10px">${sel.garrison ? 'Garrison' : `Army ${sel.label}`}: ${fmt(sel.count)}</h3>`;
-    html += `<div class="muted">${sel.mode === 'move' ? 'Marching (ignores enemies until it arrives)' : 'Attacking: stops to fight enemies it meets'} · ${Math.round((sel.arrived / Math.max(1, sel.count)) * 100)}% at the flag</div>`;
-    if (!sel.garrison) {
-      html += `<div style="margin-top:6px">New recruits (V):<br>` +
-        ['Off', 'Normal', 'Priority'].map((t, k) => `<button data-share="${k}" class="${sel.share === k ? 'on' : ''}">${t}</button>`).join('') + '</div>';
-    }
-    html += `<div style="margin-top:6px"><button data-act="split">Split in half (E)</button><button data-act="merge" class="${mode === 'merge' ? 'on' : ''}">Merge into… (R)</button>` +
-      (sel.garrison ? '' : `<button data-act="disband">Send home (X)</button>`) + '</div>';
-    html += `<div class="muted" style="margin-top:6px">Right-click: attack-move. Shift+right-click: march through.</div>`;
+  const list = selectedArmies();
+  const sel = list[0];
+  let html = '';
+  if (sel && list.length === 1) {
+    html += `<h3>${sel.garrison ? 'Garrison' : `Army ${sel.label}`}: ${fmt(sel.count)} soldiers</h3>`;
+    html += `<div>${sel.manual ? '✋ ' : ''}${sel.doing}</div>`;
+    const r = routingShare(state, sel);
+    if (r > 0.05) html += `<div style="color:#ffb0a0">${Math.round(r * 100)}% are running</div>`;
+    html += `<div class="muted" style="margin:4px 0">${sel.counts.map((n, k) => (n >= 1 ? `${KIND_ICON[k]} ${KINDS[k].name} ${fmt(n)}` : '')).filter(Boolean).join('<br>')}</div>`;
+    html += `<div class="muted">Right-click the map to lead it yourself; it goes back to the generals a minute after it gets there.</div>`;
+    html += `<div style="margin-top:6px">`;
+    if (sel.manual) html += `<button data-act="release">Let it act alone (L)</button>`;
+    if (!sel.garrison) html += `<button data-act="disband">Send home (X)</button>`;
+    html += `<button data-act="look">Look (F)</button><button data-act="desel">Done</button></div>`;
+  } else if (list.length > 1) {
+    html += `<h3>${list.length} armies: ${fmt(list.reduce((p, a) => p + a.count, 0))} soldiers</h3>`;
+    html += `<div class="muted">Right-click: they spread into a line facing that way and fight what they meet. Shift+right-click: march straight through.</div>`;
+    html += `<div style="margin-top:6px"><button data-act="release">Let them act alone (L)</button><button data-act="desel">Done</button></div>`;
   } else {
-    html += `<div class="muted" style="margin-top:8px">Click a flag or a crowd of your soldiers to select an army.</div>`;
+    html += `<h3>Your armies</h3>`;
+    html += `<div class="muted" style="margin-bottom:4px">Your generals lead them. Give them goals with the buttons at the bottom, or click an army's badge to lead it yourself.</div>`;
   }
-  html += `<h3 style="margin-top:12px">Computer players</h3>` +
-    `<label><input type="checkbox" data-ai="${foe}" ${state.sides[foe].ai ? 'checked' : ''}> Enemy AI</label>` +
-    `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> AI plays my side</label>` +
-    `<div class="muted">Seed ${seed}</div>`;
+  html += `<div style="margin-top:6px">`;
+  for (const a of myArmies().sort((p, q) => (p.garrison ? -1 : q.garrison ? 1 : p.label - q.label))) {
+    const name = a.garrison ? 'Garrison' : `${a.manual ? '✋ ' : ''}Army ${a.label}`;
+    html += `<div class="army ${selected.has(a.id) ? 'sel' : ''}" data-id="${a.id}"><span><span class="swatch" style="background:${armyColor(a)}"></span>${name}<br><span class="muted">${a.doing}</span></span><b>${fmt(a.count)}</b></div>`;
+  }
+  html += `</div>`;
+  const goals = state.sides[me].goals;
+  html += `<h3 style="margin-top:10px">Your goals</h3>`;
+  if (!goals.length) html += `<div class="muted">None. Press 1 (attack) or 2 (hold) and click the map.</div>`;
+  for (const g of goals)
+    html += `<div class="army" data-goal="${g.id}"><span>${g.kind === 'attack' ? '⚔ Attack here' : '🛡 Hold here'}</span><button data-remove="${g.id}">✖</button></div>`;
+  const sites = state.structures.filter((t) => t.side === me && t.progress < 1);
+  if (sites.length) {
+    html += `<h3 style="margin-top:10px">Building</h3>`;
+    for (const t of sites) html += `<div class="army" data-goal="${t.id}"><span>${t.kind === 'fort' ? '🏰 Fort' : '🏠 Town'} ${Math.round(t.progress * 100)}%</span><button data-remove="${t.id}">✖</button></div>`;
+  }
+  html += `<h3 style="margin-top:10px">Regions</h3>`;
+  state.map.regions.forEach((r, k) => {
+    const h = state.regions[k].held;
+    if (h[me] < 0.05 && h[foe] < 0.05) return;
+    html += `<div class="muted">${REGION_ICON[r.kind]} ${r.name}: <span style="color:#ff8a7a">${Math.round(h[0] * 100)}%</span> / <span style="color:#8ab0ff">${Math.round(h[1] * 100)}%</span></div>`;
+  });
+  html +=
+    `<details style="margin-top:10px"><summary class="muted">Settings</summary>` +
+    `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my armies</label>` +
+    `<label><input type="checkbox" data-ai="${foe}" ${state.sides[foe].ai ? 'checked' : ''}> Enemy plays</label>` +
+    `<div class="muted">Seed ${seed} · ${VERSION}</div></details>`;
   panel.innerHTML = html;
 }
 
 panel.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
-  const row = t.closest('.army') as HTMLElement | null;
-  if (row) {
-    const id = Number(row.dataset.id);
-    if (mode === 'merge' && selected !== null && id !== selected) {
-      order({ type: 'merge', side: me, army: selected, into: id });
-      setMode('none');
-    }
-    if (selected === id) {
-      const a = state.armies.find((x) => x.id === id);
-      const c = a ? centreOf(a) : null;
-      if (c) {
-        cam.x = c.x;
-        cam.y = c.y;
-      }
-    }
-    select(id);
+  if (t.dataset.remove !== undefined) {
+    order({ type: 'remove', side: me, id: Number(t.dataset.remove) });
+    panelDirty = true;
     return;
   }
-  const sel = selectedArmy();
-  if (t.dataset.share !== undefined && sel) order({ type: 'share', side: me, army: sel.id, level: Number(t.dataset.share) as 0 | 1 | 2 });
+  const goalRow = t.closest('[data-goal]') as HTMLElement | null;
+  if (goalRow) {
+    const id = Number(goalRow.dataset.goal);
+    const g = state.sides[me].goals.find((q) => q.id === id) ?? state.structures.find((q) => q.id === id);
+    if (g) {
+      cam.x = g.x;
+      cam.y = g.y;
+    }
+    return;
+  }
+  const row = t.closest('.army') as HTMLElement | null;
+  if (row?.dataset.id) {
+    const id = Number(row.dataset.id);
+    if (selected.size === 1 && selected.has(id)) {
+      const a = state.armies.find((x) => x.id === id);
+      if (a) lookAt(a);
+    }
+    select(id, (e as MouseEvent).shiftKey);
+    return;
+  }
+  const list = selectedArmies();
   switch (t.dataset.act) {
-    case 'flag':
-      setMode(mode === 'flag' ? 'none' : 'flag');
-      break;
-    case 'split':
-      if (sel) order({ type: 'split', side: me, army: sel.id });
-      break;
-    case 'merge':
-      if (sel) setMode('merge');
+    case 'release':
+      for (const a of list) order({ type: 'release', side: me, army: a.id });
       break;
     case 'disband':
-      if (sel) order({ type: 'disband', side: me, army: sel.id });
+      for (const a of list) if (!a.garrison) order({ type: 'disband', side: me, army: a.id });
+      break;
+    case 'look':
+      if (list[0]) lookAt(list[0]);
+      break;
+    case 'desel':
+      select(null);
       break;
   }
   panelDirty = true;
@@ -499,23 +639,44 @@ panel.addEventListener('click', (e) => {
 panel.addEventListener('change', (e) => {
   const t = e.target as HTMLInputElement;
   if (t.dataset.ai === undefined) return;
-  const side = Number(t.dataset.ai) as Side;
-  if (side === me) kickStart = false;
-  queue.push({ type: 'control', side, ai: t.checked });
+  queue.push({ type: 'control', side: Number(t.dataset.ai) as Side, ai: t.checked });
 });
 
-help.innerHTML =
-  '<kbd>B</kbd> new army flag · <b>click</b> select army · <b>right-click</b> attack-move · <b>Shift+right-click</b> march through · ' +
-  '<kbd>E</kbd> split · <kbd>R</kbd> merge · <kbd>X</kbd> send home · <kbd>V</kbd> recruit share · <kbd>1</kbd>–<kbd>9</kbd> pick army (twice: jump) · <kbd>Tab</kbd> next · <kbd>H</kbd> garrison<br>' +
-  '<kbd>WASD</kbd>/arrows/edges pan · wheel zoom · middle-drag pan · <kbd>M</kbd> whole map · <kbd>Space</kbd> pause · <kbd>-</kbd>/<kbd>=</kbd> speed';
+// ---------- Help ----------
+const TIPS = [
+  'Your generals lead your armies on their own. You set goals: press <kbd>1</kbd> Attack here or <kbd>2</kbd> Hold here, then click the map.',
+  'Each coloured badge is an army: its number and how many soldiers. The dashed arrow shows where it is going.',
+  'The glowing yellow line is the front, where the two sides are fighting. ⚔ marks a battle; its bar shows who has more soldiers there.',
+  'More regions (🌾 ⛏ 🌲) and towns 🏠 joined to your capital mean more recruits. Press <kbd>4</kbd> to order a town, <kbd>3</kbd> a fort.',
+  'Want to lead an army yourself? Click its badge, then right-click where it should go.',
+];
+let tip = 0;
+function showTip(): void {
+  help.className = 'tip';
+  help.innerHTML = `💡 ${TIPS[tip]} <span class="muted" style="cursor:pointer;text-decoration:underline" id="nexttip">${tip < TIPS.length - 1 ? 'Next tip' : 'Show controls'}</span>`;
+  document.getElementById('nexttip')!.onclick = () => {
+    tip++;
+    if (tip < TIPS.length) showTip();
+    else showControls();
+  };
+}
+function showControls(): void {
+  help.className = '';
+  help.innerHTML =
+    '<kbd>1</kbd>–<kbd>5</kbd> goals and buildings · <b>click</b> a badge to pick an army · <b>drag</b> a box for several · <b>right-click</b> lead them there · <kbd>L</kbd> hand back to the generals<br>' +
+    '<kbd>WASD</kbd>/arrows/edges pan · wheel zoom · <kbd>M</kbd> whole map · <kbd>Tab</kbd> next army · <kbd>Space</kbd> pause · <kbd>-</kbd>/<kbd>=</kbd> speed · click a message to look';
+}
+showTip();
 
 function showEnd(): void {
   const o = state.outcome!;
   const won = o.winner === me;
   endBox.hidden = false;
-  endBox.innerHTML = `<div><h1>${won ? 'Victory' : 'Defeat'}</h1>` +
+  endBox.innerHTML =
+    `<div><h1>${won ? 'Victory' : 'Defeat'}</h1>` +
     `<div>${won ? 'The enemy capital has fallen.' : 'Your capital has fallen.'} Match time ${clock(o.tick)}.</div>` +
     `<div>Your losses ${fmt(state.sides[me].lost)} · enemy losses ${fmt(state.sides[foe].lost)}</div>` +
+    `<div class="muted">RTS 2D ${VERSION} · seed ${seed}</div>` +
     `<button id="again">New match</button><button id="look">Keep looking</button></div>`;
   document.getElementById('again')!.onclick = () => {
     params.set('seed', String(Math.floor(Math.random() * 1e6)));

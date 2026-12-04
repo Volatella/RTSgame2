@@ -1,46 +1,23 @@
-// Territory, supply, resource nodes, digging in and the end of the match.
+// Territory, supply, the economy of resource regions, digging in and the end of the match.
 //
 // Territory: a tile belongs to the side with clearly more soldiers nearby, and
 // keeps its owner while nobody is around. Supply: a side's territory joined to
 // its capital is "connected"; soldiers within `supplyReach` tiles of connected
 // land are in supply. Soldiers out of supply slowly waste away, so a cut-off
-// pocket collapses. A node pays only while connected.
+// pocket collapses. Land pays only while connected: a little for any land,
+// much more inside resource regions (farmland, mines, timber).
 
-import { cfg, DT, TPS } from './config';
+import { cfg, DT, K, TPS } from './config';
 import { lossRatio } from './combat';
+import { boxSum } from './grid';
 import { passable, tileOf } from './map';
 import type { Side, SimState } from './state';
+import { updateFortCover } from './structures';
 
 let infl: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
-let tmp = new Float32Array(0);
 let connected: [Uint8Array, Uint8Array] = [new Uint8Array(0), new Uint8Array(0)];
 let queue = new Int32Array(0);
 let depth = new Int16Array(0);
-
-function boxBlur(src: Float32Array, out: Float32Array, size: number, r: number): void {
-  // Horizontal then vertical running sums.
-  for (let y = 0; y < size; y++) {
-    let acc = 0;
-    const row = y * size;
-    for (let x = -r; x < size; x++) {
-      const xin = x + r;
-      if (xin < size) acc += src[row + xin];
-      const xout = x - r - 1;
-      if (xout >= 0) acc -= src[row + xout];
-      if (x >= 0) tmp[row + x] = acc;
-    }
-  }
-  for (let x = 0; x < size; x++) {
-    let acc = 0;
-    for (let y = -r; y < size; y++) {
-      const yin = y + r;
-      if (yin < size) acc += tmp[yin * size + x];
-      const yout = y - r - 1;
-      if (yout >= 0) acc -= tmp[yout * size + x];
-      if (y >= 0) out[y * size + x] = acc;
-    }
-  }
-}
 
 export function updateTerritory(s: SimState): void {
   const size = s.map.size;
@@ -48,13 +25,12 @@ export function updateTerritory(s: SimState): void {
   const t = cfg.territory;
   if (infl[0].length !== N) {
     infl = [new Float32Array(N), new Float32Array(N)];
-    tmp = new Float32Array(N);
     connected = [new Uint8Array(N), new Uint8Array(N)];
     queue = new Int32Array(N);
     depth = new Int16Array(N);
   }
-  boxBlur(s.tot[0], infl[0], size, t.influenceRadius);
-  boxBlur(s.tot[1], infl[1], size, t.influenceRadius);
+  boxSum(s.tot[0], infl[0], size, t.influenceRadius);
+  boxSum(s.tot[1], infl[1], size, t.influenceRadius);
   const own = s.owner;
   for (let i = 0; i < N; i++) {
     if (!passable(s.map, i)) {
@@ -78,8 +54,21 @@ export function updateTerritory(s: SimState): void {
       }
   }
 
+  // Finished forts and towns hold the ground round them.
+  for (const st of s.structures) {
+    if (st.progress < 1) continue;
+    const R = cfg.structures[st.kind].territoryRadius;
+    for (let y = Math.floor(st.y - R); y <= Math.floor(st.y + R); y++)
+      for (let x = Math.floor(st.x - R); x <= Math.floor(st.x + R); x++) {
+        if (x < 0 || y < 0 || x >= size || y >= size) continue;
+        const i = y * size + x;
+        if (passable(s.map, i) && Math.hypot(x + 0.5 - st.x, y + 0.5 - st.y) <= R) own[i] = st.side;
+      }
+  }
+  updateFortCover(s);
+
   // Supply: flood the side's own land from the capital, then reach a little
-  // way past it.
+  // way past it. Towns cut off from the capital still supply their own land.
   for (const side of [0, 1] as const) {
     const con = connected[side];
     const sup = s.supplied[side];
@@ -106,11 +95,35 @@ export function updateTerritory(s: SimState): void {
         queue[tail++] = j;
       }
     }
-    // Reach: breadth-first out from every connected tile, `supplyReach` steps.
+    // Land joined to a town (but not to the capital) is supplied too.
+    head = 0;
+    tail = 0;
+    for (const st of s.structures) {
+      if (st.side !== side || st.kind !== 'town' || st.progress < 1) continue;
+      const i = tileOf(s.map, st);
+      if (con[i] || sup[i]) continue;
+      sup[i] = 1;
+      queue[tail++] = i;
+    }
+    while (head < tail) {
+      const i = queue[head++];
+      const x = i % size;
+      const y = (i - x) / size;
+      for (let k = 0; k < 4; k++) {
+        const nx = k === 0 ? x + 1 : k === 1 ? x - 1 : x;
+        const ny = k === 2 ? y + 1 : k === 3 ? y - 1 : y;
+        if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+        const j = ny * size + nx;
+        if (sup[j] || con[j] || own[j] !== side) continue;
+        sup[j] = 1;
+        queue[tail++] = j;
+      }
+    }
+    // Reach: breadth-first out from every connected or town-supplied tile, `supplyReach` steps.
     head = 0;
     tail = 0;
     for (let i = 0; i < N; i++)
-      if (con[i]) {
+      if (con[i] || sup[i]) {
         sup[i] = 1;
         queue[tail++] = i;
       }
@@ -131,7 +144,33 @@ export function updateTerritory(s: SimState): void {
       }
     }
   }
-  for (const n of s.nodes) n.supplied = n.owner >= 0 && connected[n.owner as Side][tileOf(s.map, n)] === 1;
+  // Economy: connected land, and how much of each region each side holds.
+  const reg = s.map.region;
+  const count = s.regions.map(() => [0, 0]);
+  for (const side of [0, 1] as const) {
+    const con = connected[side];
+    let land = 0;
+    for (let i = 0; i < N; i++) {
+      if (!con[i]) continue;
+      land++;
+      if (reg[i] >= 0) count[reg[i]][side]++;
+    }
+    s.sides[side].land = land;
+    // Towns pay while joined to the capital.
+    let towns = 0;
+    for (const st of s.structures)
+      if (st.side === side && st.kind === 'town' && st.progress >= 1 && con[tileOf(s.map, st)]) towns++;
+    s.sides[side].towns = towns;
+  }
+  s.regions.forEach((r, k) => {
+    const tiles = Math.max(1, s.map.regions[k].tiles);
+    r.held = [count[k][0] / tiles, count[k][1] / tiles];
+  });
+  for (const side of [0, 1] as const) {
+    let dig = 1;
+    s.regions.forEach((r, k) => (dig += cfg.regions[s.map.regions[k].kind].digIn * r.held[side]));
+    s.sides[side].digIn = dig;
+  }
 
   // Digging in: soldiers that stay on their own land dig in; empty ground fills back in.
   const c = cfg.combat;
@@ -140,9 +179,10 @@ export function updateTerritory(s: SimState): void {
   const down = secs / c.entrenchDecaySeconds;
   for (const side of [0, 1] as const) {
     const e = s.entrench[side];
+    const upSide = up * s.sides[side].digIn;
     const tot = s.tot[side];
     for (let i = 0; i < N; i++) {
-      if (tot[i] >= c.entrenchMinSoldiers && own[i] === side) e[i] = Math.min(1, e[i] + up);
+      if (tot[i] >= c.entrenchMinSoldiers && own[i] === side) e[i] = Math.min(1, e[i] + upSide);
       else if (e[i] > 0) e[i] = Math.max(0, e[i] - down);
     }
   }
@@ -155,41 +195,10 @@ export function cutOffLosses(s: SimState): void {
   for (const side of [0, 1] as const) {
     const sup = s.supplied[side];
     const tot = s.tot[side];
-    const lr = lossRatio[side];
-    for (let i = 0; i < N; i++) if (tot[i] > 0 && !sup[i]) lr[i] = 1 - (1 - lr[i]) * (1 - k);
-  }
-}
-
-export function updateNodes(s: SimState): void {
-  const nc = cfg.nodes;
-  const size = s.map.size;
-  const R = nc.captureRadius;
-  for (const n of s.nodes) {
-    const str = [0, 0];
-    for (let y = Math.floor(n.y - R); y <= Math.floor(n.y + R); y++)
-      for (let x = Math.floor(n.x - R); x <= Math.floor(n.x + R); x++) {
-        if (x < 0 || y < 0 || x >= size || y >= size) continue;
-        const i = y * size + x;
-        str[0] += s.tot[0][i];
-        str[1] += s.tot[1][i];
-      }
-    let taker: -1 | Side = -1;
-    if (str[0] >= nc.captureMinSoldiers && str[1] < 1) taker = 0;
-    else if (str[1] >= nc.captureMinSoldiers && str[0] < 1) taker = 1;
-    if (taker >= 0 && taker !== n.owner) {
-      if (n.capSide !== taker) {
-        n.capSide = taker;
-        n.progress = 0;
-      }
-      n.progress += DT / nc.captureSeconds;
-      if (n.progress >= 1) {
-        n.owner = taker;
-        n.capSide = -1;
-        n.progress = 0;
-      }
-    } else if (n.progress > 0) {
-      n.progress = Math.max(0, n.progress - nc.decayPerSecond * DT);
-      if (n.progress === 0) n.capSide = -1;
+    const lrs = lossRatio[side];
+    for (let i = 0; i < N; i++) {
+      if (tot[i] <= 0 || sup[i]) continue;
+      for (let u = 0; u < K; u++) lrs[u][i] = 1 - (1 - lrs[u][i]) * (1 - k);
     }
   }
 }

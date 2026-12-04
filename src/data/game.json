@@ -28,45 +28,62 @@
     "fordsAt": [0, 0.28, 0.42],
     "baseInsetFraction": 0.09,
     "baseClearRadius": 9,
-    "nodePairs": 6,
-    "nodeMinSpacing": 26,
-    "nodeClearRadius": 2.5
+    "regionPairs": 6,
+    "regionMinSpacing": 30,
+    "regionRadius": 9
   },
   "army": {
     "//": "Soldiers per tile, how many on a tile fight at once, and how fast they walk.",
     "tileCapacity": 40,
     "frontage": 10,
-    "speedTilesPerSecond": 1.6,
     "zoneFill": 0.55,
     "zoneSpreadRate": 0.25,
     "blockingEnemy": 0.5,
     "engagedEnemy": 1.0,
     "arrivedShare": 0.7,
     "maxArmiesPerSide": 10,
-    "dust": 0.002
+    "dust": 0.002,
+    "cohesionDepth": 1.5,
+    "cohesionPull": 0.6,
+    "cohesionMin": 0.35,
+    "cohesionMax": 1.9
   },
   "combat": {
-    "soldierHp": 10,
-    "soldierDps": 1.0,
     "entrenchSeconds": 60,
     "entrenchMinSoldiers": 5,
     "entrenchDecaySeconds": 30,
     "entrenchDefense": 0.4
   },
+  "morale": {
+    "//": "Per tile, per side, 0..1. Drops per second; below breakAt the tile routs (runs home, does not fight) until it recovers to rallyAt.",
+    "breakAt": 0.25,
+    "rallyAt": 0.6,
+    "oddsDrop": 0.08,
+    "lossDrop": 1.0,
+    "flankDrop": 0.08,
+    "panicDrop": 0.3,
+    "unsuppliedDrop": 0.03,
+    "entrenchCalm": 0.5,
+    "recover": 0.1,
+    "recoverUnsupplied": 0.3,
+    "routSpeed": 1.4,
+    "routDamageTaken": 1.5
+  },
   "spawning": {
     "//": "Soldiers per second. A node pays only while it is in supply.",
     "baseRate": 14,
-    "perNodeRate": 5,
-    "baseCap": 30000,
-    "perNodeCap": 6000,
+    "baseCap": 20000,
     "startingGarrison": 1500,
     "shareWeights": [0, 1, 2]
   },
-  "nodes": {
-    "captureSeconds": 20,
-    "captureRadius": 2,
-    "captureMinSoldiers": 10,
-    "decayPerSecond": 0.02
+  "regions": {
+    "//": "What a region gives when all of it is held and joined to the capital (part held, part given). rate: recruit points per second. cap: soldiers alive. digIn: timber makes soldiers dig in faster (+share per region).",
+    "farmland": { "rate": 4, "cap": 5000, "digIn": 0 },
+    "mines": { "rate": 7, "cap": 2000, "digIn": 0 },
+    "timber": { "rate": 3, "cap": 2000, "digIn": 0.25 },
+    "landRatePer1000Tiles": 2.5,
+    "landCapPer1000Tiles": 1500,
+    "contestedBelow": 0.9
   },
   "territory": {
     "updateEveryTicks": 10,
@@ -80,20 +97,58 @@
   "capital": {
     "hp": 15000,
     "radius": 3,
-    "damageMult": 0.5,
     "towerRange": 7,
     "towerDps": 40,
-    "regenPerSecond": 2
+    "regenPerSecond": 2,
+    "damagePerFighter": 0.5
+  },
+  "structures": {
+    "//": "buildCost is worker-seconds: 100 soldiers on site build a fort in 40 s.",
+    "maxWorkers": 100,
+    "workRadius": 3,
+    "damagePerEnemy": 0.5,
+    "regenPerSecond": 5,
+    "minSpacing": 8,
+    "fort": { "buildCost": 4000, "hp": 3000, "max": 6, "coverRadius": 4, "damageTaken": 0.6, "towerRange": 6, "towerDps": 15, "territoryRadius": 3 },
+    "town": { "buildCost": 6000, "hp": 4000, "max": 6, "rate": 5, "cap": 3000, "territoryRadius": 4 }
+  },
+  "goals": {
+    "max": 8,
+    "takenEnemyBelow": 20,
+    "manualReleaseSeconds": 60,
+    "autoFortAfterSeconds": 60,
+    "autoFortSpacing": 15,
+    "holdOdds": 1.0
   },
   "ai": {
     "thinkEveryTicks": 30,
     "armies": 3,
-    "threatRadius": 30,
-    "threatSoldiers": 150,
-    "nearRadius": 10,
-    "attackOdds": 1.3,
-    "minAttack": 300,
-    "pushCapitalNodeShare": 0.6,
-    "pushCapitalStrength": 1.8
+    "maxArmies": 6,
+    "soldiersPerExtraArmy": 8000,
+    "threatRadius": 35,
+    "threatSoldiers": 80,
+    "nearRadius": 12,
+    "attackOdds": 1.25,
+    "giveUpOdds": 1.8,
+    "minAttack": 250,
+    "heldEnough": 0.85,
+    "mergeDistance": 8,
+    "pushCapitalStrength": 1.6,
+    "pushCapitalRegionShare": 0.65,
+    "allInStrength": 2,
+    "counterMix": true
+  },
+  "kinds": {
+    "//": "Unit types. speed: tiles per second. size: tile room taken (a tile holds army.tileCapacity). cost: recruit points per soldier. dps: melee damage per second. vs: melee damage multiplier against each type, in list order. range/rangedDps: archers shoot enemies this many tiles away. chargeDps: extra melee damage during the first chargeSeconds of contact on a tile.",
+    "list": [
+      { "id": "sword", "name": "Swordsmen", "speed": 1.6, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.0, "vs": [1, 1.1, 1.4, 1], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "⚔" },
+      { "id": "spear", "name": "Spearmen", "speed": 1.5, "size": 1, "cost": 1.0, "hp": 10, "dps": 0.8, "vs": [0.9, 1, 1.3, 2.8], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "↑" },
+      { "id": "archer", "name": "Archers", "speed": 1.6, "size": 1, "cost": 1.3, "hp": 7, "dps": 0.35, "vs": [1, 1, 1, 0.6], "range": 4, "rangedDps": 0.7, "chargeDps": 0, "symbol": "➶" },
+      { "id": "cavalry", "name": "Cavalry", "speed": 2.8, "size": 2, "cost": 2.5, "hp": 22, "dps": 1.6, "vs": [1.1, 0.4, 2.2, 1], "range": 0, "rangedDps": 0, "chargeDps": 3.0, "symbol": "♞" }
+    ],
+    "chargeSeconds": 4,
+    "archerHoldRange": 3,
+    "defaultMix": [3, 1, 2, 0],
+    "maxMix": 5
   }
 }
