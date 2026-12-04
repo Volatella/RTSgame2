@@ -23,10 +23,13 @@ It is part strategy game, part god game. **Your generals lead your armies on the
 
 - **Goals** (buttons at the bottom, or keys): **1 ⚔ Attack here** and **2 🛡 Hold here**, then click the map. Your generals send enough armies; they clear an attack marker once the ground is yours, and armies holding a spot dig in and build a fort.
 - **Buildings**: **3 🏰 Build fort** (soldiers near it take less damage, its tower shoots) and **4 🏠 Build town** (more recruits per second, a bigger army cap and supply, while it is joined to your capital). Your soldiers build them; the ring round the icon shows progress. Your generals also start towns in regions you hold.
-- **5 ✖ Remove** a goal or a building (or use ✖ in the side panel).
+- **5 🗼 Watchtower**: claims a little land and shoots enemies near it.
+- **6 ✖ Remove** a goal or a building (or use ✖ in the side panel).
 - **Lead an army yourself**: click its badge (or drag a box round several), then **right-click** where it should go. It shows ✋ and the generals leave it alone until a minute after it arrives. **L** hands it back at once.
 
 **The land comes to life:** finished villages grow into towns and cities as their people grow (the number under a town is its people). They farm the open plains round them (striped fields). Paths your soldiers use a lot become tracks, then roads, and armies march faster on them. Soldiers who stay at a fort strengthen it from palisade to stone fort to citadel (I, II, III under the icon).
+
+**A kingdom, not a match:** your soldiers are many small bands (numbered badges); your **workers** (brown ⚒ badges) are your people, out building villages, watchtowers, border forts and roads on their own, and running from enemies. Towns and forts get names once people have lived there a while. Big towns far from the capital, or cut off, may **rebel** ✊ (turn it off under Settings, or `?rebels=off`): a free town shoots at everyone until soldiers take it. If your capital falls, the court moves to your biggest town; you only lose when you have no town left. Time runs in years and seasons (top bar).
 
 **Reading the map:**
 - Each **badge** is an army: number and soldiers. Yours also say what they are doing ("Taking Ashby vale", "Holding the line"); a dashed arrow shows where they are going.
@@ -34,7 +37,7 @@ It is part strategy game, part god game. **Your generals lead your armies on the
 - **Tinted ground** is territory; the line is the border between the two sides. Gold outlines are **regions** (🌾 farmland, ⛏ mines, 🌲 timber); held and joined to your capital they bring recruits.
 - **Pale, scattered soldiers are running away**: outnumbered, attacked from two sides or cut off, they break and run home, then rally.
 - Top bar: soldiers you v enemy, recruits per second (hover to see where they come from), regions, towns and forts, capitals. Messages appear at the top; click one to look there.
-- **Win** by destroying the enemy capital.
+- **Win** by taking the enemy capital and every enemy town.
 
 **Camera**: WASD, arrows, screen edges or middle-drag to pan; wheel to zoom; **M** whole map; **Tab** next army; **Space** pause; **-** / **=** speed.
 
@@ -45,6 +48,7 @@ Add these to the address, e.g. `http://localhost:5173/?seed=7&ai=enemy`:
 - `?seed=7`: a particular map (otherwise random each match).
 - `?ai=manual`: your generals stay out of it; you lead every army yourself. `?ai=none`: no enemy either.
 - `?side=1`: play blue instead of red.
+- `?rebels=off`: towns never rebel.
 
 ## Other commands
 

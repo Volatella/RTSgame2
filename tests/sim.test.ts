@@ -5,6 +5,7 @@ import { applyLosses, fight, sumArmies } from '../src/sim/combat';
 import { buildField } from '../src/sim/field';
 import { routingShare, updateMorale } from '../src/sim/morale';
 import { addStructure, updateLand } from '../src/sim/structures';
+import { checkOutcome } from '../src/sim/world';
 
 describe('map', () => {
   it('is symmetric under a half turn and every node is reachable', () => {
@@ -165,5 +166,40 @@ describe('simulation', () => {
     expect(s.road[y * s.map.size + x0 + 5]).toBe(2);
     const after = buildField(s.map, goal.x, goal.y, undefined, s.road)[y * s.map.size + x0];
     expect(after).toBeLessThan(before);
+  });
+
+  it('a fallen capital moves the court to the biggest town; no town left ends it', () => {
+    const s = createState({ seed: 5, ai: [false, false] });
+    const b = s.map.bases[0];
+    const t = addStructure(s, 0, 'town', b.x + 12, b.y, false)!;
+    t.progress = 1;
+    t.people = 500;
+    s.sides[0].capitalHp = 0;
+    checkOutcome(s);
+    expect(s.outcome).toBeNull();
+    expect(s.map.bases[0].x).toBe(t.x);
+    expect(s.sides[0].capitalHp).toBeGreaterThan(0);
+    expect(s.structures.includes(t)).toBe(false);
+    s.sides[0].capitalHp = 0;
+    checkOutcome(s);
+    expect(s.outcome?.winner).toBe(1);
+  });
+
+  it('a big town far from help may rebel, and only when rebellion is on', () => {
+    const run = (on: boolean) => {
+      const s = createState({ seed: 5, ai: [false, false], rebellion: on });
+      const b = s.map.bases[0];
+      const t = addStructure(s, 0, 'town', b.x + 40, b.y, false)!;
+      t.progress = 1;
+      t.people = 5000;
+      const old = cfg.rebellion.chance;
+      cfg.rebellion.chance = 10;
+      s.tick = cfg.rebellion.checkEverySeconds * TPS;
+      updateLand(s, () => false);
+      cfg.rebellion.chance = old;
+      return t.rebel;
+    };
+    expect(run(true)).toBe(true);
+    expect(run(false)).toBe(false);
   });
 });

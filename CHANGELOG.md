@@ -2,6 +2,18 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.5.0: a kingdom, not a match
+- Many small bands instead of a few big armies; they march in formation for goals and otherwise pick their own work.
+- Workers ⚒: your people come out of the capital and your towns and build villages, watchtowers, border forts and roads on their own. They run from enemies.
+- Watchtowers 🗼 (new tool, key 5; Remove is now key 6).
+- Towns and forts get names once people have lived there a minute.
+- Rebellion (on by default, Settings or `?rebels=off`): big towns far from the capital or cut off may rise up ✊. Free towns shoot at everyone; take them back with soldiers.
+- Towns are taken, not razed, when they fall to the enemy.
+- The court moves: if your capital falls, your biggest town becomes the new capital. You lose only when no town is left.
+- The generals push the border (the nearest enemy building) instead of rushing the capital.
+- Years and seasons in the top bar (one season a minute).
+- At most 40,000 soldiers per side, to keep the game fast.
+
 ## v0.4.0: living land
 - Towns grow: village, town, city. People grow while the town is in supply, toward the room its farms give, and bring recruits and a bigger army cap.
 - Towns farm the open plains round them (striped fields); farms burn when the land falls to the enemy.

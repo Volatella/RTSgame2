@@ -9,15 +9,15 @@
 // type, so the army stays together; an all-cavalry army is fast.
 
 import { cfg, DT, K, KIND, KIND_COST, KIND_SIZE, KIND_SPEED, TERRAIN_SPEED } from './config';
-import { buildField, NEIGHBOURS, UNREACHABLE } from './field';
+import { NEIGHBOURS, UNREACHABLE } from './field';
 import { boxSum } from './grid';
 import { beginMoraleMoves, moraleCount, moraleMass, moraleRout } from './morale';
 import { tileOf } from './map';
-import { addArmy, garrisonOf, type Army, type ArmyMode, type GoalKind, type ShareLevel, type Side, type SimState, type StructureKind } from './state';
+import { addArmy, fieldTo, garrisonOf, type Army, type ArmyMode, type GoalKind, type ShareLevel, type Side, type SimState, type StructureKind } from './state';
 import { addStructure } from './structures';
 
 export type Command =
-  | { type: 'flag'; side: Side; x: number; y: number }
+  | { type: 'flag'; side: Side; x: number; y: number; civilian?: boolean }
   | { type: 'move'; side: Side; army: number; x: number; y: number; mode: ArmyMode; manual?: boolean }
   | { type: 'release'; side: Side; army: number }
   | { type: 'goal'; side: Side; kind: GoalKind; x: number; y: number }
@@ -29,7 +29,8 @@ export type Command =
   | { type: 'detach'; side: Side; army: number; kind: number }
   | { type: 'merge'; side: Side; army: number; into: number }
   | { type: 'disband'; side: Side; army: number }
-  | { type: 'control'; side: Side; ai: boolean };
+  | { type: 'control'; side: Side; ai: boolean }
+  | { type: 'rebellion'; side: Side; on: boolean };
 
 /** Radius (in field distance) of the ground an army spreads over at its flag. */
 export function zoneRadius(a: Army): number {
@@ -147,6 +148,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
   const routPace = cfg.morale.routSpeed;
   const road = s.road;
   const traffic = s.traffic;
+  const pave = a.paving ? cfg.bands.pavingTraffic : 1;
   const enemy = s.tot[1 - a.side];
   const ranged = inRange[a.side];
   const holdWhenEngaged = a.mode === 'attack';
@@ -266,7 +268,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
             B[i] -= amt;
             B[j] += amt;
             carry(Mm, Mc, Mr, i, j, amt, mi, ri);
-            traffic[j] += amt;
+            traffic[j] += amt * pave;
             occ[i] -= amt * room;
             occ[j] += amt * room;
             rem -= amt * CAND_L[q];
@@ -280,7 +282,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           B[i] -= amt;
           B[j] += amt;
           carry(Mm, Mc, Mr, i, j, amt, mi, ri);
-            traffic[j] += amt;
+            traffic[j] += amt * pave;
           occ[i] -= amt * room;
           occ[j] += amt * room;
           rem -= amt * CAND_L[q];
@@ -300,7 +302,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           B[i] -= amt;
           B[j] += amt;
           carry(Mm, Mc, Mr, i, j, amt, mi, ri);
-            traffic[j] += amt;
+            traffic[j] += amt * pave;
           occ[i] -= amt * room;
           occ[j] += amt * room;
           rem -= amt;
@@ -448,15 +450,18 @@ export function recruit(s: SimState): void {
     capN += st.townCap;
     st.income = [sp.baseRate, landRate, regionRate, townRate];
     st.rate = sp.baseRate + landRate + regionRate + townRate;
-    st.cap = capN;
+    st.cap = Math.min(sp.maxSoldiers, capN);
     let alive = 0;
-    for (const a of s.armies) if (a.side === side) alive += a.count;
+    let workers = 0;
+    for (const a of s.armies) if (a.side === side) a.civilian ? (workers += a.count) : (alive += a.count);
     st.alive = alive;
+    st.workers = workers;
+    spawnWorkers(s, side);
     if (alive >= st.cap || st.capitalHp <= 0) continue;
     // The rate is in recruit points; each type costs some points per soldier.
     const points = st.rate * DT;
     let total = 0;
-    for (const a of s.armies) if (a.side === side && !a.garrison) total += sp.shareWeights[a.share];
+    for (const a of s.armies) if (a.side === side && !a.garrison && !a.civilian) total += sp.shareWeights[a.share];
     const b = s.map.bases[side];
     const give = (a: Army, pts: number) => {
       let w = 0;
@@ -478,7 +483,47 @@ export function recruit(s: SimState): void {
       }
     };
     if (total <= 0) give(garrisonOf(s, side), points);
-    else for (const a of s.armies) if (a.side === side && !a.garrison && a.share > 0) give(a, (points * sp.shareWeights[a.share]) / total);
+    else for (const a of s.armies) if (a.side === side && !a.garrison && !a.civilian && a.share > 0) give(a, (points * sp.shareWeights[a.share]) / total);
+  }
+}
+
+/**
+ * Workers come out of the capital and of every town in supply (more from
+ * bigger towns), up to a cap set by the kingdom's people, and join the
+ * nearest worker band.
+ */
+function spawnWorkers(s: SimState, side: Side): void {
+  const w = cfg.workers;
+  const st = s.sides[side];
+  if (st.capitalHp <= 0) return;
+  const cap = Math.max(w.minCap, st.people * w.capPerPerson);
+  if (st.workers >= cap) return;
+  const bands = s.armies.filter((a) => a.side === side && a.civilian);
+  if (!bands.length) return;
+  const size = s.map.size;
+  const add = (x: number, y: number, n: number) => {
+    let best = bands[0];
+    let bd = Infinity;
+    for (const a of bands) {
+      const d = Math.hypot(a.x - x, a.y - y);
+      if (d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    const i = tileOf(s.map, { x, y });
+    best.layers[KIND.WORKER][i] += n;
+    include(best, i % size, Math.floor(i / size));
+    best.counts[KIND.WORKER] += n;
+    best.count += n;
+    st.workers += n;
+  };
+  const b = s.map.bases[side];
+  add(b.x + 1, b.y, w.capitalPerSecond * DT);
+  for (const t of s.structures) {
+    if (t.side !== side || t.kind !== 'town' || t.progress < 1 || t.rebel) continue;
+    if (!s.supplied[side][tileOf(s.map, t)]) continue;
+    add(t.x, t.y + 1, ((w.perSecondPer1000People * t.people) / 1000) * DT);
   }
 }
 
@@ -513,9 +558,18 @@ export function applyCommand(s: SimState, cmd: Command): void {
     case 'control':
       s.sides[cmd.side].ai = cmd.ai;
       return;
+    case 'rebellion':
+      s.rebellion = cmd.on;
+      return;
     case 'flag': {
-      if (s.armies.filter((a) => a.side === cmd.side).length >= cfg.army.maxArmiesPerSide) return;
-      addArmy(s, cmd.side, cmd.x, cmd.y);
+      if (s.armies.filter((a) => a.side === cmd.side).length >= cfg.army.maxArmiesPerSide + cfg.workers.maxBands) return;
+      const a = addArmy(s, cmd.side, cmd.x, cmd.y);
+      if (cmd.civilian) {
+        a.civilian = true;
+        a.share = 0;
+        a.mix = a.mix.map((_, k) => (k === KIND.WORKER ? 1 : 0));
+        a.doing = 'Looking for work';
+      }
       return;
     }
     case 'move': {
@@ -530,7 +584,7 @@ export function applyCommand(s: SimState, cmd: Command): void {
         a.doing = 'Following your order';
       }
       a.holdTicks = 0;
-      buildField(s.map, cmd.x, cmd.y, a.field, s.road);
+      a.field = fieldTo(s, cmd.x, cmd.y);
       refreshArmy(s, a, 0);
       return;
     }
@@ -575,6 +629,7 @@ export function applyCommand(s: SimState, cmd: Command): void {
       const b = addArmy(s, cmd.side, a.x, a.y);
       b.share = 0;
       b.mix = [...a.mix];
+      b.civilian = a.civilian;
       transfer(a, b, 0.5);
       refreshArmy(s, a, 0);
       refreshArmy(s, b, 0);

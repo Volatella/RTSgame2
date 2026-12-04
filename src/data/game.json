@@ -41,7 +41,7 @@
     "blockingEnemy": 0.5,
     "engagedEnemy": 1.0,
     "arrivedShare": 0.7,
-    "maxArmiesPerSide": 10,
+    "maxArmiesPerSide": 24,
     "dust": 0.002,
     "cohesionDepth": 1.5,
     "cohesionPull": 0.6,
@@ -73,6 +73,7 @@
     "//": "Soldiers per second. A node pays only while it is in supply.",
     "baseRate": 14,
     "baseCap": 20000,
+    "maxSoldiers": 40000,
     "startingGarrison": 1500,
     "shareWeights": [0, 1, 2]
   },
@@ -109,6 +110,7 @@
     "damagePerEnemy": 0.5,
     "regenPerSecond": 5,
     "minSpacing": 8,
+    "nameAfterSeconds": 60,
     "//levels": "Per-level lists: index 0 is level 1. Forts: palisade, stone, citadel. Towns: village, town, city.",
     "fort": {
       "buildCost": 4000, "max": 6,
@@ -121,8 +123,16 @@
       "towerDps": [15, 30, 50],
       "territoryRadius": [3, 4, 5]
     },
+    "tower": {
+      "buildCost": 1500, "max": 10,
+      "levelNames": ["watchtower", "watchtower", "watchtower"],
+      "hp": [1500, 1500, 1500],
+      "towerRange": [5, 5, 5],
+      "towerDps": [8, 8, 8],
+      "territoryRadius": [2, 2, 2]
+    },
     "town": {
-      "buildCost": 6000, "max": 6,
+      "buildCost": 6000, "max": 12,
       "levelNames": ["village", "town", "city"],
       "levelAtPeople": [1000, 3000],
       "hp": [4000, 7000, 12000],
@@ -136,7 +146,7 @@
       "siegeLossPerSecond": 0.02,
       "rate": 2,
       "ratePer1000People": 4,
-      "capPerPerson": 2
+      "capPerPerson": 1
     }
   },
   "roads": {
@@ -145,6 +155,56 @@
     "roadAt": 15000,
     "fadePerSecond": 0.001,
     "speed": [1, 1.3, 1.7]
+  },
+  "bands": {
+    "//": "Armies are many small bands. Each band does its own work when the generals do not need it.",
+    "min": 4,
+    "max": 20,
+    "soldiersPerBand": 1000,
+    "splitAbove": 900,
+    "workShare": 0.4,
+    "minWorkers": 120,
+    "minCrew": 20,
+    "threatRadius": 12,
+    "threatSoldiers": 30,
+    "buildRange": 60,
+    "settleSpacing": 16,
+    "settleMinPlains": 35,
+    "towerSpacing": 16,
+    "pavingTraffic": 12,
+    "roadDoneShare": 0.7,
+    "fieldCacheSeconds": 60,
+    "fieldCacheSize": 64
+  },
+  "workers": {
+    "//": "Civilians. They come from the capital and from towns in supply, not from recruit points, and do the building.",
+    "capitalPerSecond": 2,
+    "perSecondPer1000People": 1,
+    "minCap": 300,
+    "capPerPerson": 0.1,
+    "maxBands": 10,
+    "bandsPerTown": 0.5,
+    "buildSpeed": 3,
+    "fleeRadius": 10
+  },
+  "rebellion": {
+    "//": "Chance per check for each town with minPeople or more.",
+    "checkEverySeconds": 30,
+    "minPeople": 1000,
+    "chance": 0.04,
+    "chancePeople": 3000,
+    "distanceFactor": 0.01,
+    "guardedSoldiers": 50,
+    "guardedFactor": 0.3,
+    "cutOffFactor": 3,
+    "militiaRange": 5,
+    "militiaDpsPer1000People": 10,
+    "keepPeople": 0.7
+  },
+  "kingdom": {
+    "secondsPerSeason": 60,
+    "seasons": ["Spring", "Summer", "Autumn", "Winter"],
+    "newCapitalHp": 0.5
   },
   "goals": {
     "max": 8,
@@ -175,14 +235,15 @@
   "kinds": {
     "//": "Unit types. speed: tiles per second. size: tile room taken (a tile holds army.tileCapacity). cost: recruit points per soldier. dps: melee damage per second. vs: melee damage multiplier against each type, in list order. range/rangedDps: archers shoot enemies this many tiles away. chargeDps: extra melee damage during the first chargeSeconds of contact on a tile.",
     "list": [
-      { "id": "sword", "name": "Swordsmen", "speed": 1.6, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.0, "vs": [1, 1.1, 1.4, 1], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "⚔" },
-      { "id": "spear", "name": "Spearmen", "speed": 1.5, "size": 1, "cost": 1.0, "hp": 10, "dps": 0.8, "vs": [0.9, 1, 1.3, 2.8], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "↑" },
-      { "id": "archer", "name": "Archers", "speed": 1.6, "size": 1, "cost": 1.3, "hp": 7, "dps": 0.35, "vs": [1, 1, 1, 0.6], "range": 4, "rangedDps": 0.7, "chargeDps": 0, "symbol": "➶" },
-      { "id": "cavalry", "name": "Cavalry", "speed": 2.8, "size": 2, "cost": 2.5, "hp": 22, "dps": 1.6, "vs": [1.1, 0.4, 2.2, 1], "range": 0, "rangedDps": 0, "chargeDps": 3.0, "symbol": "♞" }
+      { "id": "sword", "name": "Swordsmen", "speed": 1.6, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.0, "vs": [1, 1.1, 1.4, 1, 1.5], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "⚔" },
+      { "id": "spear", "name": "Spearmen", "speed": 1.5, "size": 1, "cost": 1.0, "hp": 10, "dps": 0.8, "vs": [0.9, 1, 1.3, 2.8, 1.5], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "↑" },
+      { "id": "archer", "name": "Archers", "speed": 1.6, "size": 1, "cost": 1.3, "hp": 7, "dps": 0.35, "vs": [1, 1, 1, 0.6, 1.5], "range": 4, "rangedDps": 0.7, "chargeDps": 0, "symbol": "➶" },
+      { "id": "cavalry", "name": "Cavalry", "speed": 2.8, "size": 2, "cost": 2.5, "hp": 22, "dps": 1.6, "vs": [1.1, 0.4, 2.2, 1, 2], "range": 0, "rangedDps": 0, "chargeDps": 3.0, "symbol": "♞" },
+      { "id": "worker", "name": "Workers", "speed": 1.8, "size": 1, "cost": 1.0, "hp": 5, "dps": 0.05, "vs": [1, 1, 1, 1, 1], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "⚒" }
     ],
     "chargeSeconds": 4,
     "archerHoldRange": 3,
-    "defaultMix": [3, 1, 2, 0],
+    "defaultMix": [3, 1, 2, 0, 0],
     "maxMix": 5
   }
 }

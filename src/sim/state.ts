@@ -24,7 +24,7 @@ export interface Goal {
   y: number;
 }
 
-export type StructureKind = 'fort' | 'town';
+export type StructureKind = 'fort' | 'town' | 'tower';
 export interface Structure {
   id: number;
   side: Side;
@@ -36,12 +36,18 @@ export interface Structure {
   hp: number;
   /** Placed by an order (the generals send builders), not started by an army on its own. */
   ordered: boolean;
+  /** Towns: risen against their kingdom; a free town that pays no one, until someone takes it. */
+  rebel: boolean;
   /** 1..3: palisade, stone, citadel (forts); village, town, city (towns). */
   level: number;
   /** Forts: work put into the next upgrade. */
   work: number;
   /** Towns: people living there. */
   people: number;
+  /** Seconds since it was finished. */
+  age: number;
+  /** A place name, given once people have lived there a while ('' until then). */
+  name: string;
 }
 
 /** Something worth telling the player. Rebuilt every tick; not part of the state hash. */
@@ -84,6 +90,12 @@ export interface Army {
   holdTicks: number;
   /** What the army is doing, in words, for the player. */
   doing: string;
+  /** A band of workers (civilians): builds, does not fight. */
+  civilian: boolean;
+  /** Paving a road between two places (structure ids, 0 = the capital): it leaves much more traffic behind. */
+  paving: boolean;
+  workA: number;
+  workB: number;
   /** Bounding box of tiles holding soldiers (inclusive). Empty when x0 > x1. */
   x0: number;
   y0: number;
@@ -107,7 +119,9 @@ export interface SideState {
   people: number;
   /** Digging-in speed factor (timber). */
   digIn: number;
+  /** Soldiers alive (not counting workers), and workers alive. */
   alive: number;
+  workers: number;
   spawned: number;
   lost: number;
   nextLabel: number;
@@ -164,6 +178,10 @@ export interface SimState {
   contact: [Uint16Array, Uint16Array];
   structures: Structure[];
   nextId: number;
+  /** Option: big towns may rebel. */
+  rebellion: boolean;
+  /** Distance fields by target tile, shared by armies going to the same place. Derived, not hashed. */
+  fields: Map<number, { field: Float32Array; tick: number }>;
   events: GameEvent[];
   outcome: Outcome | null;
 }
@@ -172,6 +190,8 @@ export interface NewGameOptions {
   seed: number;
   /** Which sides the computer plays at the start. */
   ai?: [boolean, boolean];
+  /** Big towns may rebel (default true). */
+  rebellion?: boolean;
   size?: number;
 }
 
@@ -190,6 +210,7 @@ export function createState(opts: NewGameOptions): SimState {
     people: 0,
     digIn: 1,
     alive: 0,
+    workers: 0,
     spawned: 0,
     lost: 0,
     nextLabel: 1,
@@ -221,6 +242,8 @@ export function createState(opts: NewGameOptions): SimState {
     home: [buildField(map, map.bases[0].x, map.bases[0].y), buildField(map, map.bases[1].x, map.bases[1].y)],
     structures: [],
     nextId: 1,
+    rebellion: opts.rebellion ?? true,
+    fields: new Map(),
     events: [],
     outcome: null,
   };
@@ -255,10 +278,14 @@ export function addArmy(s: SimState, side: Side, x: number, y: number, garrison 
     layers: kindLayers(N),
     mix: [...cfg.kinds.defaultMix],
     manual: false,
+    civilian: false,
+    paving: false,
+    workA: -1,
+    workB: -1,
     manualTicks: 0,
     holdTicks: 0,
     doing: garrison ? 'Guarding the capital' : 'Forming up',
-    field: buildField(s.map, x, y, undefined, s.road),
+    field: fieldTo(s, x, y),
     count: 0,
     counts: new Array(K).fill(0),
     arrived: 0,
@@ -307,4 +334,21 @@ export function resetBounds(a: Army): void {
 
 export function garrisonOf(s: SimState, side: Side): Army {
   return s.armies.find((a) => a.side === side && a.garrison)!;
+}
+
+/**
+ * The distance field to a target tile. Armies going to the same tile share
+ * one; a cached field is reused for a while even if roads have changed
+ * since (routes then just ignore the newest roads).
+ */
+export function fieldTo(s: SimState, x: number, y: number): Float32Array {
+  const key = tileOf(s.map, { x, y });
+  const hit = s.fields.get(key);
+  if (hit && s.tick - hit.tick < cfg.bands.fieldCacheSeconds * 10) return hit.field;
+  const field = buildField(s.map, x, y, undefined, s.road);
+  s.fields.delete(key);
+  s.fields.set(key, { field, tick: s.tick });
+  // Drop the oldest when there are too many (fields still in use stay alive with their armies).
+  while (s.fields.size > cfg.bands.fieldCacheSize) s.fields.delete(s.fields.keys().next().value!);
+  return field;
 }

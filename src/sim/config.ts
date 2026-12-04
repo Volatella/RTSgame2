@@ -27,7 +27,7 @@ export const TERRAIN_DEFENSE = Float32Array.from(cfg.terrain.kinds.map((k) => k.
 /** Unit types, in the order of `cfg.kinds.list`. */
 export const KINDS = cfg.kinds.list;
 export const K = KINDS.length;
-export const KIND = { SWORD: 0, SPEAR: 1, ARCHER: 2, CAVALRY: 3 } as const;
+export const KIND = { SWORD: 0, SPEAR: 1, ARCHER: 2, CAVALRY: 3, WORKER: 4 } as const;
 export const KIND_SPEED = Float64Array.from(KINDS.map((k) => k.speed));
 export const KIND_SIZE = Float64Array.from(KINDS.map((k) => k.size));
 export const KIND_HP = Float64Array.from(KINDS.map((k) => k.hp));
