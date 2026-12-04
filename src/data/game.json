@@ -143,12 +143,16 @@
     },
     "tower": {
       "buildCost": 1500, "max": 16,
-      "levelNames": ["watchtower", "watchtower", "watchtower"],
-      "hp": [1500, 1500, 1500],
-      "towerRange": [5, 5, 5],
-      "towerDps": [8, 8, 8],
+      "levelNames": ["watchtower", "stone tower", "tall stone tower"],
+      "hp": [1500, 2800, 4500],
+      "towerRange": [5, 6, 6],
+      "towerDps": [8, 13, 18],
+      "//upgrade": "A tower not under attack goes up a level after standing this many seconds (level 2, level 3).",
+      "upgradeAfterSeconds": [150, 400],
       "territoryRadius": [2, 2, 2]
     },
+    "//ruins": "A fallen town is taken only with captureChance; otherwise it is razed. Destroyed structures leave ruins for ruinSeconds; a new site of the same kind within ruinReach tiles starts ruinHeadStart built.",
+    "ruins": { "captureChance": 0.3, "ruinSeconds": 400, "ruinReach": 3, "ruinHeadStart": 0.5 },
     "town": {
       "buildCost": 6000, "max": 12,
       "levelNames": ["village", "town", "city"],

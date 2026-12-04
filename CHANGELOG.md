@@ -2,6 +2,12 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.6.8: structures you can see, ruins and stone towers
+- Zoom in and structures are built things: towns are clusters of houses that spread as they grow, forts are walled squares with corner towers and a gate (the walls rise side by side while being built), towers are blocks of wood, then stone.
+- A fallen town is usually razed now (taken only 3 times in 10). Anything destroyed leaves ruins that crumble away over a few minutes; building there again starts half done.
+- Watchtowers left in peace are rebuilt in stone, then taller: tougher, with longer reach and harder hits.
+- The capital gets its name as soon as the kingdom is founded.
+
 ## v0.6.7: start with people, not a capital
 - Each side starts as a ⛺ camp of settlers and soldiers. The camp is weak.
 - The first town your people finish becomes your capital, and the kingdom is founded.

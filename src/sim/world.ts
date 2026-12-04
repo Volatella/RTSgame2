@@ -12,7 +12,7 @@ import { lossRatio } from './combat';
 import { boxSum } from './grid';
 import { passable, tileOf } from './map';
 import type { Side, SimState, Structure } from './state';
-import { updateFortCover, updateLand } from './structures';
+import { placeName, updateFortCover, updateLand } from './structures';
 import { applyCommand } from './armies';
 import { buildField } from './field';
 
@@ -246,7 +246,8 @@ function updateCourt(s: SimState): void {
     if (!town) continue;
     if (st.founded && (town.people < k.courtMinPeople || town.people < st.courtPeople * k.courtMoveMargin)) continue;
     const b = s.map.bases[side];
-    const label = town.name || 'a town';
+    if (!town.name) town.name = placeName(s, false);
+    const label = town.name;
     if (st.founded) {
       // The old seat stays as a town.
       const old: Structure = {

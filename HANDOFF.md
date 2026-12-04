@@ -1,6 +1,10 @@
 # Handoff
 
-## Where things stand (Phase 6: v0.6.7, start with people)
+## Where things stand (Phase 6: v0.6.8, structures you can see)
+
+0.6.8: `SimState.ruins` (structures.ts `ruin()`; addStructure gives a head start on ruins; `structures.ruins` config), towns taken only with `captureChance` else razed, tower levels by age (`tower.upgradeAfterSeconds`). view.ts: `drawBuilt` (z ≥ BUILT_ZOOM 5: houses, fort walls, towers), `drawRuins`, `structureLabel`. Browser (no GPU, 4×, year 2): 24–37 fps, sim 14 ms. Next: walls that block (Direction 4), then 0.6.9 infrastructure (bridges, depots, supply along roads).
+
+## v0.6.7 (start with people)
 
 0.6.7: `SideState.founded/courtPeople/courtName`. world.ts `updateCourt` (called from checkOutcome every `kingdom.courtCheckSeconds`): a camp (capitalHp × `campHp`) becomes a capital in its first finished town; the court moves to a town with `courtMoveMargin` × the capital's people; the old seat becomes a town structure. view.ts draws ⛺ "Settlers" before founding and the capital's name after. Founding comes at about minute 2.5–3 on seed 12345; 9 ms per tick over 6 minutes. Next: 0.6.8 physical structures, upgrades, ruins (PLAN.md Direction 4–6).
 
