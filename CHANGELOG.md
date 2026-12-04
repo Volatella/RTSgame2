@@ -8,6 +8,7 @@ Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a sma
 - Busy paths become tracks, then roads: faster marching, and new routes follow them.
 - Forts get stronger while soldiers stay at them: palisade, stone fort, citadel (more damage cut, stronger tower, more hp).
 - Top bar shows people; side panel lists your towns and forts.
+- Fix: a garrison you led away by hand now goes back to the capital a minute after it arrives (or at once with L).
 
 ## v0.3.0: goals, not micromanagement
 - Your generals lead your armies; you set goals (attack here, hold here) and order forts and towns.
