@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.6.6: water and rock
+- On the move soldiers flow like water: loose and spread out, streaming round obstacles, drawn as a drifting current of dots.
+- In contact they set like rock: packed tight ranks, drawn as solid blocks. A packed line takes up to 30% less damage, so it holds against a loose rush.
+- Battles are less bloody than before; numbers are a first guess.
+
 ## v0.6.5: provinces instead of resource points
 - No more labelled resource spots. The whole map is cut into about 80 provinces, each with its own mix of food, ore and timber from its land (plains, hills, forest).
 - Province borders are faint lines; hover the map to see a province's riches and who holds it.

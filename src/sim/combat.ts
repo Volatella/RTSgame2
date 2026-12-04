@@ -255,6 +255,8 @@ export function fight(s: SimState): void {
     const cover = fortCover[side];
     const fortHit = [1, ...cfg.structures.fort.damageTaken];
     const hasCover = cover.length === N;
+    const own = s.tot[side];
+    const capT = cfg.army.tileCapacity;
     for (let k = 0; k < K; k++) {
       const d = dmg[side][k];
       const t = s.totK[side][k];
@@ -262,7 +264,10 @@ export function fight(s: SimState): void {
       const hp = KIND_HP[k];
       for (let i = 0; i < N; i++) {
         if (d[i] <= 0 || t[i] <= 0) continue;
-        const def = TERRAIN_DEFENSE[terrain[i]] * (1 - c.entrenchDefense * ent[i]) * (routing[i] ? routHit : 1) * (hasCover ? fortHit[cover[i]] : 1);
+        // Rock: a packed tile holds together and takes less.
+        const packed = Math.min(1, Math.max(0, (own[i] / capT - c.rockFrom) / (1 - c.rockFrom)));
+        const def =
+          TERRAIN_DEFENSE[terrain[i]] * (1 - c.entrenchDefense * ent[i]) * (1 - c.rockDefense * packed) * (routing[i] ? routHit : 1) * (hasCover ? fortHit[cover[i]] : 1);
         const killed = Math.min(t[i], (d[i] * def) / hp);
         lr[i] = killed / t[i];
       }
