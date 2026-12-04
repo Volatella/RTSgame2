@@ -1,6 +1,10 @@
 # Handoff
 
-## Where things stand (Phase 6: v0.6.5, provinces)
+## Where things stand (Phase 6: v0.6.6, water and rock)
+
+0.6.6: armies.ts moveArmy: a tile is "flowing" when enemies within bow range ≤ engagedEnemy; flowing tiles fill to `army.flowFill` (0.5), use linear downhill weights (wider spread) and cohesion pull × `flowCohesion`. combat.ts: packed tiles (own soldiers from `rockFrom` 0.5 to full capacity) take up to `rockDefense` 30% less damage. view.ts: marching dots drift like a current, fighting blocks pack tight. AI v AI seed 12345: 11.1 ms per tick over 12 minutes; losses by minute 12 about 5k per side (was 14k). User asked for less testing: typecheck only unless needed.
+
+## v0.6.5 (provinces)
 
 0.6.5: the map is about 80 provinces (map.ts: mirrored Voronoi pairs, province 2n mirrors 2n+1, `Region.food/ore/timber` from terrain) instead of 12 resource points. Income, recruit cap and dig-in come from riches × share held (`cfg.provinces`). Provinces are named from their first town; the view draws faint borders and quiet names only when zoomed in; hovering the map shows riches (main.ts `updateHover`, `#hover`). Lower mountains, wider fords. AI v AI seed 12345: 11.2 ms per tick average over 12 minutes, ~24 v 19 of 80 provinces held at minute 12; browser (no GPU, 4×) 30–47 fps. 12 tests pass.
 

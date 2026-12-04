@@ -190,6 +190,10 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
       if (meleeHold && archerHold) continue;
       const sp = TERRAIN_SPEED[terrain[i]] * ROAD_SPEED[road[i]];
       const inZone = !rout && d <= zone;
+      // Water and rock: near the enemy soldiers pack to full capacity and keep
+      // tight; away from it they march loose, spread wide and stretch out.
+      const flow = !rout && ranged[i] <= c.engagedEnemy;
+      const capHere = flow ? cap * c.flowFill : cap;
       const mi = morale[i];
       const ri = rout ? 1 : 0;
 
@@ -218,11 +222,12 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
         }
         for (let q = 0; q < n; q++) {
           const w = (d - CAND_D[q]) / CAND_L[q];
-          candW[q] = w * w;
+          candW[q] = flow ? w : w * w;
           wsum += candW[q];
         }
       }
-      const pace = rout ? routPace : Math.min(c.cohesionMax, Math.max(c.cohesionMin, 1 + ((d - marchMid) / marchDepth) * c.cohesionPull));
+      const pull = flow ? c.cohesionPull * c.flowCohesion : c.cohesionPull;
+      const pace = rout ? routPace : Math.min(c.cohesionMax, Math.max(c.cohesionMin, 1 + ((d - marchMid) / marchDepth) * pull));
 
       for (const k of live) {
         const L = a.layers[k];
@@ -262,7 +267,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           const want = rem;
           for (let q = 0; q < n; q++) {
             const j = CAND_J[q];
-            const free = (cap - occ[j]) / room;
+            const free = (capHere - occ[j]) / room;
             if (free <= 0) continue;
             const amt = Math.min((want * candW[q]) / wsum / CAND_L[q], free);
             B[i] -= amt;
@@ -276,7 +281,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
         }
         for (let q = 0; q < n && rem > 1e-6; q++) {
           const j = CAND_J[q];
-          const free = (cap - occ[j]) / room;
+          const free = (capHere - occ[j]) / room;
           if (free <= 0) continue;
           const amt = Math.min(rem / CAND_L[q], free);
           B[i] -= amt;
@@ -296,8 +301,8 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           const j = ny * size + nx;
           if (F[j] >= UNREACHABLE || F[j] > d + 1 || enemy[j] > c.blockingEnemy) continue;
           if (q >= 4 && (F[y * size + nx] >= UNREACHABLE || F[ny * size + x] >= UNREACHABLE)) continue;
-          if (occ[j] >= occ[i] * 0.75 || occ[j] >= cap) continue;
-          const amt = Math.min(rem * 0.5, ((occ[i] - occ[j]) * 0.25) / room, (cap - occ[j]) / room);
+          if (occ[j] >= occ[i] * 0.75 || occ[j] >= capHere) continue;
+          const amt = Math.min(rem * 0.5, ((occ[i] - occ[j]) * 0.25) / room, (capHere - occ[j]) / room);
           if (amt <= 0) continue;
           B[i] -= amt;
           B[j] += amt;

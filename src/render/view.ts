@@ -818,9 +818,10 @@ export class View {
             // Soldiers on a tile stand in ranks and files (a little block),
             // each type in its own part of the tile; routers scatter.
             const g = Math.max(1, Math.ceil(Math.sqrt(n)));
-            const cell = 0.62 / g;
+            // Rock: in contact the block packs tight; water: on the march it loosens.
+            const cell = (fighting ? 0.5 : 0.62) / g;
             // Marks shrink to fit their place in the ranks, with a gap between them.
-            const fit = Math.min(1, (cell * z * 0.62) / Math.max(sw, sh));
+            const fit = Math.min(1, (cell * z * (fighting ? 0.85 : 0.62)) / Math.max(sw, sh));
             const kx = 0.19 + (k % 2) * 0.04;
             const ky = 0.19 + (k >> 1) * 0.03;
             // The whole block moves together: toward the enemy when fighting, along the route when marching.
@@ -842,9 +843,17 @@ export class View {
               if (routing[i]) {
                 px = 0.08 + hash01(hk) * 0.84 + Math.sin(time * 5 + q) * 0.08;
                 py = 0.08 + hash01(hk + 1) * 0.84 + Math.cos(time * 4 + q) * 0.08;
+              } else if (marching) {
+                // Water: soldiers stream along the route, scattered over the tile,
+                // each drifting forward and wrapping round like a current.
+                const drift = (((hash01(hk + 2) + time * pace * 0.35) % 1) - 0.5) * 0.45;
+                const side = Math.sin(time * 2.3 + q * 1.7 + i) * 0.04;
+                px = 0.15 + hash01(hk) * 0.7 + mx * drift - my * side;
+                py = 0.15 + hash01(hk + 1) * 0.7 + my * drift + mx * side;
               } else {
-                px = kx + ((q % g) + 0.5) * cell + bx + (hash01(hk) - 0.5) * cell * 0.25;
-                py = ky + (Math.floor(q / g) + 0.5) * cell + by + (hash01(hk + 1) - 0.5) * cell * 0.25;
+                const loose = fighting ? 0 : cell * 0.25;
+                px = kx + ((q % g) + 0.5) * cell + bx + (hash01(hk) - 0.5) * loose;
+                py = ky + (Math.floor(q / g) + 0.5) * cell + by + (hash01(hk + 1) - 0.5) * loose;
                 if (fighting) {
                   // Front ranks jostle.
                   px += Math.sin(time * 13 + q * 5.1) * 0.03;

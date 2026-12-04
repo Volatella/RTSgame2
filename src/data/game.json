@@ -57,13 +57,19 @@
     "cohesionDepth": 1.5,
     "cohesionPull": 0.6,
     "cohesionMin": 0.35,
-    "cohesionMax": 1.9
+    "cohesionMax": 1.9,
+    "//flow": "Water and rock: away from the enemy (beyond bow range) soldiers march loose, filling tiles only to flowFill of capacity, spreading wide over every downhill tile and with cohesion pull scaled by flowCohesion.",
+    "flowFill": 0.5,
+    "flowCohesion": 0.45
   },
   "combat": {
     "entrenchSeconds": 60,
     "entrenchMinSoldiers": 5,
     "entrenchDecaySeconds": 30,
-    "entrenchDefense": 0.4
+    "entrenchDefense": 0.4,
+    "//rock": "Packed tiles in contact hold like rock: damage taken falls by up to rockDefense as a tile fills from rockFrom of capacity to full.",
+    "rockFrom": 0.5,
+    "rockDefense": 0.3
   },
   "morale": {
     "//": "Per tile, per side, 0..1. Drops per second; below breakAt the tile routs (runs home, does not fight) until it recovers to rallyAt.",
