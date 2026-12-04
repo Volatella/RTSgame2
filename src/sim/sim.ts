@@ -6,11 +6,13 @@ import { applyCommand, moveArmies, recruit, refreshArmy, type Command } from './
 import { applyLosses, fight, sumArmies } from './combat';
 import { cfg } from './config';
 import type { SimState } from './state';
-import { checkOutcome, cutOffLosses, updateNodes, updateTerritory } from './world';
+import { checkOutcome, cutOffLosses, updateTerritory } from './world';
 
 export function step(s: SimState, commands: readonly Command[] = []): void {
   for (const c of commands) applyCommand(s, c);
-  sumArmies(s);
+  // The totals from the end of the last tick still hold (orders move
+  // soldiers between armies, not between tiles).
+  if (s.tick === 0) sumArmies(s);
   runAi(s);
   if (!s.outcome) recruit(s);
   moveArmies(s);
@@ -21,7 +23,6 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   applyLosses(s);
   for (const a of s.armies) refreshArmy(s, a, 0);
   sumArmies(s);
-  updateNodes(s);
   checkOutcome(s);
   s.tick++;
 }

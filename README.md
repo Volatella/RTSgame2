@@ -21,17 +21,19 @@ Without the launcher: open a terminal in this folder and run `npm install` once,
 
 The match starts with the computer playing **both** sides so the fronts form by themselves. The moment you give an order, your side (red, on the left) is yours.
 
-- **Armies** are the unit you command. Each has a flag; its soldiers walk to the flag and spread out around it. New recruits from your capital go to the armies whose **recruit share** is Normal or Priority (Priority gets twice as many).
-- **Click** a flag or a crowd of your soldiers to select that army (or click it in the panel on the right). **Right-click** to send it somewhere: it stops to fight any enemy it meets (attack-move). **Shift+right-click** marches through without stopping until it arrives.
+- **Armies** are the unit you command. Each has a flag; its soldiers walk to the flag as a block and spread out around it. New recruits from your capital go to the armies whose **recruit share** is Normal or Priority (Priority gets twice as many).
+- **Unit types**: ⚔ swordsmen (all-round), ↑ spearmen (stop cavalry), ➶ archers (shoot 4 tiles over your front line, weak up close), ♞ cavalry (fast, charge hard, beat archers, die on spears). Zoomed in: swords are squares, spears tall bars, archers small dots, cavalry wide blocks.
+- **Click** a flag or a crowd of your soldiers to select that army (or click it in the panel on the right). **Drag a box** or **Shift+click** to select several; **Q** selects every army; double-click selects all armies on screen. **Right-click** to send them: they stop to fight any enemy they meet (attack-move). Several armies spread out side by side into a line facing where you clicked. **Shift+right-click** marches through without stopping until they arrive.
+- **Panel** for one army: how many of each type, a **Detach** button that turns that type into its own army (send the cavalry round a flank), and the **recruit recipe** (− / + per type, or presets like Shield wall and Bowmen) that decides what new recruits will be.
 - **B** then click: plant a new army flag (it starts empty and fills with recruits). **E** splits the selected army in half. **R** then click another army: merge into it. **X** sends an army home to the garrison. **V** cycles its recruit share (off / normal / priority).
-- **1–9** select army 1–9 (press twice to jump to it). **Tab** next army. **H** the garrison.
-- **Camera**: WASD, arrows, screen edges or middle-drag to pan; mouse wheel to zoom; **M** shows the whole map; click or right-click the minimap.
+- **1–9** select army 1–9 (press twice to jump to it, Shift adds). **Tab** next army. **H** the garrison.
+- **Camera**: WASD, arrows, screen edges or middle-drag to pan; mouse wheel to zoom; **M** shows the whole map; click the minimap to look, right-click it to send the selected armies.
 - **Time**: Space pauses (you can still give orders); **-** and **=** change the speed (½×, 1×, 2×, 4×).
 
 **What matters:**
-- **Resource nodes** (⛏ circles): stand on one with no enemy near for 20 s to take it. Each node you hold, *while it is joined to your capital through your territory*, adds recruits per second and raises your army cap. A node ringed in yellow is cut off and pays nothing.
+- **Regions** (gold outlines with a name): 🌾 farmland, ⛏ mines, 🌲 timber. A region pays you by how much of its ground is your territory *joined to your capital*: more recruits per second and a higher army cap. Timber also lets you dig in faster. The bar under the name shows who holds how much. Plain land joined to your capital pays a little too.
 - **Territory** (tinted ground) belongs to whoever has clearly more soldiers nearby. Soldiers outside your supply (your territory joined to the capital, plus a few tiles) slowly waste away, so a surrounded pocket collapses.
-- **Fighting** happens wherever the two sides touch. Only the front ranks fight, so a deep army doesn't hit harder, it lasts longer. Forest and hills defend well; fords and marsh are bad places to be attacked.
+- **Fighting** happens wherever the two sides touch. Only the front ranks fight, so a deep army doesn't hit harder, it lasts longer. Forest and hills defend well; fords and marsh are bad places to be attacked. Mix types: spears in front of archers, cavalry on the flanks.
 - **Digging in**: soldiers that stay on their own ground dig in over a minute (brown earthworks) and take up to 40% less damage.
 - **Win** by destroying the enemy capital. Its towers shoot nearby attackers.
 
@@ -50,7 +52,7 @@ Add these to the address, e.g. `http://localhost:5173/?seed=7&ai=enemy`:
 | `npm test` | Runs the automated tests. |
 | `npm run headless` | AI against AI without a browser, a line per minute (`-- --minutes 10 --seed 7`). |
 | `npm run headless -- --determinism` | Checks that the same seed gives exactly the same match. |
-| `npm run headless -- --bench` | 50,000 v 50,000 soldiers collide; prints ms per tick. |
+| `npm run headless -- --bench` | 50,000 v 50,000 soldiers collide (240 s); prints ms per tick. |
 | `npm run typecheck` | Type-checks everything. |
 | `npm run dev` | Starts the game without updating first. |
 

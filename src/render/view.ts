@@ -2,11 +2,16 @@
 //
 // Armies are drawn two ways at once: a soft "heat" image (one pixel per tile,
 // scaled up smoothly) that reads well from far out, and, when zoomed in,
-// individual soldier dots scattered over each tile.
+// individual soldier marks scattered over each tile: a shape per unit type,
+// drifting along the route while marching, pressing and jostling at the
+// front. On top: arrows in flight, flashes where soldiers fall, and the scars
+// battles leave on the ground.
 
-import { cfg } from '../sim/config';
+import { armyPace, zoneRadius } from '../sim/armies';
+import { deaths } from '../sim/combat';
+import { cfg, K, KIND, KINDS } from '../sim/config';
+import { UNREACHABLE } from '../sim/field';
 import type { Army, Side, SimState } from '../sim/state';
-import { zoneRadius } from '../sim/armies';
 import { drawTerrain } from './terrainImage';
 
 export interface Camera {
@@ -22,10 +27,12 @@ export const SIDE_RGB: [number, number, number][] = [
   [44, 104, 220],
 ];
 /** A few shades per side, so different armies of one side can be told apart. */
-const ARMY_SHADES: string[][] = [
-  ['#e5402e', '#f2793a', '#c92f4f', '#f0a040', '#d4553a', '#b83a2a'],
-  ['#2f6ee6', '#38a0e8', '#5a5ae0', '#2fc0d0', '#4a86f0', '#2a52b8'],
+const ARMY_SHADES: [number, number, number][][] = [
+  [[229, 64, 46], [242, 121, 58], [201, 47, 79], [240, 160, 64], [212, 85, 58], [184, 58, 42]],
+  [[47, 110, 230], [56, 160, 232], [90, 90, 224], [47, 192, 208], [74, 134, 240], [42, 82, 184]],
 ];
+const REGION_ICON: Record<string, string> = { farmland: '🌾', mines: '⛏', timber: '🌲' };
+export const KIND_ICON = KINDS.map((k) => k.symbol);
 
 function hash01(n: number): number {
   let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
@@ -33,10 +40,33 @@ function hash01(n: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-export function armyColor(a: Army): string {
-  if (a.garrison) return a.side === 0 ? '#a83226' : '#244c9c';
+function armyRgb(a: Army): [number, number, number] {
+  if (a.garrison) return a.side === 0 ? [168, 50, 38] : [36, 76, 156];
   const shades = ARMY_SHADES[a.side];
   return shades[(a.label - 1) % shades.length];
+}
+export function armyColor(a: Army): string {
+  return `rgb(${armyRgb(a).join(',')})`;
+}
+/** Each unit type a little lighter or darker than its army's colour. */
+const KIND_TINT = [0, 0.25, 0.5, -0.35];
+function tint([r, g, b]: [number, number, number], t: number): string {
+  const f = (v: number) => Math.round(t >= 0 ? v + (255 - v) * t : v * (1 + t));
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
+}
+
+interface Arrow {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  t0: number;
+  dur: number;
+}
+interface Flash {
+  x: number;
+  y: number;
+  t0: number;
 }
 
 export class View {
@@ -47,8 +77,16 @@ export class View {
   land: HTMLCanvasElement;
   private landCtx: CanvasRenderingContext2D;
   private landImg: ImageData;
+  private scarCanvas: HTMLCanvasElement;
+  private scarCtx: CanvasRenderingContext2D;
+  private scarImg: ImageData;
+  private scar: Float32Array;
+  private regionEdge: Uint8Array;
   private lastHeatTick = -1;
   private lastLandTick = -1;
+  private lastFxTick = -1;
+  private arrows: Arrow[] = [];
+  private flashes: Flash[] = [];
 
   constructor(private s: SimState) {
     const size = s.map.size;
@@ -68,6 +106,21 @@ export class View {
     this.land = l.c;
     this.landCtx = l.ctx;
     this.landImg = l.img;
+    const sc = mk();
+    this.scarCanvas = sc.c;
+    this.scarCtx = sc.ctx;
+    this.scarImg = sc.img;
+    this.scar = new Float32Array(size * size);
+    // Region borders, worked out once.
+    const reg = s.map.region;
+    this.regionEdge = new Uint8Array(size * size);
+    for (let i = 0; i < reg.length; i++) {
+      if (reg[i] < 0) continue;
+      const x = i % size;
+      const y = (i - x) / size;
+      if ((x > 0 && reg[i - 1] !== reg[i]) || (x < size - 1 && reg[i + 1] !== reg[i]) || (y > 0 && reg[i - size] !== reg[i]) || (y < size - 1 && reg[i + size] !== reg[i]))
+        this.regionEdge[i] = 1;
+    }
   }
 
   private updateHeat(): void {
@@ -102,14 +155,12 @@ export class View {
     const size = s.map.size;
     const d = this.landImg.data;
     const own = s.owner;
+    const edgeR = this.regionEdge;
     for (let i = 0; i < own.length; i++) {
       const o = i * 4;
       const side = own[i];
       const ent = Math.max(s.entrench[0][i], s.entrench[1][i]);
-      if (side < 0 && ent < 0.05) {
-        d[o + 3] = 0;
-        continue;
-      }
+      d[o + 3] = 0;
       if (side >= 0) {
         const [r, g, b] = SIDE_RGB[side];
         const x = i % size;
@@ -132,11 +183,86 @@ export class View {
         d[o + 2] = d[o + 2] * (1 - k) + 40 * k;
         d[o + 3] = Math.max(d[o + 3], 150 * Math.min(1, ent));
       }
+      if (edgeR[i]) {
+        // Resource region borders: gold.
+        d[o] = 236;
+        d[o + 1] = 200;
+        d[o + 2] = 90;
+        d[o + 3] = 150;
+      }
     }
     this.landCtx.putImageData(this.landImg, 0, 0);
+
+    // Scars fade slowly.
+    const sc = this.scar;
+    const sd = this.scarImg.data;
+    for (let i = 0; i < sc.length; i++) {
+      const v = sc[i];
+      const o = i * 4;
+      if (v < 0.05) {
+        sd[o + 3] = 0;
+        continue;
+      }
+      sd[o] = 70;
+      sd[o + 1] = 34;
+      sd[o + 2] = 26;
+      sd[o + 3] = Math.min(170, v * 6);
+    }
+    this.scarCtx.putImageData(this.scarImg, 0, 0);
   }
 
-  draw(ctx: CanvasRenderingContext2D, cam: Camera, w: number, h: number, dpr: number, viewer: Side, selected: number | null, time: number): void {
+  /** Once per tick: scars, flashes and new arrows. */
+  private updateEffects(now: number, vx0: number, vy0: number, vx1: number, vy1: number, drawFx: boolean): void {
+    const s = this.s;
+    if (this.lastFxTick === s.tick) return;
+    const ticks = this.lastFxTick < 0 ? 1 : Math.min(10, s.tick - this.lastFxTick);
+    this.lastFxTick = s.tick;
+    const size = s.map.size;
+    const sc = this.scar;
+    if (deaths.length === sc.length) {
+      for (let i = 0; i < sc.length; i++) {
+        const dd = deaths[i];
+        if (dd > 0) sc[i] += dd;
+        else if (sc[i] > 0) sc[i] *= Math.pow(0.9985, ticks);
+      }
+    }
+    if (!drawFx) {
+      this.arrows.length = 0;
+      this.flashes.length = 0;
+      return;
+    }
+    // Flashes where soldiers fell (visible tiles only).
+    if (deaths.length === sc.length)
+      for (let y = vy0; y <= vy1; y++)
+        for (let x = vx0; x <= vx1; x++) {
+          const dd = deaths[y * size + x];
+          if (dd <= 0) continue;
+          const n = Math.min(3, Math.floor(dd * 1.5 + Math.random()));
+          for (let k = 0; k < n && this.flashes.length < 900; k++)
+            this.flashes.push({ x: x + Math.random(), y: y + Math.random(), t0: now + Math.random() * 0.1 });
+        }
+    // Arrows from archer tiles toward enemies in range.
+    const R = KINDS[KIND.ARCHER].range;
+    for (const side of [0, 1] as const) {
+      const arch = s.totK[side][KIND.ARCHER];
+      const enemy = s.tot[1 - side];
+      for (let y = vy0; y <= vy1; y++)
+        for (let x = vx0; x <= vx1; x++) {
+          const n = arch[y * size + x];
+          if (n < 1) continue;
+          const tries = Math.min(3, Math.ceil(n / 8));
+          for (let k = 0; k < tries && this.arrows.length < 700; k++) {
+            if (Math.random() > 0.5) continue;
+            const tx = x + Math.round((Math.random() * 2 - 1) * R);
+            const ty = y + Math.round((Math.random() * 2 - 1) * R);
+            if (tx < 0 || ty < 0 || tx >= size || ty >= size || enemy[ty * size + tx] < 0.5) continue;
+            this.arrows.push({ x0: x + Math.random(), y0: y + Math.random(), x1: tx + Math.random(), y1: ty + Math.random(), t0: now + Math.random() * 0.1, dur: 0.45 + Math.random() * 0.3 });
+          }
+        }
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D, cam: Camera, w: number, h: number, dpr: number, viewer: Side, selected: ReadonlySet<number>, time: number): void {
     const s = this.s;
     const size = s.map.size;
     this.updateHeat();
@@ -144,6 +270,13 @@ export class View {
     const z = cam.zoom;
     const ox = w / 2 - cam.x * z;
     const oy = h / 2 - cam.y * z;
+    const dots = z >= 5;
+    // Visible tile range.
+    const vx0 = Math.max(0, Math.floor((0 - ox) / z) - 1);
+    const vy0 = Math.max(0, Math.floor((0 - oy) / z) - 1);
+    const vx1 = Math.min(size - 1, Math.ceil((w - ox) / z) + 1);
+    const vy1 = Math.min(size - 1, Math.ceil((h - oy) / z) + 1);
+    this.updateEffects(time, vx0, vy0, vx1, vy1, dots);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#1b1d1a';
@@ -152,46 +285,43 @@ export class View {
     ctx.imageSmoothingEnabled = z < 4;
     ctx.drawImage(this.terrain, 0, 0, size, size);
     ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.scarCanvas, 0, 0, size, size);
     ctx.drawImage(this.land, 0, 0, size, size);
-
-    const dots = z >= 5;
-    ctx.globalAlpha = dots ? 0.35 : 1;
+    ctx.globalAlpha = dots ? 0.3 : 1;
     ctx.drawImage(this.heat, 0, 0, size, size);
     ctx.globalAlpha = 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Visible tile range.
-    const vx0 = Math.max(0, Math.floor((0 - ox) / z) - 1);
-    const vy0 = Math.max(0, Math.floor((0 - oy) / z) - 1);
-    const vx1 = Math.min(size - 1, Math.ceil((w - ox) / z) + 1);
-    const vy1 = Math.min(size - 1, Math.ceil((h - oy) / z) + 1);
+    if (dots) {
+      this.drawDots(ctx, cam, w, h, vx0, vy0, vx1, vy1, selected, time);
+      this.drawFx(ctx, cam, w, h, time);
+    }
 
-    if (dots) this.drawDots(ctx, cam, w, h, vx0, vy0, vx1, vy1, selected, time);
-
-    // Nodes.
-    for (const n of s.nodes) {
-      const sx = ox + n.x * z;
-      const sy = oy + n.y * z;
-      const r = Math.max(5, z * 1.3);
-      ctx.beginPath();
-      ctx.arc(sx, sy, r, 0, Math.PI * 2);
-      ctx.fillStyle = n.owner < 0 ? '#d8d0b0' : `rgb(${SIDE_RGB[n.owner].join(',')})`;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = n.owner >= 0 && !n.supplied ? '#ffdd44' : '#1a1a1a';
-      ctx.stroke();
-      ctx.fillStyle = '#1a1a1a';
-      ctx.font = `bold ${Math.max(9, Math.min(16, r))}px sans-serif`;
+    // Regions: name, kind and who holds how much.
+    for (let k = 0; k < s.map.regions.length; k++) {
+      const r = s.map.regions[k];
+      const held = s.regions[k].held;
+      const sx = ox + r.x * z;
+      const sy = oy + r.y * z;
+      if (sx < -100 || sy < -40 || sx > w + 100 || sy > h + 40) continue;
+      const small = z < 4;
+      ctx.font = `${small ? 11 : 13}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('⛏', sx, sy + 1);
-      if (n.capSide >= 0 && n.progress > 0) {
-        ctx.beginPath();
-        ctx.arc(sx, sy, r + 4, -Math.PI / 2, -Math.PI / 2 + n.progress * Math.PI * 2);
-        ctx.strokeStyle = `rgb(${SIDE_RGB[n.capSide].join(',')})`;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      }
+      const label = small ? REGION_ICON[r.kind] : `${REGION_ICON[r.kind]} ${r.name}`;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.strokeText(label, sx, sy);
+      ctx.fillStyle = '#f6e7b4';
+      ctx.fillText(label, sx, sy);
+      const bw = small ? 22 : 60;
+      const by = sy + (small ? 9 : 11);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(sx - bw / 2 - 1, by - 1, bw + 2, 5);
+      ctx.fillStyle = `rgb(${SIDE_RGB[0].join(',')})`;
+      ctx.fillRect(sx - bw / 2, by, bw * held[0], 3);
+      ctx.fillStyle = `rgb(${SIDE_RGB[1].join(',')})`;
+      ctx.fillRect(sx + bw / 2 - bw * held[1], by, bw * held[1], 3);
     }
 
     // Capitals.
@@ -225,7 +355,7 @@ export class View {
       if (a.side !== viewer) continue;
       const sx = ox + a.x * z;
       const sy = oy + a.y * z;
-      const isSel = a.id === selected;
+      const isSel = selected.has(a.id);
       if (isSel) {
         ctx.beginPath();
         ctx.arc(sx, sy, zoneRadius(a) * z, 0, Math.PI * 2);
@@ -234,15 +364,6 @@ export class View {
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.setLineDash([]);
-        // Line from the army's centre to its flag.
-        const c = armyCentre(s, a);
-        if (c) {
-          ctx.beginPath();
-          ctx.moveTo(ox + c.x * z, oy + c.y * z);
-          ctx.lineTo(sx, sy);
-          ctx.strokeStyle = 'rgba(255,240,160,0.5)';
-          ctx.stroke();
-        }
       }
       if (a.garrison) continue;
       ctx.strokeStyle = '#111';
@@ -274,6 +395,53 @@ export class View {
     }
   }
 
+  private drawFx(ctx: CanvasRenderingContext2D, cam: Camera, w: number, h: number, time: number): void {
+    const z = cam.zoom;
+    const ox = w / 2 - cam.x * z;
+    const oy = h / 2 - cam.y * z;
+    // Arrows: a short dark streak along the flight path, lifted in an arc.
+    ctx.strokeStyle = 'rgba(30,24,16,0.85)';
+    ctx.lineWidth = Math.max(1, z / 14);
+    ctx.beginPath();
+    let keep = 0;
+    for (const a of this.arrows) {
+      const t = (time - a.t0) / a.dur;
+      if (t > 1) continue;
+      this.arrows[keep++] = a;
+      if (t < 0) continue;
+      const len = Math.max(0.01, Math.hypot(a.x1 - a.x0, a.y1 - a.y0));
+      const lift = Math.sin(t * Math.PI) * len * 0.15;
+      const px = a.x0 + (a.x1 - a.x0) * t;
+      const py = a.y0 + (a.y1 - a.y0) * t - lift;
+      const dx = (a.x1 - a.x0) / len;
+      const dy = (a.y1 - a.y0) / len - Math.cos(t * Math.PI) * 0.5;
+      ctx.moveTo(ox + px * z, oy + py * z);
+      ctx.lineTo(ox + (px - dx * 0.35) * z, oy + (py - dy * 0.35) * z);
+    }
+    this.arrows.length = keep;
+    ctx.stroke();
+    // Flashes: a quick bright spark, then a red speck.
+    keep = 0;
+    for (const f of this.flashes) {
+      const t = time - f.t0;
+      if (t > 0.5) continue;
+      this.flashes[keep++] = f;
+      if (t < 0) continue;
+      const sx = ox + f.x * z;
+      const sy = oy + f.y * z;
+      if (t < 0.12) {
+        ctx.fillStyle = 'rgba(255,245,200,0.95)';
+        const r = Math.max(1.5, z * 0.12) * (1 - t * 4);
+        ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
+      } else {
+        ctx.fillStyle = `rgba(150,20,10,${(1 - t * 2).toFixed(2)})`;
+        const r = Math.max(1, z * 0.06);
+        ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
+      }
+    }
+    this.flashes.length = keep;
+  }
+
   private drawDots(
     ctx: CanvasRenderingContext2D,
     cam: Camera,
@@ -283,7 +451,7 @@ export class View {
     vy0: number,
     vx1: number,
     vy1: number,
-    selected: number | null,
+    selected: ReadonlySet<number>,
     time: number,
   ): void {
     const s = this.s;
@@ -291,11 +459,15 @@ export class View {
     const z = cam.zoom;
     const ox = w / 2 - cam.x * z;
     const oy = h / 2 - cam.y * z;
-    // Soldiers per dot: keep the dot count manageable however many are on screen.
+    // Soldiers per mark: keep the mark count manageable however many are on screen.
     let visible = 0;
     for (let y = vy0; y <= vy1; y++) for (let x = vx0; x <= vx1; x++) visible += s.tot[0][y * size + x] + s.tot[1][y * size + x];
     const perDot = Math.max(1, visible / 25000, 3 / Math.max(1, z / 4));
-    const dot = Math.max(1.5, Math.min(4, z / 6));
+    const d = Math.max(1.5, Math.min(4.5, z / 6));
+    // Mark size per type: swordsmen square, spearmen tall, archers small, cavalry wide.
+    const shapeW = [d, d * 0.55, d * 0.75, d * 1.7];
+    const shapeH = [d, d * 1.6, d * 0.75, d * 1.1];
+    const dir = new Float32Array(2);
     for (const a of s.armies) {
       if (a.x0 > a.x1) continue;
       const x0 = Math.max(vx0, a.x0);
@@ -303,48 +475,100 @@ export class View {
       const y0 = Math.max(vy0, a.y0);
       const y1 = Math.min(vy1, a.y1);
       if (x0 > x1 || y0 > y1) continue;
-      ctx.beginPath();
-      const L = a.layer;
+      const F = a.field;
+      const enemy = s.tot[1 - a.side];
+      const rgb = armyRgb(a);
+      const sel = selected.has(a.id);
+      const zone = zoneRadius(a);
+      const pace = armyPace(a);
       const seed = a.id * 7919;
-      for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-          const i = y * size + x;
-          const v = L[i];
-          if (v <= 0) continue;
-          const want = v / perDot;
-          let n = Math.floor(want);
-          if (hash01(i * 31 + seed) < want - n) n++;
-          for (let k = 0; k < n; k++) {
-            const hk = (i * 64 + k) * 2 + seed;
-            const wob = Math.sin(time * 2.1 + k * 1.7 + i) * 0.04;
-            const px = ox + (x + 0.08 + hash01(hk) * 0.84 + wob) * z;
-            const py = oy + (y + 0.08 + hash01(hk + 1) * 0.84) * z;
-            ctx.rect(px - dot / 2, py - dot / 2, dot, dot);
+      for (let k = 0; k < K; k++) {
+        if (a.counts[k] <= 0) continue;
+        const L = a.layers[k];
+        const sw = shapeW[k];
+        const sh = shapeH[k];
+        ctx.beginPath();
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const i = y * size + x;
+            const v = L[i];
+            if (v <= 0) continue;
+            const want = v / perDot;
+            let n = Math.floor(want);
+            if (hash01(i * 31 + seed + k) < want - n) n++;
+            if (n === 0) continue;
+            // Which way this tile's soldiers lean: toward enemies next to
+            // them (pressing), else along the route (marching).
+            let ex = 0;
+            let ey = 0;
+            if (x > 0) ex -= enemy[i - 1];
+            if (x < size - 1) ex += enemy[i + 1];
+            if (y > 0) ey -= enemy[i - size];
+            if (y < size - 1) ey += enemy[i + size];
+            const fighting = ex !== 0 || ey !== 0 || enemy[i] > 0;
+            let mx = 0;
+            let my = 0;
+            if (fighting) {
+              const m = Math.hypot(ex, ey) || 1;
+              mx = ex / m;
+              my = ey / m;
+            } else if (F[i] > zone && F[i] < UNREACHABLE) {
+              flowDir(F, size, x, y, dir);
+              mx = dir[0];
+              my = dir[1];
+            }
+            const marching = !fighting && (mx !== 0 || my !== 0);
+            for (let q = 0; q < n; q++) {
+              const hk = (i * 64 + q) * 2 + seed + k * 131;
+              let px = 0.08 + hash01(hk) * 0.84;
+              let py = 0.08 + hash01(hk + 1) * 0.84;
+              if (fighting) {
+                // Front ranks crowd toward the enemy and jostle.
+                const push = 0.22 + Math.sin(time * 9 + q * 2.3 + i) * 0.1;
+                px += mx * push + Math.sin(time * 13 + q * 5.1) * 0.05;
+                py += my * push + Math.cos(time * 11 + q * 3.7) * 0.05;
+              } else if (marching) {
+                // Drift along the route, wrapping round the tile.
+                const ph = (time * pace * 0.55 + hash01(hk + 2)) % 1;
+                px += mx * (ph - 0.5) * 0.7;
+                py += my * (ph - 0.5) * 0.7;
+              } else {
+                px += Math.sin(time * 1.3 + q * 1.7 + i) * 0.04;
+              }
+              const sx = ox + (x + px) * z;
+              const sy = oy + (y + py) * z;
+              ctx.rect(sx - sw / 2, sy - sh / 2, sw, sh);
+            }
           }
         }
+        ctx.fillStyle = sel ? tint([255, 236, 140], KIND_TINT[k] * 0.4) : tint(rgb, KIND_TINT[k]);
+        ctx.fill();
       }
-      ctx.fillStyle = a.id === selected ? '#fff3a8' : armyColor(a);
-      ctx.fill();
     }
   }
 }
 
-/** Weighted centre of an army, or null when it has no soldiers. */
-export function armyCentre(s: SimState, a: Army): { x: number; y: number } | null {
-  if (a.x0 > a.x1) return null;
-  const size = s.map.size;
-  let n = 0;
-  let sx = 0;
-  let sy = 0;
-  for (let y = a.y0; y <= a.y1; y++)
-    for (let x = a.x0; x <= a.x1; x++) {
-      const v = a.layer[y * size + x];
-      if (v <= 0) continue;
-      n += v;
-      sx += v * (x + 0.5);
-      sy += v * (y + 0.5);
+/** Unit vector toward the lowest neighbouring field value (the way to the flag). */
+function flowDir(F: Float32Array, size: number, x: number, y: number, out: Float32Array): void {
+  let best = F[y * size + x];
+  let bx = 0;
+  let by = 0;
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+      const v = F[ny * size + nx];
+      if (v < best) {
+        best = v;
+        bx = dx;
+        by = dy;
+      }
     }
-  return n > 0 ? { x: sx / n, y: sy / n } : null;
+  const m = Math.hypot(bx, by) || 1;
+  out[0] = bx / m;
+  out[1] = by / m;
 }
 
 /** Draw the minimap: terrain, territory and armies. */
