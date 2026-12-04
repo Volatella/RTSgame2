@@ -1,0 +1,92 @@
+// Runs the simulation without a browser.
+//   npm run headless                 AI v AI match (up to 40 min), a line per minute
+//   npm run headless -- --minutes 10 --seed 7
+//   npm run headless -- --determinism
+//   npm run headless -- --bench --soldiers 50000   two huge armies collide
+import { addArmy, createState, hashState, resetBounds, step, TPS, UNREACHABLE } from '../src/sim/index';
+
+const args = process.argv.slice(2);
+const opt = (name: string, def: number) => {
+  const k = args.indexOf(`--${name}`);
+  return k >= 0 ? Number(args[k + 1]) : def;
+};
+const seed = opt('seed', 12345);
+
+if (args.includes('--determinism')) {
+  const run = () => {
+    const s = createState({ seed });
+    for (let t = 0; t < 3000; t++) step(s);
+    return hashState(s);
+  };
+  const a = run();
+  const b = run();
+  console.log(`determinism: 3000 ticks twice on seed ${seed}: ${a} / ${b} ${a === b ? 'PASS' : 'FAIL'}`);
+  process.exit(a === b ? 0 : 1);
+}
+
+if (args.includes('--bench')) {
+  // Two armies of `--soldiers` each (default 50,000) march at each other.
+  const per = opt('soldiers', 50000);
+  const s = createState({ seed, ai: [false, false] });
+  const size = s.map.size;
+  for (const side of [0, 1] as const) {
+    const b = s.map.bases[side];
+    const a = addArmy(s, side, s.map.bases[1 - side].x, s.map.bases[1 - side].y);
+    // Spread the army over open ground round its capital.
+    let tiles: number[] = [];
+    for (let r = 0; tiles.length * 35 < per && r < 60; r++) {
+      tiles = [];
+      for (let y = Math.floor(b.y - r); y <= b.y + r; y++)
+        for (let x = Math.floor(b.x - r); x <= b.x + r; x++)
+          if (x >= 0 && y >= 0 && x < size && y < size && a.field[y * size + x] < UNREACHABLE) tiles.push(y * size + x);
+    }
+    for (const i of tiles) a.layer[i] = per / tiles.length;
+    resetBounds(a);
+  }
+  let total = 0;
+  let worst = 0;
+  const ticks = opt('ticks', 1200);
+  for (let t = 0; t < ticks; t++) {
+    const t0 = performance.now();
+    step(s);
+    const dt = performance.now() - t0;
+    total += dt;
+    worst = Math.max(worst, dt);
+  }
+  const alive = s.sides.map((x) => Math.round(x.alive));
+  const lost = s.sides.map((x) => Math.round(x.lost));
+  console.log(`bench: ${per} v ${per} soldiers, ${ticks / TPS} s: alive ${alive[0]} v ${alive[1]}, lost ${lost[0]} v ${lost[1]}; ${(total / ticks).toFixed(2)} ms/tick average, worst ${worst.toFixed(1)} ms`);
+  process.exit(0);
+}
+
+const minutes = opt('minutes', 40);
+const s = createState({ seed });
+let worst = 0;
+let total = 0;
+const nodes = (side: number) => s.nodes.filter((n) => n.owner === side).length;
+for (let t = 1; t <= minutes * 60 * TPS && !s.outcome; t++) {
+  const t0 = performance.now();
+  step(s);
+  const dt = performance.now() - t0;
+  total += dt;
+  worst = Math.max(worst, dt);
+  if (t % (60 * TPS) === 0) {
+    const [a, b] = s.sides;
+    let front = 0;
+    for (let i = 0; i < s.tot[0].length; i++) if (s.tot[0][i] > 0.5 && s.tot[1][i] === 0) {
+      // count side-0 tiles touching side 1
+      const x = i % s.map.size, y = (i - x) / s.map.size;
+      let touch = false;
+      for (let dy = -1; dy <= 1 && !touch; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const j = (y + dy) * s.map.size + x + dx;
+        if (j >= 0 && j < s.tot[1].length && s.tot[1][j] > 0.5) { touch = true; break; }
+      }
+      if (touch) front++;
+    }
+    console.log(
+      `min ${String(t / 600).padStart(2)}: alive ${a.alive.toFixed(0).padStart(6)} v ${b.alive.toFixed(0).padStart(6)} | nodes ${nodes(0)} v ${nodes(1)} | capital ${a.capitalHp.toFixed(0)} v ${b.capitalHp.toFixed(0)} | lost ${a.lost.toFixed(0)} v ${b.lost.toFixed(0)} | front tiles ${front} | armies ${s.armies.length} | ${(total / t).toFixed(2)} ms/tick`,
+    );
+  }
+}
+console.log(s.outcome ? `side ${s.outcome.winner} won at ${(s.outcome.tick / 600).toFixed(1)} min` : 'no winner');
+console.log(`average ${(total / s.tick).toFixed(2)} ms/tick, worst ${worst.toFixed(1)} ms (budget ${(1000 / TPS).toFixed(0)} ms)`);

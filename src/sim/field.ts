@@ -1,0 +1,130 @@
+// Distance fields. Every army walks down one: the travel time (in plains-tile
+// steps) from each tile to the army's flag. Built with Dijkstra over the 8
+// neighbours; slow terrain costs more, impassable tiles are never entered and
+// diagonal steps may not cut the corner of an impassable tile.
+
+import { TERRAIN_SPEED } from './config';
+import type { MapData } from './map';
+
+export const UNREACHABLE = 1e9;
+
+/** Neighbour offsets (dx, dy, step length), straight ones first. */
+export const NEIGHBOURS: ReadonlyArray<readonly [number, number, number]> = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, Math.SQRT2],
+  [-1, 1, Math.SQRT2],
+  [1, -1, Math.SQRT2],
+  [-1, -1, Math.SQRT2],
+];
+
+const DX = Int32Array.from(NEIGHBOURS.map((v) => v[0]));
+const DY = Int32Array.from(NEIGHBOURS.map((v) => v[1]));
+const LEN = Float64Array.from(NEIGHBOURS.map((v) => v[2]));
+
+// Shared scratch heap, grown on demand.
+let heapIdx = new Int32Array(1024);
+let heapKey = new Float64Array(1024);
+
+export function buildField(m: MapData, goalX: number, goalY: number, out?: Float32Array): Float32Array {
+  const size = m.size;
+  const N = size * size;
+  const dist = out ?? new Float32Array(N);
+  dist.fill(UNREACHABLE);
+  const done = new Uint8Array(N);
+  let n = 0;
+
+  const push = (i: number, k: number) => {
+    if (n >= heapIdx.length) {
+      const ni = new Int32Array(heapIdx.length * 2);
+      ni.set(heapIdx);
+      heapIdx = ni;
+      const nk = new Float64Array(heapKey.length * 2);
+      nk.set(heapKey);
+      heapKey = nk;
+    }
+    let c = n++;
+    while (c > 0) {
+      const p = (c - 1) >> 1;
+      if (heapKey[p] <= k) break;
+      heapIdx[c] = heapIdx[p];
+      heapKey[c] = heapKey[p];
+      c = p;
+    }
+    heapIdx[c] = i;
+    heapKey[c] = k;
+  };
+  const pop = (): number => {
+    const top = heapIdx[0];
+    const li = heapIdx[--n];
+    const lk = heapKey[n];
+    let c = 0;
+    for (;;) {
+      let s = 2 * c + 1;
+      if (s >= n) break;
+      if (s + 1 < n && heapKey[s + 1] < heapKey[s]) s++;
+      if (heapKey[s] >= lk) break;
+      heapIdx[c] = heapIdx[s];
+      heapKey[c] = heapKey[s];
+      c = s;
+    }
+    heapIdx[c] = li;
+    heapKey[c] = lk;
+    return top;
+  };
+
+  // Start from the passable tile nearest the goal.
+  let gx = Math.min(size - 1, Math.max(0, Math.floor(goalX)));
+  let gy = Math.min(size - 1, Math.max(0, Math.floor(goalY)));
+  if (TERRAIN_SPEED[m.terrain[gy * size + gx]] <= 0) {
+    let best = -1;
+    let bestD = Infinity;
+    for (let r = 1; r < 12 && best < 0; r++)
+      for (let y = gy - r; y <= gy + r; y++)
+        for (let x = gx - r; x <= gx + r; x++) {
+          if (x < 0 || y < 0 || x >= size || y >= size) continue;
+          const i = y * size + x;
+          if (TERRAIN_SPEED[m.terrain[i]] <= 0) continue;
+          const d = (x - gx) ** 2 + (y - gy) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = i;
+          }
+        }
+    if (best < 0) return dist;
+    gx = best % size;
+    gy = (best - gx) / size;
+  }
+  const start = gy * size + gx;
+  dist[start] = 0;
+  push(start, 0);
+
+  const speed = TERRAIN_SPEED;
+  const ter = m.terrain;
+  while (n > 0) {
+    const i = pop();
+    if (done[i]) continue;
+    done[i] = 1;
+    const x = i % size;
+    const y = (i - x) / size;
+    const di = dist[i];
+    for (let k = 0; k < 8; k++) {
+      const nx = x + DX[k];
+      const ny = y + DY[k];
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+      const j = ny * size + nx;
+      if (done[j]) continue;
+      const sp = speed[ter[j]];
+      if (sp <= 0) continue;
+      if (k >= 4 && (speed[ter[y * size + nx]] <= 0 || speed[ter[ny * size + x]] <= 0)) continue;
+      const nd = di + LEN[k] / sp;
+      if (nd < dist[j]) {
+        dist[j] = nd;
+        push(j, nd);
+      }
+    }
+  }
+  return dist;
+}

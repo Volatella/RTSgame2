@@ -1,0 +1,48 @@
+// FNV-1a hash over the simulation state. Two runs with the same hash are
+// identical bit for bit. Add every new piece of state here.
+
+import type { SimState } from './state';
+
+const PRIME = 0x01000193;
+
+function mixByte(h: number, b: number): number {
+  return Math.imul(h ^ b, PRIME) >>> 0;
+}
+function mixU32(h: number, v: number): number {
+  h = mixByte(h, v & 0xff);
+  h = mixByte(h, (v >>> 8) & 0xff);
+  h = mixByte(h, (v >>> 16) & 0xff);
+  return mixByte(h, (v >>> 24) & 0xff);
+}
+const f64 = new Float64Array(1);
+const f64u = new Uint32Array(f64.buffer);
+function mixF64(h: number, v: number): number {
+  f64[0] = v;
+  return mixU32(mixU32(h, f64u[0]), f64u[1]);
+}
+function mixBytes(h: number, view: ArrayBufferView): number {
+  const u = new Uint32Array(view.buffer, view.byteOffset, view.byteLength >> 2);
+  for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], PRIME) >>> 0;
+  return h;
+}
+
+export function hashState(s: SimState): string {
+  let h = 0x811c9dc5;
+  h = mixU32(mixU32(mixU32(h, s.seed >>> 0), s.tick), s.rng.s);
+  h = mixBytes(h, s.map.terrain);
+  h = mixU32(h, s.armies.length);
+  for (const a of s.armies) {
+    h = mixU32(mixU32(mixU32(mixU32(h, a.id), a.side), a.share), a.mode === 'move' ? 1 : 0);
+    h = mixF64(mixF64(h, a.x), a.y);
+    h = mixBytes(h, a.layer);
+  }
+  for (const st of s.sides) {
+    h = mixU32(h, st.ai ? 1 : 0);
+    for (const v of [st.capitalHp, st.spawned, st.lost]) h = mixF64(h, v);
+  }
+  for (const n of s.nodes) h = mixF64(mixU32(mixU32(h, n.owner + 1), n.capSide + 1), n.progress);
+  h = mixBytes(mixBytes(h, s.owner), s.entrench[0]);
+  h = mixBytes(h, s.entrench[1]);
+  if (s.outcome) h = mixU32(mixU32(h, s.outcome.winner), s.outcome.tick);
+  return h.toString(16).padStart(8, '0');
+}
