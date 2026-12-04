@@ -4,7 +4,7 @@ This is the 2D, mass-scale successor of the 3D RTSgame. Patterns (sim/render spl
 
 # How we work
 
-1. Build one phase at a time, in order. When a phase is finished and pushed and nothing else is running, start the next one without waiting to be asked (user request, 2026-12-04; an hourly check-in also prompts this). New work goes on a development branch with a draft pull request into `main`; the game updates for the user when they merge it.
+1. Build one phase at a time, in order. When a phase is finished and pushed and nothing else is running, start the next one without waiting to be asked (user request, 2026-12-04; an hourly check-in also prompts this). New work goes on a development branch with a pull request into `main`. **Merge each change yourself** once it is pushed and `npm run typecheck` passes (user request, 2026-12-04): mark the pull request ready, merge it, and tell the user the new version number. The launcher then picks it up on the user's next start.
 2. Keep the simulation separate from rendering. Everything under src/sim must run headless in Node, on a fixed timestep with a seeded random generator, and must not import anything from the renderer or the browser.
 3. **Soldiers are density, not objects.** Armies are per-tile density layers. Do not add per-soldier simulation; new unit kinds are new layers, new rules are per-tile rules. The cost of a tick must not grow with the number of soldiers.
 4. Keep every tunable number in `src/data/game.json`, not scattered through the code.
