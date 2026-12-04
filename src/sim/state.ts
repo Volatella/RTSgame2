@@ -113,6 +113,8 @@ export interface Army {
   counts: number[];
   /** Soldiers inside the arrival zone, refreshed every tick. */
   arrived: number;
+  /** Its most crowded tile (-1 none), refreshed every tick: where reinforcements join it. */
+  hub: number;
   /** Sent by the player: the generals leave it alone until a while after it arrives. */
   manual: boolean;
   /** Ticks since a hand-led army arrived; ticks an army has held its spot (for building forts). */
@@ -336,6 +338,7 @@ export function addArmy(s: SimState, side: Side, x: number, y: number, garrison 
     count: 0,
     counts: new Array(K).fill(0),
     arrived: 0,
+    hub: -1,
     x0: 1,
     y0: 1,
     x1: 0,

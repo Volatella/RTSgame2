@@ -2,6 +2,15 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.6.3: battles that manage themselves, and a faster game
+- Bands see enemies and bandits within 12 tiles and engage, hold or fall back by the local odds; friends nearby join in.
+- The generals reinforce fronts where they are outnumbered, meet attacks on their border in force, and push for land sooner.
+- Fewer soldiers (15,000 a side at most), more fighting and more deaths.
+- About 2.5× faster late in a game: bands stay compact (reinforcements join them where they are), and empty unit types are skipped.
+- Land pays out over a wider area but with diminishing returns; towns hold more land round them.
+- Bands no longer cross the map to guard a far-off village.
+- The update box no longer asks you to restart the launcher when only the version number changed.
+
 ## v0.6.2: bandits
 - A third force, the wild: bandits (dark marks, grey ☠ badge, ⛺ camp) fight anyone near them.
 - Soldiers routing far from home may desert and turn bandit; deserters who meet a big band of their old kingdom come back.

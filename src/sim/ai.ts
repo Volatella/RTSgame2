@@ -21,6 +21,7 @@ import { applyCommand, armyCentre, zoneRadius } from './armies';
 import { cfg, K, KIND, T, TPS } from './config';
 import { passable, tileOf } from './map';
 import type { Army, Side, SimState, Structure } from './state';
+import { routingShare } from './morale';
 import { addStructure } from './structures';
 import { wildCentre } from './wild';
 
@@ -149,7 +150,17 @@ function think(s: SimState, side: Side): void {
   for (const e of s.armies) {
     if (e.side !== foe || e.civilian || e.count < c.threatSoldiers) continue;
     const p = armyCentre(s, e);
-    const onOurLand = s.owner[tileOf(s.map, p)] === side;
+    // On our land, or pressing on it (any of the ground round it ours).
+    let onOurLand = false;
+    for (let dy = -6; dy <= 6 && !onOurLand; dy += 6)
+      for (let dx = -6; dx <= 6; dx += 6) {
+        const x = Math.min(s.map.size - 1, Math.max(0, p.x + dx));
+        const y = Math.min(s.map.size - 1, Math.max(0, p.y + dy));
+        if (s.owner[tileOf(s.map, { x, y })] === side) {
+          onOurLand = true;
+          break;
+        }
+      }
     if (onOurLand || Math.hypot(p.x - home.x, p.y - home.y) < c.threatRadius) threats.push({ ...p, n: e.count });
   }
   // Bandits on our land or near one of our towns.
@@ -166,12 +177,24 @@ function think(s: SimState, side: Side): void {
   const order = threats.map((_, k) => k).sort((p, q) => threats[q].n - threats[p].n);
   for (const k of order) {
     const t = threats[k];
-    const need = t.n * c.attackOdds;
+    const need = t.n * (wildThreat.has(k) ? c.attackOdds : c.defendOdds);
     let got = 0;
     for (const a of [...free].sort((p, q) => dist(at(p), t) - dist(at(q), t))) {
       if (got >= need) break;
       take(a, DEFEND, wildThreat.has(k) ? 'Hunting bandits' : 'Defending our land', t.x, t.y);
       got += a.count;
+    }
+  }
+
+  // 2b. Fronts: wherever our soldiers and theirs touch, and they outnumber us
+  //     there, send the nearest free bands quickly.
+  for (const f of findFronts(s, side)) {
+    let need = f.enemy * c.attackOdds - f.mine;
+    if (need <= 0) continue;
+    for (const a of [...free].filter((q) => q.count >= b.minCrew).sort((p, q) => dist(at(p), f) - dist(at(q), f))) {
+      if (need <= 0 || dist(at(a), f) > c.frontReach) break;
+      take(a, DEFEND, 'Reinforcing the front', f.x, f.y);
+      need -= a.count;
     }
   }
 
@@ -289,6 +312,34 @@ function think(s: SimState, side: Side): void {
     } else workers.push(a);
   }
   work(s, side, [...workers.sort((p, q) => p.id - q.id), ...[...free].sort((p, q) => p.id - q.id)], at, take);
+
+  // 6b. Battles manage themselves: bands that see hostiles near them engage,
+  //     hold or fall back by the local odds (friends nearby count).
+  const shelters: P[] = [home, ...s.structures.filter((t) => t.side === side && t.progress >= 1 && !t.rebel)];
+  for (const a of field) {
+    if (a.manual || a.count < b.minCrew) continue;
+    const here = at(a);
+    if (routingShare(s, a) > 0.5) continue;
+    const R = c.aggroRange;
+    const hostile = hostileNear(s, foe, here.x, here.y, R);
+    if (hostile < b.threatSoldiers) continue;
+    const friends = strengthNear(s, side, here.x, here.y, R);
+    if (friends >= hostile * c.engageOdds) {
+      const e = nearestHostileTile(s, foe, here, R);
+      if (!e) continue;
+      const g = c.aggroGrid;
+      // Keep the current target while hostiles are still there; else snap to the grid so bands share fields.
+      const keep = task[a.id] === LOCAL && hostileNear(s, foe, a.x, a.y, 3) >= 1;
+      if (keep) a.doing = 'Engaging the enemy';
+      else take(a, LOCAL, 'Engaging the enemy', Math.floor(e.x / g) * g + g / 2, Math.floor(e.y / g) * g + g / 2);
+      free.delete(a);
+    } else if (hostile > friends * c.fallbackOdds) {
+      const to = shelters.filter((p) => dist(p, here) > 3).sort((p, q) => dist(p, here) - dist(q, here))[0] ?? home;
+      take(a, LOCAL, 'Falling back', to.x, to.y);
+    } else {
+      take(a, LOCAL, 'Holding against the enemy', here.x, here.y);
+    }
+  }
 
   // 7. Bands that hold a spot build a fort there; held regions get a town.
   for (const a of field) {
@@ -559,7 +610,7 @@ function soldierWork(
     return;
   }
   const town = mine
-    .filter((t) => t.kind === 'town' && t.progress >= 1 && (!busy.has(t.id) || cur === GUARD) && strengthNear(s, side, t.x, t.y, 4) < 20)
+    .filter((t) => t.kind === 'town' && t.progress >= 1 && near(t) < b.guardRange && (!busy.has(t.id) || cur === GUARD) && strengthNear(s, side, t.x, t.y, 4) < 20)
     .sort((p, q) => near(p) - near(q))[0];
   if (town) {
     busy.add(town.id);
@@ -700,6 +751,66 @@ function nearestEnemy(s: SimState, foe: Side, p: P): P | null {
       best = c;
     }
   }
+  return best;
+}
+
+interface Front {
+  x: number;
+  y: number;
+  mine: number;
+  enemy: number;
+}
+
+/**
+ * Fronts: cells of the map (16 × 16 tiles) where the two sides' soldiers
+ * touch, with each side's strength in and round the cell. Biggest first.
+ */
+function findFronts(s: SimState, side: Side): Front[] {
+  const size = s.map.size;
+  const C = 16;
+  const n = Math.ceil(size / C);
+  const touch = new Float32Array(n * n);
+  const sx = new Float32Array(n * n);
+  const sy = new Float32Array(n * n);
+  const M = s.tot[side];
+  const E = s.tot[1 - side];
+  for (let y = 1; y < size - 1; y++)
+    for (let x = 1; x < size - 1; x++) {
+      const i = y * size + x;
+      if (M[i] < 1) continue;
+      if (E[i - 1] + E[i + 1] + E[i - size] + E[i + size] < 1) continue;
+      const c = Math.floor(y / C) * n + Math.floor(x / C);
+      touch[c] += M[i];
+      sx[c] += M[i] * (x + 0.5);
+      sy[c] += M[i] * (y + 0.5);
+    }
+  const out: Front[] = [];
+  for (let c = 0; c < n * n; c++) {
+    if (touch[c] <= 0) continue;
+    const x = sx[c] / touch[c];
+    const y = sy[c] / touch[c];
+    out.push({ x, y, mine: strengthNear(s, side, x, y, 10), enemy: strengthNear(s, (1 - side) as Side, x, y, 10) });
+  }
+  return out.sort((p, q) => q.enemy - p.enemy);
+}
+
+/** The nearest tile within r with enemy soldiers or wild fighters on it. */
+function nearestHostileTile(s: SimState, foe: Side, p: P, r: number): P | null {
+  const size = s.map.size;
+  const E = s.tot[foe];
+  const W = s.wildTot;
+  let best: P | null = null;
+  let bd = Infinity;
+  for (let y = Math.max(0, Math.floor(p.y - r)); y <= Math.min(size - 1, Math.floor(p.y + r)); y++)
+    for (let x = Math.max(0, Math.floor(p.x - r)); x <= Math.min(size - 1, Math.floor(p.x + r)); x++) {
+      const i = y * size + x;
+      if (E[i] + W[i] < 1) continue;
+      const d = (x + 0.5 - p.x) ** 2 + (y + 0.5 - p.y) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = { x: x + 0.5, y: y + 0.5 };
+      }
+    }
   return best;
 }
 
