@@ -64,6 +64,7 @@ export function addStructure(s: SimState, side: Side, kind: StructureKind, x: nu
     hp: c[kind].hp[0] * 0.25,
     ordered,
     rebel: false,
+    bandits: false,
     level: 1,
     work: 0,
     people: 0,
@@ -166,9 +167,10 @@ function rebelTown(s: SimState, st: Structure): void {
       const was = st.side;
       st.side = taker;
       st.rebel = false;
+      st.bandits = false;
       st.people *= cfg.rebellion.keepPeople;
       st.hp = maxHp(st) * 0.25;
-      s.events.push({ side: taker, text: was === taker ? 'The rebellion is put down; the town is yours again.' : 'You took a free town.', x: st.x, y: st.y });
+      s.events.push({ side: taker, text: was === taker ? 'The town is yours again.' : 'You took a free town.', x: st.x, y: st.y });
       s.events.push({ side: (1 - taker) as Side, text: 'The enemy took a free town.', x: st.x, y: st.y });
     }
   } else st.hp = Math.min(maxHp(st), st.hp + c.regenPerSecond * DT);

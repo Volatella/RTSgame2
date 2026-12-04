@@ -21,7 +21,7 @@ import { boxSum } from './grid';
 import { passable, tileOf } from './map';
 import { nextFloat } from './rng';
 import { fieldTo, type Army, type Side, type SimState, type WildBand, type WildKind } from './state';
-import { structureName } from './structures';
+import { maxHp, structureName } from './structures';
 
 const KIND_DPS = Float64Array.from(KINDS.map((k) => k.dps));
 
@@ -68,6 +68,7 @@ export function addWild(s: SimState, kind: WildKind, x: number, y: number, from:
     from,
     doing: 'Making camp',
     raid: -1,
+    raidTicks: 0,
   };
   s.wilds.push(w);
   return w;
@@ -321,6 +322,11 @@ function brain(s: SimState, w: WildBand): void {
     return;
   }
   // Keep raiding while the town is worth it.
+  // Bandits holding a town stay there.
+  if (s.structures.some((t) => t.bandits && t.x === w.homeX && t.y === w.homeY)) {
+    go(s, w, w.homeX, w.homeY, 'Holding their town');
+    return;
+  }
   const cur = s.structures.find((t) => t.id === w.raid);
   if (cur && cur.people > 50 && !cur.rebel) {
     go(s, w, cur.x, cur.y, `Raiding the ${structureName(cur)}`);
@@ -368,6 +374,21 @@ function raid(s: SimState, w: WildBand): void {
       const stolen = Math.min(t.people, close * r.stealPerBanditPerSecond * DT);
       t.people -= stolen;
       if (w.count < r.max) place(s, w, t.x, t.y, stolen * r.joinShare);
+      // Unopposed long enough, they take the town over.
+      if (soldiersNear(s, t.side, t.x, t.y, 4) < r.guardedBelow) w.raidTicks++;
+      else w.raidTicks = 0;
+      if (w.raidTicks >= r.takeTownAfterSeconds * TPS && !t.rebel) {
+        t.rebel = true;
+        t.bandits = true;
+        t.hp = maxHp(t);
+        w.homeX = t.x;
+        w.homeY = t.y;
+        w.raid = -1;
+        w.raidTicks = 0;
+        go(s, w, t.x, t.y, 'Holding their town');
+        s.events.push({ side: t.side, text: `Bandits have taken your ${structureName(t)}! It is a bandit town now.`, x: t.x, y: t.y });
+        s.events.push({ side: (1 - t.side) as Side, text: `Bandits have taken an enemy ${structureName(t)}.`, x: t.x, y: t.y });
+      }
     }
     for (let y = w.y0; y <= w.y1; y++)
       for (let x = w.x0; x <= w.x1; x++) {

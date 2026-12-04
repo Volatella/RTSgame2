@@ -38,6 +38,8 @@ export interface Structure {
   ordered: boolean;
   /** Towns: risen against their kingdom; a free town that pays no one, until someone takes it. */
   rebel: boolean;
+  /** A free town held by bandits (with rebel set). */
+  bandits: boolean;
   /** 1..3: palisade, stone, citadel (forts); village, town, city (towns). */
   level: number;
   /** Forts: work put into the next upgrade. */
@@ -76,8 +78,9 @@ export interface WildBand {
   /** Deserters remember their kingdom (-1: none). */
   from: number;
   doing: string;
-  /** Structure id it is raiding (-1 none). */
+  /** Structure id it is raiding (-1 none), and for how long unopposed (ticks). */
   raid: number;
+  raidTicks: number;
 }
 
 /** Something worth telling the player. Rebuilt every tick; not part of the state hash. */
@@ -164,6 +167,8 @@ export interface SideState {
   aiTask: Record<number, number>;
   /** Goal markers for this side's generals. */
   goals: Goal[];
+  /** Seconds of fighting remembered per 16 × 16-tile cell (fades); forts go up behind long fights. */
+  frontHeat: number[];
   /** Recruit points per second by source: base, land, regions, towns. */
   income: [number, number, number, number];
 }
@@ -261,6 +266,7 @@ export function createState(opts: NewGameOptions): SimState {
     nextLabel: 1,
     aiTask: {},
     goals: [],
+    frontHeat: [],
     income: [0, 0, 0, 0],
   });
   const ai = opts.ai ?? [true, true];

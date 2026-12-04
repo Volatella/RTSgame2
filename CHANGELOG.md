@@ -2,6 +2,14 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.6.4: forming up, and battles worth watching
+- Bands form up a few tiles short of the enemy and charge together instead of streaming in.
+- Soldiers are drawn in little ranks and files; route arrows only for the army you select.
+- Forts go up a little behind places where fighting has gone on for a while (not at random on the border).
+- Bandits who raid an unguarded town for a minute take it over: a bandit town ☠. Take it back with soldiers.
+- More watchtowers, right on the border.
+- Fewer, bigger deserter groups; rebellions half as likely.
+
 ## v0.6.3: battles that manage themselves, and a faster game
 - Bands see enemies and bandits within 12 tiles and engage, hold or fall back by the local odds; friends nearby join in.
 - The generals reinforce fronts where they are outnumbered, meet attacks on their border in force, and push for land sooner.

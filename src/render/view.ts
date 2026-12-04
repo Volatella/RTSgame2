@@ -586,12 +586,12 @@ export class View {
     ctx.fillText(st.kind === 'tower' ? '🗼' : st.kind === 'fort' ? ['🛡', '🏰', '🏯'][st.level - 1] : ['🏠', '🏘', '🏙'][st.level - 1], sx, sy + 1);
     if (st.rebel) {
       ctx.font = `${Math.round(r)}px sans-serif`;
-      ctx.fillText('✊', sx + r, sy - r);
+      ctx.fillText(st.bandits ? '☠' : '✊', sx + r, sy - r);
     }
     if (done && st.kind !== 'tower') {
       // Name (once it has one), then level (forts) or people (towns) under the icon.
       const count = st.kind === 'fort' ? ['I', 'II', 'III'][st.level - 1] : st.people >= 1000 ? `${(st.people / 1000).toFixed(1)}k` : `${Math.round(st.people)}`;
-      const label = st.rebel ? `Free ${st.name || 'town'} · ${count}` : st.name ? `${st.name} · ${count}` : count;
+      const label = st.rebel ? `${st.bandits ? 'Bandit' : 'Free'} ${st.name || 'town'} · ${count}` : st.name ? `${st.name} · ${count}` : count;
       ctx.font = 'bold 10px sans-serif';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,0.85)';
@@ -626,7 +626,7 @@ export class View {
     const fx = ox + a.x * z;
     const fy = oy + a.y * z;
     // Where it is going: a dashed arrow from the army to its flag.
-    if (mine && !a.garrison && Math.hypot(a.x - c.x, a.y - c.y) > zoneRadius(a) + 2) {
+    if (mine && sel && !a.garrison && Math.hypot(a.x - c.x, a.y - c.y) > zoneRadius(a) + 2) {
       const ang = Math.atan2(fy - sy, fx - sx);
       ctx.strokeStyle = sel ? 'rgba(255,240,160,0.95)' : 'rgba(255,255,255,0.6)';
       ctx.lineWidth = sel ? 2.5 : 1.5;
@@ -819,29 +819,48 @@ export class View {
               my = dir[1];
             }
             const marching = !fighting && (mx !== 0 || my !== 0);
+            // Soldiers on a tile stand in ranks and files (a little block),
+            // each type in its own part of the tile; routers scatter.
+            const g = Math.max(1, Math.ceil(Math.sqrt(n)));
+            const cell = 0.62 / g;
+            // Marks shrink to fit their place in the ranks, with a gap between them.
+            const fit = Math.min(1, (cell * z * 0.62) / Math.max(sw, sh));
+            const kx = 0.19 + (k % 2) * 0.04;
+            const ky = 0.19 + (k >> 1) * 0.03;
+            // The whole block moves together: toward the enemy when fighting, along the route when marching.
+            let bx = 0;
+            let by = 0;
+            if (fighting) {
+              const push = 0.14 + Math.sin(time * 7 + i * 0.37) * 0.05;
+              bx = mx * push;
+              by = my * push;
+            } else if (marching) {
+              const ph = Math.sin(time * pace * 2.2 + hash01(i + seed) * 6.28) * 0.08;
+              bx = mx * ph;
+              by = my * ph;
+            }
             for (let q = 0; q < n; q++) {
               const hk = (i * 64 + q) * 2 + seed + k * 131;
-              let px = 0.08 + hash01(hk) * 0.84;
-              let py = 0.08 + hash01(hk + 1) * 0.84;
-              if (fighting) {
-                // Front ranks crowd toward the enemy and jostle.
-                const push = 0.22 + Math.sin(time * 9 + q * 2.3 + i) * 0.1;
-                px += mx * push + Math.sin(time * 13 + q * 5.1) * 0.05;
-                py += my * push + Math.cos(time * 11 + q * 3.7) * 0.05;
-              } else if (marching) {
-                // Drift along the route, wrapping round the tile.
-                const ph = (time * pace * 0.55 + hash01(hk + 2)) % 1;
-                px += mx * (ph - 0.5) * 0.7;
-                py += my * (ph - 0.5) * 0.7;
+              let px: number;
+              let py: number;
+              if (routing[i]) {
+                px = 0.08 + hash01(hk) * 0.84 + Math.sin(time * 5 + q) * 0.08;
+                py = 0.08 + hash01(hk + 1) * 0.84 + Math.cos(time * 4 + q) * 0.08;
               } else {
-                px += Math.sin(time * 1.3 + q * 1.7 + i) * 0.04;
+                px = kx + ((q % g) + 0.5) * cell + bx + (hash01(hk) - 0.5) * cell * 0.25;
+                py = ky + (Math.floor(q / g) + 0.5) * cell + by + (hash01(hk + 1) - 0.5) * cell * 0.25;
+                if (fighting) {
+                  // Front ranks jostle.
+                  px += Math.sin(time * 13 + q * 5.1) * 0.03;
+                  py += Math.cos(time * 11 + q * 3.7) * 0.03;
+                }
               }
               const sx = ox + (x + px) * z;
               const sy = oy + (y + py) * z;
               if (routing[i]) {
                 rp.rect(sx - sw / 2, sy - sh / 2, sw, sh);
                 anyRout = true;
-              } else ctx.rect(sx - sw / 2, sy - sh / 2, sw, sh);
+              } else ctx.rect(sx - (sw * fit) / 2, sy - (sh * fit) / 2, sw * fit, sh * fit);
             }
           }
         }

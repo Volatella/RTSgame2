@@ -1,6 +1,10 @@
 # Handoff
 
-## Where things stand (Phase 6: v0.6.3, faster, self-managing battles)
+## Where things stand (Phase 6: v0.6.4, forming up and battles worth watching)
+
+0.6.4: forming up before charging (STAGE task in ai.ts), ranks-and-files drawing (view.ts drawDots), forts behind long fights (`frontHeat` per side), bandit towns (`Structure.bandits`, wild.ts raid), border watchtowers. AI v AI seed 12345: 11.2 ms per tick average over 16 minutes; browser (no GPU, 4×) 16–26 fps zoomed in.
+
+## v0.6.3
 
 0.6.3: aggro (bands engage/hold/fall back by local odds), front finding and reinforcement, more aggressive generals, 15k-soldier ceiling, compact bands (reinforcements join at the band's hub tile), concave land income. Measured: AI v AI seed 12345, 10.9 ms per tick average over 12 minutes; late game (minute 10–11) 11 ms per tick, was 31 ms in 0.6.2; boxes scanned per tick 15k tiles (was 157k). The user's own machine showed 69 ms per tick and 15 fps on v0.6.1; expect about 3× better now. Many new requests are listed in PLAN.md ("Later user requests").
 
