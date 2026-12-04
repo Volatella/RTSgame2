@@ -63,7 +63,24 @@ What that gives up: no individual soldiers to select, no per-soldier stats or ve
 - **Ceiling**: at most 40,000 soldiers per side (`spawn.maxSoldiers`), so a big kingdom does not slow the game down; each town person adds 1 to the cap.
 - **Cost**: bands going to the same tile share one distance field (cache of 64, reused for 60 s).
 
-### Direction, 2026-12-04 evening (user requests; these change earlier decisions)
+### Direction, 2026-12-04 late: towns grow from people (0.6.9, built: soldiers count 5% toward footfall; hamlets need 2,500 footfall in an 8 × 8 cell, 1,500 for the first; about 8 v 3 hamlets by minute 12 on seed 12345)
+
+User: "instead of 'let's build a village here', structures are formed naturally from civilians going around doing stuff and trading, and from vectors of civilians a town will form; towns/structures that are useless get abandoned over time. Abandoned structures could be a good place for evil mobs to spawn." So (replaces the generals founding villages and towns going up in held provinces):
+- **Footfall.** Every tile remembers how much civilian traffic passes or stays (worker-seconds, fading with a half-life of a few minutes).
+- **Hamlets form by themselves.** Every few seconds, where footfall on a side's land piles up (per 8 × 8 cell, over a threshold) and no town is within the settling distance, a hamlet (a finished town of ~60 people) appears on the busiest tile. The first one, near the settlers' camp, needs much less: it founds the kingdom.
+- **Trade.** Civilians with nothing to build walk between their side's towns (picked by size), so the ways between towns get busy, wear into roads and grow hamlets.
+- **Abandonment.** Useless places are left: a town that has dwindled under ~40 people, a watchtower with no foreign land within reach for a few minutes, a fort with no own soldiers at it and no enemy land near. They become abandoned ruins (which last longer than battle ruins).
+- **Evil in abandoned places.** Now and then the undead rise from an abandoned ruin nobody lives near: a wild band (slow, weak, many) that goes after the nearest people; those they kill join them. They never take towns.
+
+## Next phase (Phase 7): three kingdoms and shifting alliances
+
+User (2026-12-04): "let's have it be a three way between three factions, with temporary alliances if one faction grows way too strong", and "make things more dynamic". Three kingdoms on a map with three-way symmetry (start spots 120° apart round the middle). Each pair is at war or allied; when one kingdom grows far stronger than the others (start: soldiers plus land more than 1.6× either other), the two weaker ones ally against it until the balance comes back (below 1.2×), then the alliance lapses. Allies do not fight each other, can pass through each other's land, and their generals pick fronts against the strong one. This touches everything that assumes two sides (layers per side, `1 - side`, the mirrored map, the hash, the view): a phase of its own, after 0.6.9.
+
+## Later: de jure and de facto borders
+
+User (2026-12-04): "over time towns/factions should develop de jure and de facto borders." A kingdom's claim (de jure: land long held, provinces named by its towns, old borders) and its hold (de facto: what its soldiers and people control now) drift apart over time. Lost claims become reasons to fight (generals want them back, people there may rise); claims harden the longer land is held. To build after 0.6.9.
+
+## Direction, 2026-12-04 evening (user requests; these change earlier decisions)
 The world should feel free-flowing and spontaneous, built up from nothing by the people in it. In build order (0.6.3 onward), before the rest of "A wilder world":
 0. **Battles manage themselves** (0.6.3, built; user request "better aggro range"). Every few seconds each soldier band (not hand-led, not breaking) looks 12 tiles round itself for enemy soldiers and bandits. If its side's soldiers within that ring are at least 0.8× the hostiles there, it drops its job and engages the nearest hostiles ("Engaging the enemy"); if the hostiles outnumber its side 2:1, it falls back to the nearest own town, fort, tower or capital ("Falling back"); in between it holds where it stands and digs in ("Holding against the enemy"). Friends nearby count toward the odds, so bands pile into a fight together. Targets snap to a 4-tile grid so bands share distance fields. Once no hostiles are in range, the band goes back to its work. Also in 0.6.3 (user: "more aggressive", "quick to dedicate to fronts", "cut units if it runs better", "tighten performance", "guarding villages far away", "more area for resources but no snowball"):
    - **Fronts**: every think the generals find where the two sides' soldiers touch (16 × 16-tile cells); where the enemy outnumbers them there (×1.25), the nearest free bands within 60 tiles reinforce ("Reinforcing the front"). Enemy armies pressing on their land (any ground within 6 tiles theirs) count as threats and are met at 1.6× odds.

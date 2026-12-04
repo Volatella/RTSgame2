@@ -1,6 +1,10 @@
 # Handoff
 
-## Where things stand (Phase 6: v0.6.8, structures you can see)
+## Where things stand (Phase 6: v0.6.9, towns grow from people)
+
+0.6.9: new `src/sim/settle.ts` (after updateStructures): `s.footfall[side]` per tile (workers + 5% of soldiers, half-life 180 s); hamlets form in the busiest 8 × 8 cell of own land (`cfg.settle`), trying the top 4 cells for room; abandonment (`Structure.idle`, abandoned ruins `Ruin.abandoned` last 1,500 s); undead (`WildKind 'undead'`, `cfg.wild.undead`) rise from lonely abandoned ruins and raid like bandits but never take towns. ai.ts: generals no longer found villages; idle civilians trade (task TRADE -11, weighted by town size). view.ts: built structures from zoom 2.5, scaffolding. Seed 12345: 8 v 3 hamlets by minute 12; 11.2 ms per tick. Abandonment and undead not yet seen in a 12-minute run (they need long quiet). Next: **Phase 7, three kingdoms and alliances** (PLAN.md), then de jure/de facto borders.
+
+## v0.6.8 (structures you can see)
 
 0.6.8: `SimState.ruins` (structures.ts `ruin()`; addStructure gives a head start on ruins; `structures.ruins` config), towns taken only with `captureChance` else razed, tower levels by age (`tower.upgradeAfterSeconds`). view.ts: `drawBuilt` (z ≥ BUILT_ZOOM 5: houses, fort walls, towers), `drawRuins`, `structureLabel`. Browser (no GPU, 4×, year 2): 24–37 fps, sim 14 ms. Next: walls that block (Direction 4), then 0.6.9 infrastructure (bridges, depots, supply along roads).
 

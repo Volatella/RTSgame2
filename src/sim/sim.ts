@@ -9,6 +9,7 @@ import { settleMorale, updateMorale } from './morale';
 import { updateWounded } from './wounded';
 import { sumWild, updateWild } from './wild';
 import { updateStructures } from './structures';
+import { updateSettlement } from './settle';
 import type { SimState } from './state';
 import { checkOutcome, cutOffLosses, updateTerritory } from './world';
 
@@ -34,6 +35,7 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   for (const a of s.armies) refreshArmy(s, a, 0);
   sumArmies(s);
   updateStructures(s);
+  updateSettlement(s);
   checkOutcome(s);
   s.tick++;
 }
