@@ -184,7 +184,7 @@ export function updateTerritory(s: SimState): void {
   });
   for (const side of [0, 1] as const) {
     let dig = 1;
-    s.regions.forEach((r, k) => (dig += cfg.regions[s.map.regions[k].kind].digIn * r.held[side]));
+    s.regions.forEach((r, k) => (dig += cfg.provinces.digInPerTimber * s.map.regions[k].timber * r.held[side]));
     s.sides[side].digIn = dig;
   }
 

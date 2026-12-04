@@ -488,10 +488,14 @@ export function recruit(s: SimState): void {
     const landRate = rg.landRatePer1000Tiles * Math.pow(st.land / 1000, rg.landExponent);
     let regionRate = 0;
     let capN = sp.baseCap + (rg.landCapPer1000Tiles * st.land) / 1000;
+    // Provinces pay by their riches, for the share held and joined to the capital.
+    const pv = cfg.provinces;
     s.regions.forEach((r, k) => {
-      const v = rg[s.map.regions[k].kind];
-      regionRate += v.rate * r.held[side];
-      capN += v.cap * r.held[side];
+      if (r.held[side] <= 0) return;
+      const m = s.map.regions[k];
+      const riches = m.food + m.ore + m.timber;
+      regionRate += pv.ratePerRiches * riches * r.held[side];
+      capN += pv.capPerRiches * riches * r.held[side];
     });
     const townRate = st.townRate;
     capN += st.townCap;

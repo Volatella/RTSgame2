@@ -18,7 +18,8 @@ describe('map', () => {
       const f = buildField(m, m.bases[0].x, m.bases[0].y);
       expect(f[tileOf(m, m.bases[1])]).toBeLessThan(UNREACHABLE);
       for (const r of m.regions) expect(f[tileOf(m, { x: r.tx, y: r.ty })]).toBeLessThan(UNREACHABLE);
-      expect(m.regions.length).toBe(12);
+      expect(m.regions.length).toBeGreaterThan(40);
+      for (let k = 0; k + 1 < m.regions.length; k += 2) expect(m.regions[k].food).toBeCloseTo(m.regions[k + 1].food, 5);
     }
   });
 });

@@ -17,20 +17,30 @@
     ]
   },
   "mapgen": {
-    "mountainAbove": 0.74,
+    "mountainAbove": 0.8,
     "hillsAbove": 0.62,
     "forestAbove": 0.6,
     "marshAbove": 0.72,
     "noiseScale": 40,
-    "riverHalfWidth": 2.2,
+    "riverHalfWidth": 1.8,
     "riverAmplitude": 14,
-    "fordHalfLength": 3,
-    "fordsAt": [0, 0.28, 0.42],
+    "fordHalfLength": 5,
+    "fordsAt": [0, 0.13, 0.26, 0.38, 0.46],
     "baseInsetFraction": 0.09,
     "baseClearRadius": 9,
-    "regionPairs": 6,
-    "regionMinSpacing": 30,
-    "regionRadius": 9
+    "provincePairs": 40,
+    "provinceMinSpacing": 17,
+    "provinceWobble": 7
+  },
+  "provinces": {
+    "//": "Riches per tile of a province: food per plains tile (half on marsh), ore per hills tile and per mountain tile edge, timber per forest tile. A province held and joined to the capital gives recruit points per second and army room per unit of riches.",
+    "foodPerPlains": 1,
+    "orePerHills": 1.3,
+    "orePerMountainEdge": 0.3,
+    "timberPerForest": 0.9,
+    "ratePerRiches": 0.0012,
+    "capPerRiches": 0.5,
+    "digInPerTimber": 0.0004
   },
   "army": {
     "//": "Soldiers per tile, how many on a tile fight at once, and how fast they walk.",

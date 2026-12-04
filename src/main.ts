@@ -46,6 +46,7 @@ const toastBox = document.getElementById('toast')!;
 const help = document.getElementById('help')!;
 const toolsBox = document.getElementById('tools')!;
 const endBox = document.getElementById('end')!;
+const hover = document.getElementById('hover')!;
 
 const home = state.map.bases[me];
 const cam: Camera = { x: home.x + (me === 0 ? 40 : -40), y: home.y, zoom: 4 };
@@ -212,8 +213,8 @@ function afterTick(): void {
     const reg = state.map.regions[k];
     const mine = r.held[me] >= 0.5;
     const theirs = r.held[foe] >= 0.5;
-    if (mine && !lastHeld[k]) toast(`${reg.name} is yours: more recruits.`, reg);
-    if (theirs && !lastFoeHeld[k] && lastHeld[k]) toast(`${reg.name} has fallen to the enemy!`, reg);
+    // Only named (settled) provinces are worth a message.
+    if (reg.name && theirs && !lastFoeHeld[k] && lastHeld[k]) toast(`${reg.name} has fallen to the enemy!`, reg);
     lastHeld[k] = mine;
     lastFoeHeld[k] = theirs;
   });
@@ -525,7 +526,6 @@ function calendar(ticks: number): string {
   const season = Math.floor(ticks / TPS / k.secondsPerSeason);
   return `Year ${1 + Math.floor(season / k.seasons.length)}, ${k.seasons[season % k.seasons.length]}`;
 }
-const REGION_ICON: Record<string, string> = { farmland: '🌾', mines: '⛏', timber: '🌲' };
 const ICON = { town: '🏠', fort: '🏰', tower: '🗼' };
 
 function updateHud(): void {
@@ -540,13 +540,13 @@ function updateHud(): void {
   const forts = (sd: Side) => state.structures.filter((t) => t.side === sd && t.kind === 'fort' && t.progress >= 1).length;
   const share = my.alive / Math.max(1, my.alive + en.alive);
   const [base, land, regions, townRate] = my.income;
-  const why = `Recruits per second: ${base.toFixed(0)} base + ${land.toFixed(0)} from land + ${regions.toFixed(0)} from regions + ${townRate.toFixed(0)} from towns`;
+  const why = `Recruits per second: ${base.toFixed(0)} base + ${land.toFixed(0)} from land + ${regions.toFixed(0)} from provinces + ${townRate.toFixed(0)} from towns`;
   const leftPct = me === 0 ? share * 100 : (1 - share) * 100;
   topbar.innerHTML =
     `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b> ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span>Soldiers <b class="${me === 0 ? 'red' : 'blue'}">${fmt(my.alive)}</b><span class="power"><i style="width:${leftPct}%"></i></span><b class="${me === 0 ? 'blue' : 'red'}">${fmt(en.alive)}</b> enemy</span>` +
     `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s <span style="color:#888">(enemy +${en.rate.toFixed(0)})</span></span>` +
-    `<span title="Regions you hold more than half of, joined to your capital">Regions <b>${held(me)}</b> v ${held(foe)}</span>` +
+    `<span title="Provinces you hold more than half of, joined to your capital">Provinces <b>${held(me)}</b> v ${held(foe)}</span>` +
     `<span title="People living in your towns; they bring recruits">People <b>${fmt(my.people)}</b> v ${fmt(en.people)}</span>` +
     `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b> wounded</span>` +
     `<span title="Workers build towns, forts, watchtowers and roads">⚒ <b>${fmt(my.workers)}</b> v ${fmt(en.workers)}</span>` +
@@ -609,12 +609,21 @@ function updateHud(): void {
       html += `<div class="army" data-goal="${t.id}"><span>${ICON[t.kind]} ${what[0].toUpperCase()}${what.slice(1)}</span><span class="muted">${detail}</span></div>`;
     }
   }
-  html += `<h3 style="margin-top:10px">Regions</h3>`;
-  state.map.regions.forEach((r, k) => {
-    const h = state.regions[k].held;
-    if (h[me] < 0.05 && h[foe] < 0.05) return;
-    html += `<div class="muted">${REGION_ICON[r.kind]} ${r.name}: <span style="color:#ff8a7a">${Math.round(h[0] * 100)}%</span> / <span style="color:#8ab0ff">${Math.round(h[1] * 100)}%</span></div>`;
-  });
+  // The land: riches of the provinces held (no list of points to grab).
+  const riches = (sd: Side) => {
+    let f = 0;
+    let o = 0;
+    let t = 0;
+    state.map.regions.forEach((r, k) => {
+      const h = state.regions[k].held[sd];
+      f += r.food * h;
+      o += r.ore * h;
+      t += r.timber * h;
+    });
+    return [f, o, t];
+  };
+  const [mf, mo, mt] = riches(me);
+  html += `<h3 style="margin-top:10px">Your land</h3><div class="muted">🌾 food ${fmt(mf)} · ⛏ ore ${fmt(mo)} · 🌲 timber ${fmt(mt)}<br>Hover the map to see what a province holds.</div>`;
   html +=
     `<details style="margin-top:10px"><summary class="muted">Settings</summary>` +
     `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my armies</label>` +
@@ -622,6 +631,35 @@ function updateHud(): void {
     `<label title="Big towns, far from the capital or cut off, may rise up"><input type="checkbox" data-rebels ${state.rebellion ? 'checked' : ''}> Towns may rebel</label>` +
     `<div class="muted">Seed ${seed} · ${VERSION}</div></details>`;
   panel.innerHTML = html;
+  updateHover();
+}
+
+/** What lies under the mouse: the province, its riches and who holds it. */
+function updateHover(): void {
+  if (mouseX < 0) {
+    hover.hidden = true;
+    return;
+  }
+  const wx = cam.x + (mouseX - canvas.clientWidth / 2) / cam.zoom;
+  const wy = cam.y + (mouseY - canvas.clientHeight / 2) / cam.zoom;
+  if (wx < 0 || wy < 0 || wx >= size || wy >= size) {
+    hover.hidden = true;
+    return;
+  }
+  const k = state.map.region[Math.floor(wy) * size + Math.floor(wx)];
+  if (k < 0) {
+    hover.hidden = true;
+    return;
+  }
+  const r = state.map.regions[k];
+  const h = state.regions[k].held;
+  const dots = (v: number) => '●'.repeat(Math.max(0, Math.min(5, Math.round(v / 60)))) || '·';
+  hover.hidden = false;
+  hover.style.left = `${mouseX + 16}px`;
+  hover.style.top = `${mouseY + 16}px`;
+  hover.innerHTML =
+    `<b>${r.name || 'Unsettled land'}</b><br>🌾 ${dots(r.food)} ⛏ ${dots(r.ore)} 🌲 ${dots(r.timber)}` +
+    `<br><span style="color:#ff8a7a">${Math.round(h[0] * 100)}%</span> · <span style="color:#8ab0ff">${Math.round(h[1] * 100)}%</span> held`;
 }
 
 panel.addEventListener('click', (e) => {
@@ -683,7 +721,7 @@ const TIPS = [
   'Your generals lead your armies on their own. You set goals: press <kbd>1</kbd> Attack here or <kbd>2</kbd> Hold here, then click the map.',
   'Each coloured badge is an army: its number and how many soldiers. The dashed arrow shows where it is going.',
   'The glowing yellow line is the front, where the two sides are fighting. ⚔ marks a battle; its bar shows who has more soldiers there.',
-  'More regions (🌾 ⛏ 🌲) and towns 🏠 joined to your capital mean more recruits. Press <kbd>4</kbd> to order a town, <kbd>3</kbd> a fort.',
+  'The land is cut into provinces, each with its own food, ore and timber (hover the map to see). Land and towns 🏠 joined to your capital mean more recruits. Press <kbd>4</kbd> to order a town, <kbd>3</kbd> a fort.',
   'Towns farm the open plains round them and grow from village to town to city: more people, more recruits. Soldiers who stay at a fort strengthen it.',
   'Paths your soldiers walk a lot turn into tracks and then roads, and armies march faster on them.',
   'Want to lead an army yourself? Click its badge, then right-click where it should go.',
