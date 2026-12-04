@@ -32,7 +32,7 @@ const startAi: [boolean, boolean] = [true, true];
 if (aiMode === 'manual' || aiMode === 'enemy' || aiMode === 'none') startAi[me] = false;
 if (aiMode === 'none') startAi[foe] = false;
 
-const state = createState({ seed, ai: startAi });
+const state = createState({ seed, ai: startAi, rebellion: params.get('rebels') !== 'off' });
 const view = new View(state);
 const size = state.map.size;
 
@@ -66,14 +66,15 @@ resize();
 // ---------- Orders, tools and selection ----------
 const queue: Command[] = [];
 const selected = new Set<number>();
-type Tool = 'none' | 'attack' | 'hold' | 'fort' | 'town' | 'remove';
+type Tool = 'none' | 'attack' | 'hold' | 'fort' | 'town' | 'tower' | 'remove';
 let tool: Tool = 'none';
 const TOOLS: { tool: Tool; icon: string; name: string; key: string; tip: string }[] = [
   { tool: 'attack', icon: '⚔', name: 'Attack here', key: '1', tip: 'Your generals send armies until they win the ground there.' },
   { tool: 'hold', icon: '🛡', name: 'Hold here', key: '2', tip: 'Armies go there, spread into a line, dig in and build a fort.' },
   { tool: 'fort', icon: '🏰', name: 'Build fort', key: '3', tip: 'A fort: soldiers near it take less damage, its tower shoots.' },
   { tool: 'town', icon: '🏠', name: 'Build town', key: '4', tip: 'A town: more recruits and supply, if joined to your capital.' },
-  { tool: 'remove', icon: '✖', name: 'Remove', key: '5', tip: 'Click a goal marker or one of your buildings to remove it.' },
+  { tool: 'tower', icon: '🗼', name: 'Watchtower', key: '5', tip: 'A watchtower: claims a little land and shoots enemies near it.' },
+  { tool: 'remove', icon: '✖', name: 'Remove', key: '6', tip: 'Click a goal marker or one of your buildings to remove it.' },
 ];
 
 function order(c: Command): void {
@@ -135,11 +136,11 @@ function moveSelected(x: number, y: number, march: boolean): void {
 function useTool(x: number, y: number): void {
   if (x < 0 || y < 0 || x >= size || y >= size) return;
   if (tool === 'attack' || tool === 'hold') {
-    if (state.sides[me].goals.length >= cfg.goals.max) toast(`At most ${cfg.goals.max} goals. Remove one first (5).`);
+    if (state.sides[me].goals.length >= cfg.goals.max) toast(`At most ${cfg.goals.max} goals. Remove one first (6).`);
     else order({ type: 'goal', side: me, kind: tool, x, y });
-  } else if (tool === 'fort' || tool === 'town') {
+  } else if (tool === 'fort' || tool === 'town' || tool === 'tower') {
     const c = cfg.structures;
-    const n = state.structures.filter((t) => t.side === me && t.kind === tool).length;
+    const n = state.structures.filter((t) => t.side === me && t.kind === tool && !t.rebel).length;
     if (n >= c[tool].max) toast(`At most ${c[tool].max} ${tool}s.`);
     else if (state.structures.some((t) => Math.hypot(t.x - x, t.y - y) < c.minSpacing)) toast('Too close to another building.');
     else order({ type: 'build', side: me, kind: tool, x, y });
@@ -457,6 +458,7 @@ window.addEventListener('keydown', (e) => {
     case 'Digit3':
     case 'Digit4':
     case 'Digit5':
+    case 'Digit6':
       setTool(TOOLS[Number(e.code.slice(5)) - 1].tool);
       break;
     case 'KeyL':
@@ -517,7 +519,14 @@ function clock(ticks: number): string {
   const s = Math.floor(ticks / TPS);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+/** The kingdom's calendar: one season a minute, four seasons a year. */
+function calendar(ticks: number): string {
+  const k = cfg.kingdom;
+  const season = Math.floor(ticks / TPS / k.secondsPerSeason);
+  return `Year ${1 + Math.floor(season / k.seasons.length)}, ${k.seasons[season % k.seasons.length]}`;
+}
 const REGION_ICON: Record<string, string> = { farmland: '🌾', mines: '⛏', timber: '🌲' };
+const ICON = { town: '🏠', fort: '🏰', tower: '🗼' };
 
 function updateHud(): void {
   const now = performance.now();
@@ -527,18 +536,19 @@ function updateHud(): void {
   const my = state.sides[me];
   const en = state.sides[foe];
   const held = (sd: Side) => state.regions.filter((r) => r.held[sd] >= 0.5).length;
-  const towns = (sd: Side) => state.structures.filter((t) => t.side === sd && t.kind === 'town' && t.progress >= 1).length;
+  const towns = (sd: Side) => state.structures.filter((t) => t.side === sd && t.kind === 'town' && t.progress >= 1 && !t.rebel).length;
   const forts = (sd: Side) => state.structures.filter((t) => t.side === sd && t.kind === 'fort' && t.progress >= 1).length;
   const share = my.alive / Math.max(1, my.alive + en.alive);
   const [base, land, regions, townRate] = my.income;
   const why = `Recruits per second: ${base.toFixed(0)} base + ${land.toFixed(0)} from land + ${regions.toFixed(0)} from regions + ${townRate.toFixed(0)} from towns`;
   const leftPct = me === 0 ? share * 100 : (1 - share) * 100;
   topbar.innerHTML =
-    `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span>${clock(state.tick)} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
+    `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b> ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span>Soldiers <b class="${me === 0 ? 'red' : 'blue'}">${fmt(my.alive)}</b><span class="power"><i style="width:${leftPct}%"></i></span><b class="${me === 0 ? 'blue' : 'red'}">${fmt(en.alive)}</b> enemy</span>` +
     `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s <span style="color:#888">(enemy +${en.rate.toFixed(0)})</span></span>` +
     `<span title="Regions you hold more than half of, joined to your capital">Regions <b>${held(me)}</b> v ${held(foe)}</span>` +
     `<span title="People living in your towns; they bring recruits">People <b>${fmt(my.people)}</b> v ${fmt(en.people)}</span>` +
+    `<span title="Workers build towns, forts, watchtowers and roads">⚒ <b>${fmt(my.workers)}</b> v ${fmt(en.workers)}</span>` +
     `<span>🏠 <b>${towns(me)}</b> v ${towns(foe)} · 🏰 <b>${forts(me)}</b> v ${forts(foe)}</span>` +
     `<span>Capital ${Math.ceil((my.capitalHp / cfg.capital.hp) * 100)}% · enemy ${Math.ceil((en.capitalHp / cfg.capital.hp) * 100)}%</span>`;
 
@@ -578,15 +588,24 @@ function updateHud(): void {
   const sites = state.structures.filter((t) => t.side === me && t.progress < 1);
   if (sites.length) {
     html += `<h3 style="margin-top:10px">Building</h3>`;
-    for (const t of sites) html += `<div class="army" data-goal="${t.id}"><span>${t.kind === 'fort' ? '🏰 Fort' : '🏠 Town'} ${Math.round(t.progress * 100)}%</span><button data-remove="${t.id}">✖</button></div>`;
+    for (const t of sites) html += `<div class="army" data-goal="${t.id}"><span>${ICON[t.kind]} ${t.kind === 'tower' ? 'Watchtower' : t.kind === 'fort' ? 'Fort' : 'Town'} ${Math.round(t.progress * 100)}%</span><button data-remove="${t.id}">✖</button></div>`;
   }
   const built = state.structures.filter((t) => t.side === me && t.progress >= 1);
   if (built.length) {
     html += `<h3 style="margin-top:10px">Towns and forts</h3>`;
-    for (const t of built.sort((p, q) => (p.kind === q.kind ? q.people - p.people : p.kind === 'town' ? -1 : 1))) {
+    const rank = { town: 0, fort: 1, tower: 2 };
+    for (const t of built.sort((p, q) => (p.kind === q.kind ? q.people - p.people : rank[p.kind] - rank[q.kind]))) {
       const what = structureName(t);
-      const detail = t.kind === 'town' ? `${fmt(t.people)} people` : t.level < 3 ? `${Math.round((t.work / cfg.structures.fort.upgradeCost[t.level - 1]) * 100)}% to next level` : 'strongest';
-      html += `<div class="army" data-goal="${t.id}"><span>${t.kind === 'town' ? '🏠' : '🏰'} ${what[0].toUpperCase()}${what.slice(1)}</span><span class="muted">${detail}</span></div>`;
+      const detail = t.rebel
+        ? '<span style="color:#f2e08a">✊ rebelled</span>'
+        : t.kind === 'town'
+          ? `${fmt(t.people)} people`
+          : t.kind === 'tower'
+            ? ''
+            : t.level < 3
+              ? `${Math.round((t.work / cfg.structures.fort.upgradeCost[t.level - 1]) * 100)}% to next level`
+              : 'strongest';
+      html += `<div class="army" data-goal="${t.id}"><span>${ICON[t.kind]} ${what[0].toUpperCase()}${what.slice(1)}</span><span class="muted">${detail}</span></div>`;
     }
   }
   html += `<h3 style="margin-top:10px">Regions</h3>`;
@@ -599,6 +618,7 @@ function updateHud(): void {
     `<details style="margin-top:10px"><summary class="muted">Settings</summary>` +
     `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my armies</label>` +
     `<label><input type="checkbox" data-ai="${foe}" ${state.sides[foe].ai ? 'checked' : ''}> Enemy plays</label>` +
+    `<label title="Big towns, far from the capital or cut off, may rise up"><input type="checkbox" data-rebels ${state.rebellion ? 'checked' : ''}> Towns may rebel</label>` +
     `<div class="muted">Seed ${seed} · ${VERSION}</div></details>`;
   panel.innerHTML = html;
 }
@@ -649,6 +669,10 @@ panel.addEventListener('click', (e) => {
 });
 panel.addEventListener('change', (e) => {
   const t = e.target as HTMLInputElement;
+  if (t.dataset.rebels !== undefined) {
+    queue.push({ type: 'rebellion', side: me, on: t.checked });
+    return;
+  }
   if (t.dataset.ai === undefined) return;
   queue.push({ type: 'control', side: Number(t.dataset.ai) as Side, ai: t.checked });
 });
@@ -662,6 +686,9 @@ const TIPS = [
   'Towns farm the open plains round them and grow from village to town to city: more people, more recruits. Soldiers who stay at a fort strengthen it.',
   'Paths your soldiers walk a lot turn into tracks and then roads, and armies march faster on them.',
   'Want to lead an army yourself? Click its badge, then right-click where it should go.',
+  'Brown ⚒ badges are workers: your people, out building villages, forts, watchtowers and roads. They run from enemies, so guard them.',
+  'Places get names once people have lived there a while. Big towns far from the capital, or cut off, may rebel ✊: send soldiers to take them back.',
+  'This is a kingdom, not a match: if your capital falls, the court moves to your biggest town. You only lose when you have no town left.',
 ];
 let tip = 0;
 function showTip(): void {
@@ -676,7 +703,7 @@ function showTip(): void {
 function showControls(): void {
   help.className = '';
   help.innerHTML =
-    '<kbd>1</kbd>–<kbd>5</kbd> goals and buildings · <b>click</b> a badge to pick an army · <b>drag</b> a box for several · <b>right-click</b> lead them there · <kbd>L</kbd> hand back to the generals<br>' +
+    '<kbd>1</kbd>–<kbd>6</kbd> goals and buildings · <b>click</b> a badge to pick an army · <b>drag</b> a box for several · <b>right-click</b> lead them there · <kbd>L</kbd> hand back to the generals<br>' +
     '<kbd>WASD</kbd>/arrows/edges pan · wheel zoom · <kbd>M</kbd> whole map · <kbd>Tab</kbd> next army · <kbd>Space</kbd> pause · <kbd>-</kbd>/<kbd>=</kbd> speed · click a message to look';
 }
 showTip();
@@ -687,10 +714,10 @@ function showEnd(): void {
   endBox.hidden = false;
   endBox.innerHTML =
     `<div><h1>${won ? 'Victory' : 'Defeat'}</h1>` +
-    `<div>${won ? 'The enemy capital has fallen.' : 'Your capital has fallen.'} Match time ${clock(o.tick)}.</div>` +
+    `<div>${won ? 'The enemy kingdom has fallen: they have no capital and no town left.' : 'Your kingdom has fallen: no capital and no town left.'} It lasted until ${calendar(o.tick)}.</div>` +
     `<div>Your losses ${fmt(state.sides[me].lost)} · enemy losses ${fmt(state.sides[foe].lost)}</div>` +
     `<div class="muted">RTS 2D ${VERSION} · seed ${seed}</div>` +
-    `<button id="again">New match</button><button id="look">Keep looking</button></div>`;
+    `<button id="again">New kingdom</button><button id="look">Keep looking</button></div>`;
   document.getElementById('again')!.onclick = () => {
     params.set('seed', String(Math.floor(Math.random() * 1e6)));
     location.search = params.toString();

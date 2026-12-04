@@ -51,7 +51,7 @@ export function armyColor(a: Army): string {
   return `rgb(${armyRgb(a).join(',')})`;
 }
 /** Each unit type a little lighter or darker than its army's colour. */
-const KIND_TINT = [0, 0.25, 0.5, -0.35];
+const KIND_TINT = [0, 0.25, 0.5, -0.35, 0.65];
 function tint([r, g, b]: [number, number, number], t: number): string {
   const f = (v: number) => Math.round(t >= 0 ? v + (255 - v) * t : v * (1 + t));
   return `rgb(${f(r)},${f(g)},${f(b)})`;
@@ -530,8 +530,8 @@ export class View {
     const done = st.progress >= 1;
     const r = Math.max(9, Math.min(18, z * 1.4)) * (0.85 + 0.15 * st.level);
     ctx.globalAlpha = done ? 1 : 0.55;
-    ctx.fillStyle = `rgb(${SIDE_RGB[st.side].join(',')})`;
-    ctx.strokeStyle = '#111';
+    ctx.fillStyle = st.rebel ? 'rgb(120,120,110)' : `rgb(${SIDE_RGB[st.side].join(',')})`;
+    ctx.strokeStyle = st.rebel ? '#e8d24a' : '#111';
     ctx.lineWidth = 2;
     ctx.beginPath();
     if (st.kind === 'fort') ctx.rect(sx - r, sy - r, r * 2, r * 2);
@@ -542,15 +542,20 @@ export class View {
     ctx.font = `${Math.round(r * 1.2)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(st.kind === 'fort' ? ['🛡', '🏰', '🏯'][st.level - 1] : ['🏠', '🏘', '🏙'][st.level - 1], sx, sy + 1);
-    if (done) {
-      // Level (forts) or people (towns) under the icon.
-      const label = st.kind === 'fort' ? ['I', 'II', 'III'][st.level - 1] : st.people >= 1000 ? `${(st.people / 1000).toFixed(1)}k` : `${Math.round(st.people)}`;
+    ctx.fillText(st.kind === 'tower' ? '🗼' : st.kind === 'fort' ? ['🛡', '🏰', '🏯'][st.level - 1] : ['🏠', '🏘', '🏙'][st.level - 1], sx, sy + 1);
+    if (st.rebel) {
+      ctx.font = `${Math.round(r)}px sans-serif`;
+      ctx.fillText('✊', sx + r, sy - r);
+    }
+    if (done && st.kind !== 'tower') {
+      // Name (once it has one), then level (forts) or people (towns) under the icon.
+      const count = st.kind === 'fort' ? ['I', 'II', 'III'][st.level - 1] : st.people >= 1000 ? `${(st.people / 1000).toFixed(1)}k` : `${Math.round(st.people)}`;
+      const label = st.rebel ? `Free ${st.name || 'town'} · ${count}` : st.name ? `${st.name} · ${count}` : count;
       ctx.font = 'bold 10px sans-serif';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,0.85)';
       ctx.strokeText(label, sx, sy + r + 8);
-      ctx.fillStyle = '#f6efd8';
+      ctx.fillStyle = st.rebel ? '#f2e08a' : '#f6efd8';
       ctx.fillText(label, sx, sy + r + 8);
     }
     if (!done) {
@@ -609,7 +614,7 @@ export class View {
       ctx.setLineDash([]);
     }
     const n = a.count >= 10000 ? `${(a.count / 1000).toFixed(0)}k` : a.count >= 1000 ? `${(a.count / 1000).toFixed(1)}k` : `${Math.round(a.count)}`;
-    const name = a.garrison ? '♜' : mine ? `${a.manual ? '✋' : ''}${a.label}` : '';
+    const name = a.garrison ? '♜' : a.civilian ? '⚒' : mine ? `${a.manual ? '✋' : ''}${a.label}` : '';
     const text = name ? `${name}  ${n}` : n;
     const big = 11 + Math.min(5, Math.log10(Math.max(10, a.count)) * 1.3);
     ctx.font = `bold ${Math.round(big)}px sans-serif`;
@@ -618,8 +623,8 @@ export class View {
     const bh = big + 7;
     const bx = sx - bw / 2;
     const by = sy - bh / 2;
-    ctx.fillStyle = armyColor(a);
-    ctx.strokeStyle = sel ? '#fff2a0' : 'rgba(0,0,0,0.85)';
+    ctx.fillStyle = a.civilian ? '#6f6250' : armyColor(a);
+    ctx.strokeStyle = sel ? '#fff2a0' : a.civilian ? `rgb(${SIDE_RGB[a.side].join(',')})` : 'rgba(0,0,0,0.85)';
     ctx.lineWidth = sel ? 3 : 1.5;
     ctx.beginPath();
     ctx.roundRect(bx, by, bw, bh, 5);
@@ -717,8 +722,8 @@ export class View {
     const perDot = Math.max(1, visible / 25000, 3 / Math.max(1, z / 4));
     const d = Math.max(1.5, Math.min(4.5, z / 6));
     // Mark size per type: swordsmen square, spearmen tall, archers small, cavalry wide.
-    const shapeW = [d, d * 0.55, d * 0.75, d * 1.7];
-    const shapeH = [d, d * 1.6, d * 0.75, d * 1.1];
+    const shapeW = [d, d * 0.55, d * 0.75, d * 1.7, d * 0.6];
+    const shapeH = [d, d * 1.6, d * 0.75, d * 1.1, d * 0.6];
     const dir = new Float32Array(2);
     for (const a of s.armies) {
       if (a.x0 > a.x1) continue;

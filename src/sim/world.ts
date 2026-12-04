@@ -13,6 +13,8 @@ import { boxSum } from './grid';
 import { passable, tileOf } from './map';
 import type { Side, SimState } from './state';
 import { updateFortCover, updateLand } from './structures';
+import { applyCommand } from './armies';
+import { buildField } from './field';
 
 let infl: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
 let connected: [Uint8Array, Uint8Array] = [new Uint8Array(0), new Uint8Array(0)];
@@ -62,7 +64,7 @@ export function updateTerritory(s: SimState): void {
       for (let x = Math.floor(st.x - R); x <= Math.floor(st.x + R); x++) {
         if (x < 0 || y < 0 || x >= size || y >= size) continue;
         const i = y * size + x;
-        if (passable(s.map, i) && Math.hypot(x + 0.5 - st.x, y + 0.5 - st.y) <= R) own[i] = st.side;
+        if (passable(s.map, i) && Math.hypot(x + 0.5 - st.x, y + 0.5 - st.y) <= R) own[i] = st.rebel ? -1 : st.side;
       }
   }
   updateFortCover(s);
@@ -99,7 +101,7 @@ export function updateTerritory(s: SimState): void {
     head = 0;
     tail = 0;
     for (const st of s.structures) {
-      if (st.side !== side || st.kind !== 'town' || st.progress < 1) continue;
+      if (st.side !== side || st.kind !== 'town' || st.progress < 1 || st.rebel) continue;
       const i = tileOf(s.map, st);
       if (con[i] || sup[i]) continue;
       sup[i] = 1;
@@ -163,7 +165,7 @@ export function updateTerritory(s: SimState): void {
     let cap = 0;
     let people = 0;
     for (const st of s.structures) {
-      if (st.side !== side || st.kind !== 'town' || st.progress < 1) continue;
+      if (st.side !== side || st.kind !== 'town' || st.progress < 1 || st.rebel) continue;
       people += st.people;
       if (!con[tileOf(s.map, st)]) continue;
       towns++;
@@ -219,8 +221,31 @@ export function cutOffLosses(s: SimState): void {
   }
 }
 
+/**
+ * A fallen capital is not the end: the court moves to the kingdom's biggest
+ * town. A kingdom with no town left has fallen.
+ */
 export function checkOutcome(s: SimState): void {
   if (s.outcome) return;
-  for (const side of [0, 1] as const)
-    if (s.sides[side].capitalHp <= 0) s.outcome = { winner: (1 - side) as Side, tick: s.tick };
+  for (const side of [0, 1] as const) {
+    const st = s.sides[side];
+    if (st.capitalHp > 0) continue;
+    const town = s.structures
+      .filter((t) => t.side === side && t.kind === 'town' && t.progress >= 1 && !t.rebel)
+      .sort((p, q) => q.people - p.people || p.id - q.id)[0];
+    if (!town) {
+      s.outcome = { winner: (1 - side) as Side, tick: s.tick };
+      return;
+    }
+    s.structures.splice(s.structures.indexOf(town), 1);
+    const b = s.map.bases[side];
+    b.x = town.x;
+    b.y = town.y;
+    s.home[side] = buildField(s.map, b.x, b.y);
+    st.capitalHp = cfg.capital.hp * cfg.kingdom.newCapitalHp;
+    const g = s.armies.find((a) => a.side === side && a.garrison);
+    if (g) applyCommand(s, { type: 'move', side, army: g.id, x: b.x, y: b.y, mode: 'attack' });
+    s.events.push({ side, text: 'Your capital has fallen! The court moves to your biggest town.', x: b.x, y: b.y });
+    s.events.push({ side: (1 - side) as Side, text: 'The enemy capital has fallen! Their court flees to another town.', x: b.x, y: b.y });
+  }
 }

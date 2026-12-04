@@ -199,10 +199,32 @@ export function fight(s: SimState): void {
     else st.capitalHp = Math.min(cc.hp, st.capitalHp + cc.regenPerSecond * DT);
   }
 
+  // Free (rebel) towns: their militia shoots soldiers of both sides nearby.
+  for (const st of s.structures) {
+    if (!st.rebel) continue;
+    const rc = cfg.rebellion;
+    const R = rc.militiaRange;
+    const dps = (rc.militiaDpsPer1000People * st.people) / 1000;
+    for (const e of [0, 1] as const) {
+      const enemy = s.tot[e];
+      let n = 0;
+      for (let y = Math.max(0, Math.floor(st.y - R)); y <= Math.min(size - 1, Math.floor(st.y + R)); y++)
+        for (let x = Math.max(0, Math.floor(st.x - R)); x <= Math.min(size - 1, Math.floor(st.x + R)); x++) n += enemy[y * size + x];
+      if (n <= 0) continue;
+      const per = (dps * DT) / n;
+      for (let y = Math.max(0, Math.floor(st.y - R)); y <= Math.min(size - 1, Math.floor(st.y + R)); y++)
+        for (let x = Math.max(0, Math.floor(st.x - R)); x <= Math.min(size - 1, Math.floor(st.x + R)); x++) {
+          const j = y * size + x;
+          if (enemy[j] <= 0) continue;
+          for (let d = 0; d < K; d++) dmg[e][d][j] += per * s.totK[e][d][j];
+        }
+    }
+  }
+
   // Fort towers shoot enemies in range (damage shared over them).
   for (const st of s.structures) {
-    if (st.kind !== 'fort' || st.progress < 1) continue;
-    const fc = cfg.structures.fort;
+    if (st.kind === 'town' || st.progress < 1) continue;
+    const fc = cfg.structures[st.kind];
     const e = 1 - st.side;
     const enemy = s.tot[e];
     const R = fc.towerRange[st.level - 1];

@@ -16,15 +16,30 @@
 //    tracks, then roads, which are faster to march on and which new routes
 //    follow. Traffic fades; roads stay.
 
-import { cfg, DT, T, TPS } from './config';
+import { cfg, DT, KIND, T, TPS } from './config';
 import { passable, tileOf } from './map';
+import { nextFloat } from './rng';
 import type { Side, SimState, Structure, StructureKind } from './state';
 
 /** Per tile, the level (1..3) of the best finished fort of each side covering it; 0 none. Rebuilt with territory. */
 export let fortCover: [Uint8Array, Uint8Array] = [new Uint8Array(0), new Uint8Array(0)];
 
-export function structureName(st: { kind: StructureKind; level: number }): string {
-  return cfg.structures[st.kind].levelNames[Math.max(0, Math.min(2, st.level - 1))];
+export function structureName(st: { kind: StructureKind; level: number; name?: string }): string {
+  const kind = cfg.structures[st.kind].levelNames[Math.max(0, Math.min(2, st.level - 1))];
+  return st.name ? `${kind} of ${st.name}` : kind;
+}
+
+const START = ['Ash', 'Bar', 'Bram', 'Cal', 'Thorn', 'Elder', 'Crow', 'Dun', 'Wyn', 'Fen', 'Hal', 'Kel', 'Lin', 'Mar', 'Nor', 'Os', 'Pen', 'Ros', 'Sel', 'Tam', 'Ul', 'Wex', 'Yar', 'Whit'];
+const END = ['ford', 'wick', 'by', 'ton', 'dale', 'mere', 'bury', 'stead', 'ham', 'holt', 'well', 'gate', 'mouth', 'field', 'thorpe', 'haven'];
+const FORT_END = ['hold', 'keep', 'watch', 'guard', 'wall', 'tor'];
+
+/** A new place name, not yet used by any structure. */
+function placeName(s: SimState, fort: boolean): string {
+  const ends = fort ? FORT_END : END;
+  let name = '';
+  for (let t = 0; t < 40 && (!name || s.structures.some((q) => q.name === name)); t++)
+    name = START[Math.floor(nextFloat(s.rng) * START.length)] + ends[Math.floor(nextFloat(s.rng) * ends.length)];
+  return name;
 }
 export function maxHp(st: { kind: StructureKind; level: number }): number {
   return cfg.structures[st.kind].hp[st.level - 1];
@@ -35,7 +50,7 @@ export function addStructure(s: SimState, side: Side, kind: StructureKind, x: nu
   const c = cfg.structures;
   const i = tileOf(s.map, { x, y });
   if (!passable(s.map, i)) return null;
-  const mine = s.structures.filter((t) => t.side === side && t.kind === kind);
+  const mine = s.structures.filter((t) => t.side === side && t.kind === kind && !t.rebel);
   if (mine.length >= c[kind].max) return null;
   if (s.structures.some((t) => Math.hypot(t.x - x, t.y - y) < c.minSpacing)) return null;
   for (const b of s.map.bases) if (Math.hypot(b.x - x, b.y - y) < c.minSpacing) return null;
@@ -48,9 +63,12 @@ export function addStructure(s: SimState, side: Side, kind: StructureKind, x: nu
     progress: 0,
     hp: c[kind].hp[0] * 0.25,
     ordered,
+    rebel: false,
     level: 1,
     work: 0,
     people: 0,
+    age: 0,
+    name: '',
   };
   s.structures.push(st);
   return st;
@@ -61,19 +79,34 @@ export function updateStructures(s: SimState): void {
   const size = s.map.size;
   const R = c.workRadius;
   for (const st of [...s.structures]) {
+    if (st.progress >= 1) {
+      st.age += DT;
+      if (!st.name && st.kind !== 'tower' && st.age >= c.nameAfterSeconds) {
+        st.name = placeName(s, st.kind === 'fort');
+        s.events.push({ side: st.side, text: `Your people have named a ${structureName({ ...st, name: '' })}: ${st.name}.`, x: st.x, y: st.y });
+      }
+    }
+    if (st.rebel) {
+      rebelTown(s, st);
+      continue;
+    }
     const kc = c[st.kind];
     const own = s.tot[st.side];
     const foe = s.tot[1 - st.side];
+    const ownWorkers = s.totK[st.side][KIND.WORKER];
     let mine = 0;
+    let civ = 0;
     let theirs = 0;
     const cx = Math.floor(st.x);
     const cy = Math.floor(st.y);
     for (let y = Math.max(0, cy - R); y <= Math.min(size - 1, cy + R); y++)
       for (let x = Math.max(0, cx - R); x <= Math.min(size - 1, cx + R); x++) {
         mine += own[y * size + x];
+        civ += ownWorkers[y * size + x];
         theirs += foe[y * size + x];
       }
-    const workers = Math.min(mine, c.maxWorkers);
+    // Workers build several times as fast as soldiers.
+    const workers = Math.min(mine - civ, c.maxWorkers) + Math.min(civ, c.maxWorkers) * cfg.workers.buildSpeed;
     const full = maxHp(st);
     if (st.progress < 1 && mine > 0) {
       const work = (workers * DT) / kc.buildCost;
@@ -96,12 +129,70 @@ export function updateStructures(s: SimState): void {
     if (theirs > 1 && mine < 1) {
       st.hp -= theirs * c.damagePerEnemy * DT;
       if (st.kind === 'town') st.people *= 1 - c.town.siegeLossPerSecond * DT;
-      if (st.hp <= 0) {
+      if (st.hp <= 0 && st.kind === 'town' && st.progress >= 1) {
+        // A town is taken, not razed: the border moves.
+        const taker = (1 - st.side) as Side;
+        s.events.push({ side: st.side, text: `Your ${structureName(st)} was taken by the enemy!`, x: st.x, y: st.y });
+        s.events.push({ side: taker, text: `You took an enemy ${structureName(st)}.`, x: st.x, y: st.y });
+        st.side = taker;
+        st.people *= cfg.rebellion.keepPeople;
+        st.hp = maxHp(st) * 0.25;
+      } else if (st.hp <= 0) {
         s.structures.splice(s.structures.indexOf(st), 1);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was destroyed!`, x: st.x, y: st.y });
         s.events.push({ side: (1 - st.side) as Side, text: `You destroyed an enemy ${structureName(st)}.`, x: st.x, y: st.y });
       }
     } else if (st.progress >= 1 && theirs <= 1) st.hp = Math.min(full, st.hp + c.regenPerSecond * DT);
+  }
+}
+
+/** A free (rebel) town: soldiers of either side at it wear it down; it goes to whoever has more there. */
+function rebelTown(s: SimState, st: Structure): void {
+  const c = cfg.structures;
+  const size = s.map.size;
+  const R = c.workRadius;
+  const n = [0, 0];
+  const cx = Math.floor(st.x);
+  const cy = Math.floor(st.y);
+  for (let y = Math.max(0, cy - R); y <= Math.min(size - 1, cy + R); y++)
+    for (let x = Math.max(0, cx - R); x <= Math.min(size - 1, cx + R); x++) {
+      n[0] += s.tot[0][y * size + x];
+      n[1] += s.tot[1][y * size + x];
+    }
+  if (n[0] + n[1] > 1) {
+    st.hp -= (n[0] + n[1]) * c.damagePerEnemy * DT;
+    if (st.hp <= 0) {
+      const taker: Side = n[0] >= n[1] ? 0 : 1;
+      const was = st.side;
+      st.side = taker;
+      st.rebel = false;
+      st.people *= cfg.rebellion.keepPeople;
+      st.hp = maxHp(st) * 0.25;
+      s.events.push({ side: taker, text: was === taker ? 'The rebellion is put down; the town is yours again.' : 'You took a free town.', x: st.x, y: st.y });
+      s.events.push({ side: (1 - taker) as Side, text: 'The enemy took a free town.', x: st.x, y: st.y });
+    }
+  } else st.hp = Math.min(maxHp(st), st.hp + c.regenPerSecond * DT);
+}
+
+/** Big towns may rise up. Checked every `checkEverySeconds`. */
+function rebellions(s: SimState, supplied: (side: Side, i: number) => boolean): void {
+  const r = cfg.rebellion;
+  if (!s.rebellion || s.tick === 0 || s.tick % (r.checkEverySeconds * TPS) !== 0) return;
+  for (const st of s.structures) {
+    if (st.kind !== 'town' || st.rebel || st.progress < 1 || st.people < r.minPeople) continue;
+    const home = s.map.bases[st.side];
+    let guards = 0;
+    const size = s.map.size;
+    for (let y = Math.max(0, Math.floor(st.y) - 4); y <= Math.min(size - 1, Math.floor(st.y) + 4); y++)
+      for (let x = Math.max(0, Math.floor(st.x) - 4); x <= Math.min(size - 1, Math.floor(st.x) + 4); x++) guards += s.tot[st.side][y * size + x];
+    let chance = r.chance * (st.people / r.chancePeople) * (1 + Math.hypot(st.x - home.x, st.y - home.y) * r.distanceFactor);
+    if (guards >= r.guardedSoldiers) chance *= r.guardedFactor;
+    if (!supplied(st.side, tileOf(s.map, st))) chance *= r.cutOffFactor;
+    if (nextFloat(s.rng) >= chance) continue;
+    st.rebel = true;
+    st.hp = maxHp(st);
+    s.events.push({ side: st.side, text: `Your ${structureName(st)} has rebelled! It is a free town now.`, x: st.x, y: st.y });
+    s.events.push({ side: (1 - st.side) as Side, text: `An enemy ${structureName(st)} has rebelled against them.`, x: st.x, y: st.y });
   }
 }
 
@@ -121,8 +212,9 @@ export function updateLand(s: SimState, supplied: (side: Side, i: number) => boo
   // Farms on land no longer the farmer's burn.
   for (let i = 0; i < N; i++) if (farm[i] >= 0 && own[i] !== farm[i]) farm[i] = -1;
 
+  rebellions(s, supplied);
   for (const st of s.structures) {
-    if (st.kind !== 'town' || st.progress < 1) continue;
+    if (st.kind !== 'town' || st.progress < 1 || st.rebel) continue;
     const R = tc.farmRadius[st.level - 1];
     const cx = Math.floor(st.x);
     const cy = Math.floor(st.y);
