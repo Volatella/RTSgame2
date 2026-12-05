@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–22: wars on every landscape, follow camera)
 
+0.10.27: `View.drawFire` (view only, `cfg.fire`) draws flames and smoke puffs, from `drawSiege` (walls under `siegeBurnBelow` or breached) and `drawRuins` (age under `ruinSmokeSeconds`). Dev helpers: `?cam=x,y,zoom`; `window.rts` is the state in dev builds.
+
 0.10.26: battles are named in the sim (`ChronicleEntry.name`, `.dead`; ordinals by place). `View.drawMemorials` draws a stone per battle with at least `chronicle.memorialDeaths` dead, keeping only the biggest within `memorialSpacing`. Dev URL param `?warp=<seconds>` steps the sim before the first frame.
 
 0.10.25: the top-bar buttons are icon-only (📜 🎥), so the bar fits on one line at 1400 px.

@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.27: towns burn
+- **Fire and smoke:** a besieged town catches fire once its walls are badly damaged, and blazes when they are breached. A razed town or fort keeps burning, then smoulders for two minutes, with smoke rising and drifting off on the wind.
+- For testing: `&cam=x,y,zoom` in the address starts the camera there.
+
 ## v0.10.26: named battles and battlefield memorials
 - **Battles now have names:** "The Battle of Dunholt", then "The Second Battle of Dunholt" when the fighting comes back there. The chronicle and the champion news use them.
 - **A memorial stone marks where every big battle was fought** (300 or more fell). It shows the battle's name, and when you zoom in, the year and how many fell. The great battles get a bigger, golden-lettered stone. Over a long game, the map fills with its own history.
