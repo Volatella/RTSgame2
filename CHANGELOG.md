@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.75: notes
+- HANDOFF.md: checks that the Guard really fights at the front (it is in contact several times as often as ordinary soldiers), even when the side panel shows 0 there. No change to the game.
+
 ## v0.10.74: the Guard's banner
 - Each kingdom's Guard carries a gold pennant on the map with its size (★ Guard 1.1k), so you can follow your best soldiers.
 
