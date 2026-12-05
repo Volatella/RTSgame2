@@ -2273,6 +2273,35 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, view: View, s: SimSta
     ctx.fillStyle = SIDE_CSS[d.side];
     ctx.fillRect((d.x + 0.5) * k - 1.5, (d.y + 0.5) * k - 1.5, 3, 3);
   }
+  // Raid parties: a dashed line to the town they ride for, a dot for the party, a flicker of fire where they burn.
+  for (const a of s.armies) {
+    if (a.raid === undefined || a.x0 > a.x1) continue;
+    const t = s.structures.find((q) => q.id === a.raid);
+    const px = ((a.x0 + a.x1 + 1) / 2) * k;
+    const py = ((a.y0 + a.y1 + 1) / 2) * k;
+    if (t && !a.raidHome) {
+      ctx.strokeStyle = SIDE_CSS[a.side];
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(t.x * k, t.y * k);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (a.raidAt !== undefined && a.raidAt >= 0) {
+        ctx.fillStyle = `rgba(255,${120 + Math.round(80 * Math.sin(performance.now() / 120))},40,0.9)`;
+        ctx.beginPath();
+        ctx.arc(t.x * k, t.y * k, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = SIDE_CSS[a.side];
+    ctx.strokeStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
   // Breakthroughs and flanking marches: small arrows in the kingdom's colour.
   for (const side of SIDES)
     for (const n of s.sides[side].needs) {

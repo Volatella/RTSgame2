@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.91: raids on the minimap
+- The minimap shows each raid party as a dot in its kingdom's colour, with a dashed line to the town it rides for, and a flicker of fire on a town being raided.
+
 ## v0.10.90: notes
 - HANDOFF.md: five ways of getting more raids through to their towns were tried on a second map (seed 777) and none helped, so none is in the game. Written up for later.
 
