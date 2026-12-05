@@ -1,10 +1,11 @@
-// Waystations: depots the workers raise along busy roads far from towns, so
-// soldiers at a distant front stay in supply (the healing and supply field
+// Waystations: depots the workers raise on roads near soldiers who are out of
+// supply, so a distant front stays fed (the healing and supply field
 // counts them as places, like towns and forts). Enemies who reach one, or
 // take the land under it, burn it. A handful per kingdom; no per-soldier work.
 
 import { chronicle, nearPlace } from './chronicle';
 import { cfg, T, TPS } from './config';
+import { boxSum } from './grid';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState } from './state';
 import { updateHealFields } from './wounded';
 
@@ -52,29 +53,46 @@ export function updateDepots(s: SimState): void {
   }
 }
 
-/** The busy road tile of ours furthest from supply (but not past the far edge), clear of foes and other depots. */
+let hungry = new Float32Array(0);
+let near = new Float32Array(0);
+
+/**
+ * The road tile of ours with the most hungry soldiers of ours (out of supply)
+ * within `reach` tiles, if enough: clear of foes, off the water, and away
+ * from other waystations, towns and forts.
+ */
 function bestSpot(s: SimState, side: Side): number {
   const c = cfg.depots;
   const size = s.map.size;
+  const N = size * size;
+  if (hungry.length !== N) {
+    hungry = new Float32Array(N);
+    near = new Float32Array(N);
+  }
   const F = s.healField[side];
+  const mine = s.tot[side];
+  const sNear = cfg.supply.near;
+  let any = false;
+  for (let i = 0; i < N; i++) {
+    const v = mine[i] > 0 && F[i] > sNear ? mine[i] : 0;
+    hungry[i] = v;
+    if (v > 0) any = true;
+  }
+  if (!any) return -1;
+  boxSum(hungry, near, size, c.reach);
   const own = s.owner;
   const road = s.road;
-  const traffic = s.traffic;
   const ter = s.map.terrain;
   const foe = s.foe[side];
-  const minD = cfg.supply.near * c.minSupplyShare;
-  const maxD = cfg.supply.far * c.maxSupplyShare;
   const gap2 = c.spacing * c.spacing;
   const others = s.depots ?? [];
   let best = -1;
-  let bestV = 0;
-  for (let i = 0; i < own.length; i++) {
-    if (own[i] !== side || road[i] === 0 || traffic[i] < c.minTraffic) continue;
-    const d = F[i];
-    if (!(d >= minD && d <= maxD) || foe[i] > 0) continue;
+  let bestV = c.minHungry;
+  for (let i = 0; i < N; i++) {
+    const v = near[i];
+    if (v <= bestV || own[i] !== side || road[i] === 0 || foe[i] > 0) continue;
     const t = ter[i];
     if (t === T.RIVER || t === T.FORD || t === T.WATER || t === T.BRIDGE) continue;
-    if (d <= bestV) continue;
     const x = i % size;
     const y = (i - x) / size;
     let clear = true;
@@ -85,13 +103,13 @@ function bestSpot(s: SimState, side: Side): number {
       }
     if (!clear) continue;
     for (const st of s.structures)
-      if ((st.x - x - 0.5) * (st.x - x - 0.5) + (st.y - y - 0.5) * (st.y - y - 0.5) < gap2 / 4) {
+      if (st.kind !== 'tower' && (st.x - x - 0.5) * (st.x - x - 0.5) + (st.y - y - 0.5) * (st.y - y - 0.5) < gap2 / 4) {
         clear = false;
         break;
       }
     if (!clear) continue;
     best = i;
-    bestV = d;
+    bestV = v;
   }
   return best;
 }

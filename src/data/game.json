@@ -260,12 +260,11 @@
     ]
   },
   "depots": {
-    "//": "Waystations: every everySeconds each kingdom may raise one (at most maxPerKingdom) on its busiest-enough road tile (traffic at least minTraffic) that lies furthest from supply, between minSupplyShare x supply.near and maxSupplyShare x supply.far road distance, at least `spacing` tiles from other waystations (half that from towns and forts). It counts as a place of supply and healing. It burns when the land is lost or more than burnEnemy foes stand on it; smoke shows for smokeSeconds.",
+    "//": "Waystations: every everySeconds each kingdom may raise one (at most maxPerKingdom) on the road tile of its own with the most of its soldiers out of supply (beyond supply.near) within `reach` tiles, if at least minHungry; clear of foes, at least `spacing` tiles from other waystations (half that from towns and forts). It counts as a place of supply and healing. It burns when the land is lost or more than burnEnemy foes stand on it; smoke shows for smokeSeconds.",
     "everySeconds": 20,
     "maxPerKingdom": 4,
-    "minTraffic": 200,
-    "minSupplyShare": 0.6,
-    "maxSupplyShare": 2,
+    "reach": 14,
+    "minHungry": 150,
     "spacing": 18,
     "burnEnemy": 2,
     "smokeSeconds": 60
