@@ -48,7 +48,7 @@ export function updateWeatherNews(s: SimState): void {
   const was = weather(s.tick - TPS);
   const x = s.map.size / 2;
   if (now.rain >= at && was.rain < at)
-    for (const side of SIDES) s.events.push({ side, text: 'Heavy rain sweeps the land: bowstrings slacken and the roads turn to mud.', x, y: x });
+    for (const side of SIDES) s.events.push({ side, text: 'Heavy rain sweeps the land: bowstrings slacken, the roads turn to mud and the rivers flood (only bridges cross them easily).', x, y: x });
   if (now.snow >= at && was.snow < at)
     for (const side of SIDES) s.events.push({ side, text: 'A snowstorm blows in: marching is slow and arrows fly short.', x, y: x });
 }

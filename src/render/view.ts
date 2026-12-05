@@ -19,6 +19,7 @@ import { SIDES, type Army, type Side, type Siege, type SimState, type Structure,
 import { kindCfg, wildCentre } from '../sim/wild';
 import { drawTerrain, repaintTiles } from './terrainImage';
 import { Sky } from './sky';
+import { weather } from '../sim/weather';
 import { championTitle, type Champion } from '../sim/champions';
 import { rulerTitle } from '../sim/rulers';
 
@@ -165,6 +166,8 @@ export class View {
   private autumn: HTMLCanvasElement;
   /** Ice over the rivers and fords, shown in winter; rebuilt when the terrain changes. */
   private ice: HTMLCanvasElement | null = null;
+  /** Floodwater over the rivers and fords, shown in a downpour (see weather.floodAt). */
+  private flood: HTMLCanvasElement | null = null;
 
   constructor(private s: SimState) {
     const size = s.map.size;
@@ -531,6 +534,7 @@ export class View {
       }
       this.s.cleared.length = 0;
       this.ice = null;
+      this.flood = null;
     }
     ctx.imageSmoothingEnabled = z < 4;
     ctx.drawImage(this.terrain, 0, 0, size, size);
@@ -551,6 +555,14 @@ export class View {
       if (frost > 0) {
         ctx.fillStyle = `rgba(232,240,250,${(0.32 * Math.min(1, frost)).toFixed(3)})`;
         ctx.fillRect(0, 0, size, size);
+      }
+      // Flooded rivers in a downpour: swollen, muddy water (slow to wade).
+      const rain = weather(this.s.tick).rain;
+      const fa = cfg.weather.floodAt;
+      if (rain >= fa * 0.8 && frost <= 0) {
+        ctx.globalAlpha = Math.min(1, (rain - fa * 0.8) / (fa * 0.2)) * (0.8 + 0.2 * Math.sin(time * 2.5));
+        ctx.drawImage(this.floodImage(), 0, 0, size, size);
+        ctx.globalAlpha = 1;
       }
       if (frost > 0) {
         // Frozen rivers: armies cross on the ice in winter.
@@ -946,6 +958,44 @@ export class View {
    * name and toll, like the battle sites on an old map. Within a few tiles,
    * only the bloodiest is shown.
    */
+  private floodImage(): HTMLCanvasElement {
+    if (this.flood) return this.flood;
+    const size = this.s.map.size;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(size, size);
+    const ter = this.s.map.terrain;
+    const wet = (t: number) => t === T.RIVER || t === T.FORD;
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x;
+        // The river itself, and the banks beside it under a little water.
+        let on = wet(ter[i]);
+        let bank = false;
+        if (!on && ter[i] !== T.WATER && ter[i] !== T.BRIDGE && ter[i] !== T.MOUNTAIN)
+          for (let dy = -1; dy <= 1 && !bank; dy++)
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = x + dx;
+              const ny = y + dy;
+              if (nx >= 0 && ny >= 0 && nx < size && ny < size && wet(ter[ny * size + nx])) {
+                bank = true;
+                break;
+              }
+            }
+        if (!on && !bank) continue;
+        const n = ((i * 2654435761) >>> 24) & 15;
+        img.data[i * 4] = 120 + n;
+        img.data[i * 4 + 1] = 112 + n;
+        img.data[i * 4 + 2] = 84 + (n >> 1);
+        img.data[i * 4 + 3] = on ? 200 : 90;
+      }
+    g.putImageData(img, 0, 0);
+    this.flood = c;
+    return c;
+  }
+
   private iceImage(): HTMLCanvasElement {
     if (this.ice) return this.ice;
     const size = this.s.map.size;
