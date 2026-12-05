@@ -214,6 +214,11 @@ function think(s: SimState, side: Side): void {
   const folkN = folk?.count ?? 0;
   if (!towns.length) add(home.x, home.y, folkN * f.homeShare, pr.home, 'Home', true);
   for (const t of towns) add(t.x, t.y, Math.max(10, (folkN * f.homeShare * t.people) / people), pr.home, 'Home', true);
+  // Hauling: goods go to the biggest town (the market), and the haulers walk back home after.
+  if (towns.length >= 2) {
+    const market = towns.reduce((p, q) => (q.people > p.people ? q : p));
+    add(market.x, market.y, folkN * f.haulShare, pr.haul, `Hauling goods to ${market.name || 'market'}`, true);
+  }
 
   st.needs = needs;
   if (host) flowTo(s, host, needs.filter((n) => !n.civ), radius);

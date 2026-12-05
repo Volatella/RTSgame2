@@ -351,10 +351,11 @@ export class View {
         sd[o + 3] = 0;
         continue;
       }
-      sd[o] = 70;
-      sd[o + 1] = 34;
-      sd[o + 2] = 26;
-      sd[o + 3] = Math.min(170, v * 6);
+      // Trampled, churned ground (muddy, not bloody).
+      sd[o] = 92;
+      sd[o + 1] = 74;
+      sd[o + 2] = 52;
+      sd[o + 3] = Math.min(90, v * 3);
     }
     this.scarCtx.putImageData(this.scarImg, 0, 0);
   }
@@ -371,7 +372,7 @@ export class View {
       for (let i = 0; i < sc.length; i++) {
         const dd = deaths[i];
         if (dd > 0) sc[i] += dd;
-        else if (sc[i] > 0) sc[i] *= Math.pow(0.9985, ticks);
+        else if (sc[i] > 0) sc[i] *= Math.pow(0.997, ticks);
       }
     }
     if (!drawFx) {
@@ -385,8 +386,8 @@ export class View {
         for (let x = vx0; x <= vx1; x++) {
           const dd = deaths[y * size + x];
           if (dd <= 0) continue;
-          const n = Math.min(3, Math.floor(dd * 1.5 + Math.random()));
-          for (let k = 0; k < n && this.flashes.length < 1500; k++)
+          const n = Math.min(2, Math.floor(dd * 0.6 + Math.random()));
+          for (let k = 0; k < n && this.flashes.length < 500; k++)
             this.flashes.push({ x: x + Math.random(), y: y + Math.random(), t0: now + Math.random() * 0.1 });
         }
     // Artillery shells (every shot this tick that lands or starts on screen).
@@ -658,6 +659,26 @@ export class View {
           if (!road[i]) continue;
           if (x > 0 && y > 0 && road[i - 1] && road[i - size] && road[i - size - 1]) continue;
           keep[i] = road[i];
+        }
+      // Staircases become diagonals: a road tile whose only two neighbours are
+      // one beside it and one above or below it (and so diagonal to each
+      // other) is a stair step; drop it and the road runs straight across.
+      // Its neighbours are kept, so a long staircase turns into one line.
+      const guard = new Uint8Array(size * size);
+      const at = (x: number, y: number) => (x >= 0 && y >= 0 && x < size && y < size ? keep[y * size + x] : 0);
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) {
+          const i = y * size + x;
+          if (!keep[i] || guard[i]) continue;
+          let deg = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && at(x + dx, y + dy)) deg++;
+          if (deg !== 2) continue;
+          const hx = at(x + 1, y) ? 1 : at(x - 1, y) ? -1 : 0;
+          const vy = at(x, y + 1) ? 1 : at(x, y - 1) ? -1 : 0;
+          if (!hx || !vy) continue;
+          keep[i] = 0;
+          guard[y * size + x + hx] = 1;
+          guard[(y + vy) * size + x] = 1;
         }
       const tracks = new Path2D();
       const paved = new Path2D();
@@ -1164,10 +1185,10 @@ export class View {
     const lie = Math.max(1, z * 0.09);
     for (const b of this.bodies) {
       const t = time - b.t0;
-      if (t > 30) continue;
+      if (t > 10) continue;
       this.bodies[keep++] = b;
       if (t < 0) continue;
-      ctx.fillStyle = `rgba(70,22,16,${(0.75 * (1 - t / 30)).toFixed(2)})`;
+      ctx.fillStyle = `rgba(70,40,30,${(0.45 * (1 - t / 10)).toFixed(2)})`;
       const sx = ox + b.x * z;
       const sy = oy + b.y * z;
       if (b.r) ctx.fillRect(sx - lie * 2, sy - lie * 0.6, lie * 4, lie * 1.2);
@@ -1179,7 +1200,8 @@ export class View {
     for (const f of this.flashes) {
       const t = time - f.t0;
       if (t > 0.5) {
-        if (this.bodies.length < 6000) this.bodies.push({ x: f.x, y: f.y, t0: time, r: (f.x * 7 + f.y * 13) % 1 < 0.5 });
+        // Only some of the fallen stay on the ground a while.
+        if (this.bodies.length < 1500 && (f.x * 7.31 + f.y * 3.17) % 1 < 0.3) this.bodies.push({ x: f.x, y: f.y, t0: time, r: (f.x * 7 + f.y * 13) % 1 < 0.5 });
         continue;
       }
       this.flashes[keep++] = f;
@@ -1219,7 +1241,9 @@ export class View {
     // Soldiers per mark: keep the mark count manageable however many are on screen.
     let visible = 0;
     for (let y = vy0; y <= vy1; y++) for (let x = vx0; x <= vx1; x++) visible += s.tot[0][y * size + x] + s.tot[1][y * size + x] + s.tot[2][y * size + x];
-    const perDot = Math.max(1, visible / (z >= 5 ? 25000 : 14000), 3 / Math.max(1, z / 4));
+    // Rounded to a power of two, so the sample does not change (and dots do not flicker) as numbers move.
+    const rawPer = Math.max(1, visible / (z >= 5 ? 25000 : 14000), 3 / Math.max(1, z / 4));
+    const perDot = Math.pow(2, Math.ceil(Math.log2(rawPer) - 0.05));
     const d = Math.max(1.5, Math.min(4.5, z / 6));
     // Mark size per type: swordsmen square, spearmen tall, archers small, cavalry wide.
     const shapeW = [d, d * 0.55, d * 0.75, d * 1.7, d * 0.6, d * 1.9];

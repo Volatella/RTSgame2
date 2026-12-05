@@ -265,6 +265,8 @@ function toast(text: string, at?: { x: number; y: number }): void {
 // ---------- Camera ----------
 const keys = new Set<string>();
 let mouseX = -1;
+/** When the mouse last moved: the land tooltip shows only after it rests a moment, and not for long. */
+let lastMove = -1e9;
 let mouseY = -1;
 function panCamera(dt: number): void {
   const sp = (700 * dt) / cam.zoom;
@@ -321,6 +323,8 @@ let suppressClick = false;
 canvas.addEventListener('mousemove', (e) => {
   mouseX = e.offsetX;
   mouseY = e.offsetY;
+  lastMove = performance.now();
+  hover.hidden = true;
   if (drag) {
     cam.x = drag.cx - (e.offsetX - drag.x) / cam.zoom;
     cam.y = drag.cy - (e.offsetY - drag.y) / cam.zoom;
@@ -621,7 +625,8 @@ function updateHud(): void {
 
 /** What lies under the mouse: the province, its riches and who holds it. */
 function updateHover(): void {
-  if (mouseX < 0) {
+  const still = performance.now() - lastMove;
+  if (mouseX < 0 || still < 800 || still > 4000) {
     hover.hidden = true;
     return;
   }
