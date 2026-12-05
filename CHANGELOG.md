@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.9: see the shock
+- **You can see a fall shake the front.** When a town is taken or a town or fort destroyed, a ring in the winner's colour ripples out from it over the 16 tiles where soldiers lose or take heart. A darker ring in the loser's colour follows just behind it.
+
 ## v0.10.8: a fallen town shakes the front
 - **Losing a town hurts morale.** When a town is taken, or a town or fort destroyed:
   - the losing kingdom's soldiers within 16 tiles lose heart (most right at the place, less further out);

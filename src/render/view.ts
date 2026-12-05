@@ -135,6 +135,8 @@ export class View {
   private arrows: Arrow[] = [];
   private flashes: Flash[] = [];
   private shells: Arrow[] = [];
+  /** Rings rippling out from places that fell. */
+  private ripples: { x: number; y: number; t0: number; winner: Side; loser: Side }[] = [];
   /** Seconds, for animations drawn outside draw()'s own loops. */
   private now = 0;
   private bodies: { x: number; y: number; t0: number; r: boolean }[] = [];
@@ -1407,6 +1409,30 @@ export class View {
       else ctx.fillRect(sx - lie * 0.6, sy - lie * 2, lie * 1.2, lie * 4);
     }
     this.bodies.length = keep;
+    // A place fell: a ring in the winner's colour sweeps out over the morale shock's reach, a darker one in the loser's behind it.
+    for (const sh of this.s.shocks) this.ripples.push({ ...sh, t0: time });
+    this.s.shocks.length = 0;
+    keep = 0;
+    for (const r of this.ripples) {
+      const t = time - r.t0;
+      if (t > 2.5) continue;
+      this.ripples[keep++] = r;
+      if (t < 0) continue;
+      const k = t / 2.5;
+      const R = cfg.morale.fallRadius * z * Math.sqrt(k);
+      const sx = ox + r.x * z;
+      const sy = oy + r.y * z;
+      ctx.lineWidth = Math.max(2, z * 0.5) * (1 - k);
+      ctx.strokeStyle = `rgba(${SIDE_RGB[r.winner].join(',')},${(0.9 * (1 - k)).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(${SIDE_RGB[r.loser].map((v) => Math.round(v * 0.5)).join(',')},${(0.7 * (1 - k)).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, R * 0.8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    this.ripples.length = keep;
     // Flashes: a quick bright spark, then a red speck, then a body.
     keep = 0;
     for (const f of this.flashes) {

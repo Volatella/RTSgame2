@@ -330,6 +330,8 @@ export interface SimState {
   events: GameEvent[];
   /** Tiles whose terrain changed (forest cleared), for the view to repaint; the view empties it. */
   cleared: number[];
+  /** Places that just fell (morale shocks), for the view to draw; the view empties it. */
+  shocks: { x: number; y: number; winner: Side; loser: Side }[];
   outcome: Outcome | null;
 }
 
@@ -419,6 +421,7 @@ export function createState(opts: NewGameOptions): SimState {
     fields: new Map(),
     events: [],
     cleared: [],
+    shocks: [],
     outcome: null,
   };
   for (const sd of SIDES) {
