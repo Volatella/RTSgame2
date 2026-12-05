@@ -2,6 +2,13 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.18: save and load
+- **💾 Save** (right-hand panel, above Settings) keeps your game in the browser. Saving again replaces it.
+- **📂 Load** carries on from your saved game. Hover the button to see what it is and when you saved it.
+- **↺ Autosave:** the game also saves itself every 2 minutes while it runs, so a closed tab or a crash loses little. Load it the same way.
+- Everything is kept: soldiers, towns, the chronicle, champions, claims, beasts, even the weather.
+- Fixed: the Settings box closed itself again a moment after you opened it.
+
 ## v0.10.17: champions
 - **Champions rise in great battles.** When a battle has cost a few hundred lives, the kingdom with most soldiers there may raise a named hero, such as Wulf the Bold or Yrsa Stormborn (at most two per kingdom).
 - A champion is a ⭐ in its kingdom's colour with a golden glow. It rides to wherever its soldiers are fighting hardest, and **the soldiers round it don't break as easily**.
