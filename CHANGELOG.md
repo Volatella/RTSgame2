@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.78: notes
+- HANDOFF.md: a 30-minute test game ran cleanly (no errors, about 19 ms per step late on), and a question for you: all three kingdoms hit the 10,000-soldier limit by minute 15 and stay there, so wars tend to stall. No change to the game.
+
 ## v0.10.77: the wild grows back
 - Forest slowly creeps back over open land that no kingdom holds, so the map keeps changing: towns clear the woods round them, and abandoned or empty country goes back to forest over the years.
 
