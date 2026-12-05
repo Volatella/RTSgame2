@@ -433,6 +433,10 @@
     "cue": 0.35,
     "cueGapSeconds": 3
   },
+  "speed": {
+    "//": "View only. Each frame the sim may take at most frameBudgetMs (at least one tick); if it falls behind, the game runs slower rather than stuttering.",
+    "frameBudgetMs": 30
+  },
   "follow": {
     "//": "The follow-the-action camera (F). Every everySeconds it picks a focus: a battle fought within battleSeconds, else a big moment of the last newsSeconds, else a champion; it glides there (glide: how fast) and zooms to battleZoom or newsZoom (pixels per tile).",
     "everySeconds": 8,

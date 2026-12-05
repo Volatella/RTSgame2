@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.36: smooth at high speed
+- **High speeds no longer make the screen stutter.** Each frame the simulation gets a fixed slice of time. If your computer can't keep up with the speed you picked (late in a big game at 4×), the game runs as fast as it can while the picture stays smooth, and the top bar shows **(max)** next to the speed.
+
 ## v0.10.35: new tips
 - The tips at the bottom of the screen now cover the follow camera (F), the chronicle (C), memorials and champions, and bridges. The controls line lists F and C too.
 
