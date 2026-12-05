@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.33: `burnBridge` in structures.ts: a bridge tile with contact (any side) burns back to river with `bridges.burnPerSecond` odds; road and traffic are reset there. News is at most once per `newsGapSeconds` (`s.bridgeBurnt`). The view keeps `burning` (tile, until) and draws fire there. Seed 12345 Isle: 5 burnings by minute 13.
+
 0.10.32: `drawMinimap` adds crosses for battles with at least `memorialDeaths` dead and a pulsing ring at `chronicle.battle` while it is live.
 
 0.10.31: `bridgeable` now needs, along one axis through the tile, banks within `maxSpan`, a bridge or dry road next to it on that same axis, and no bridge beside it across the axis. So bridges grow as lines (Lakes seed 12345: 10 tiles by minute 12; Isle: 13).
@@ -481,7 +483,7 @@ Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type tha
    - keep per-row "anything here" masks and skip empty rows in fight and morale;
    - share the radius-1 sums between fight and morale (boxSum is linear: the foe sum is the sum of enemy tot sums);
    - think in a Web Worker so drawing never waits.
-2. **Bridges:** (lines across since 0.10.31) burn bridges in war; waystations (depots) along roads extending supply (PLAN Direction 7).
+2. **Bridges:** (lines since 0.10.31; burn in war since 0.10.33) waystations (depots) along roads extending supply (PLAN Direction 7).
 3. **Fronts that bend** (PLAN Phase 9 leftovers): salients, breakthroughs, flanking marches by the generals.
 4. **Plague or famine** as per-tile or per-town rules (ask the user first: it is a new punishing mechanic).
 5. **Heraldry and an art pass**, only when the user asks for art.

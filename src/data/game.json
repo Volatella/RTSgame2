@@ -329,6 +329,9 @@
     "//": "A river or ford tile with at least trafficAt of traffic (see roads), held by a kingdom with no foes on it, becomes a bridge (terrain 'bridge') if it touches a road or a bridge and the river there is at most maxSpan tiles across (dry land on both banks). The first bridge within sameCrossing tiles of no other goes in the chronicle.",
     "trafficAt": 1000,
     "maxSpan": 5,
+    "//burn": "A bridge tile where soldiers are in contact with a foe burns (back to river) with burnPerSecond odds each second. Burning bridges are told at most once every newsGapSeconds.",
+    "burnPerSecond": 0.02,
+    "newsGapSeconds": 90,
     "sameCrossing": 4
   },
   "bands": {
