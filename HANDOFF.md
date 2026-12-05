@@ -1,6 +1,17 @@
 # Handoff
 
-## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
+## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
+
+**Summary of the night for the user (0.10.38 → 0.10.64):**
+- War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
+- A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
+- Fronts that bend: breakthroughs where one side far outnumbers the other, with arrows (0.10.54–56); flanking marches by foot soldiers, with curved arrows (0.10.63).
+- Fixes: soldiers no longer get stuck in lakes (0.10.42).
+- Speed: late game on seed 12345 from about 22 to about 17.5 ms per tick, with the same results (0.10.52, 0.10.53, 0.10.61, 0.10.62).
+- Tried and taken out: winter quarters (0.10.58–59: no winter lull); pulling back cut-off soldiers (never shipped). Both written up below.
+- For the user to decide: courts that move back and forth (courtMoveMargin); how strong breakthroughs and flanks should be (flow.pri.breakthrough 78, footFlank 65).
+
+0.10.64: HANDOFF summary of the night at the top.
 
 0.10.63: flanking marches (ai.ts `think`, auto sides with ≥ `flow.footFlankMinAlive` 4,000): on the busiest front, a 'Turning their flank' need `footFlankOut` (12) tiles to the side with fewer foes and `footFlankBehind` (6) beyond, wanting `footFlankShare` (0.06) of the soldiers at `pri.footFlank` 65. `Need.via` (the point beside the line) makes the view draw a dashed curve through it (`drawBreakthroughs`). Seed 12345, 12 minutes: have 31 of ~550 wanted at pri 58, 49 of ~520 at 72. Untuned. Also: pulling back cut-off soldiers was tried and dropped (see the plan below).
 
