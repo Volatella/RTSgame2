@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.6: a one-line top bar
+- **The top bar fits on one line again** (it had wrapped onto two since the death counter came in). Labels are now icons:
+  - ⚔ soldiers, 🗺 provinces, 👥 people, ✚ wounded, ☠ fallen, ♜ capital, 🤝 alliances, and "+N/s" for recruits.
+  - Hover over any of them for the full explanation.
+
 ## v0.10.5: building sites, fields through the year
 - **Building sites look like work in progress.** A new town, fort or tower starts as staked-out ground with:
   - scaffold poles that rise as the work goes on;

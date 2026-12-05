@@ -1,6 +1,26 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.5, building sites, seasonal fields)
+## Where things stand (Phase 10: v0.10.6, one-line top bar)
+
+0.10.6:
+- Top bar labels are icons, the gap is 12 px and the power bar 70 px. It fits on one line at 1280 px.
+- Profile of a 12-minute game on seed 12345 (15.4 ms per tick on average). Share of tick time:
+
+  | Part | Share |
+  | --- | --- |
+  | `fight` | 20% |
+  | `buildFieldMany` (3 crowd fields per side every `thinkEveryTicks`, plus heal fields) | 20% |
+  | `boxSum` (about 20 a tick) | 16% |
+  | `moveArmy` | 11% |
+  | `moveArmies` | 7% |
+  | `updateMorale` | 6% |
+  | `sumArmies` | 5% |
+
+  Next speed-ups to try:
+  - spread one side's three field builds over different ticks (smaller spikes);
+  - rebuild the civilians' field every second think;
+  - share the archer-range `boxSum` between moveArmies and the arrows pass when the foes haven't changed.
+
 
 0.10.5 (view only):
 - `drawBuilt` with `p < 1` draws a site: ground, poles, timber and stone that shrink with `1 - p`, and a crane from zoom 4 up.
