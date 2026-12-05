@@ -7,7 +7,7 @@
 // pocket collapses. Land pays only while connected: a little for any land,
 // much more inside resource regions (farmland, mines, timber).
 
-import { bonus } from './crafts';
+import { bonus, has } from './crafts';
 import { cfg, DT, K, TPS } from './config';
 import { lossRatio } from './combat';
 import { boxSum } from './grid';
@@ -259,6 +259,9 @@ function updateCourt(s: SimState): void {
       .filter((t) => t.side === side && t.kind === 'town' && t.progress >= 1 && !t.rebel)
       .sort((p, q) => q.people - p.people || p.id - q.id)[0];
     if (!town) continue;
+    // A kingdom is founded only once one of its towns has grown rich: a city
+    // in the making, with a market. Until then the settlers' camp is the seat.
+    if (!st.founded && (town.people < k.foundPeople || !has(town, k.foundBuilding))) continue;
     if (st.founded && (town.people < k.courtMinPeople || town.people < st.courtPeople * k.courtMoveMargin)) continue;
     const b = s.map.bases[side];
     if (!town.name) town.name = placeName(s, false);

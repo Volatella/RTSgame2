@@ -2,6 +2,12 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.8.4: capitals come late, troops come from towns
+- **A capital takes much longer.** Each kingdom starts as a camp of settlers. Its people spread out over open land, and hamlets grow where they go. Those hamlets trade and grow into towns. Only when one town becomes rich (2,000 people and a market) does it become the capital and the kingdom is founded. That takes about 7–8 minutes now (it was 1–3).
+- **Troops refill from towns.** A band near one of your towns (or the capital) is refilled where it stands. The further it is, and especially beyond your border, the more of its recruits have to march out from the nearest town to reach it. Lines pushed far past your border are slow to recover their losses.
+- Fixed: soldiers next to bandits or the dead no longer count as "far from any enemy" (they were marching off at double pace).
+- The tick is cheaper again: about 15 ms in a 16-minute game.
+
 ## v0.8.3: faster
 - The simulation runs about a quarter faster. In the same three-army battle a tick takes 11 ms (was 14.8). Late in a full game it takes about 27 ms (was 37) in the test runner, and a little less in the browser.
 - How: bands far from any enemy move every other tick, twice as far (same pace, half the work); area sums skip empty ground and walk memory in order; morale reuses combat's sums; soldier totals are counted once a tick instead of twice.

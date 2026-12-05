@@ -193,6 +193,12 @@
       { "name": "smithy", "symbol": "⚔", "minPeople": 1400, "work": 450, "room": 1, "growth": 1, "income": 1, "cap": 1.25 }
     ]
   },
+  "replenish": {
+    "//": "Recruits come from the capital and towns. A band within `near` (travel distance) of one is refilled where it stands; from near to far, a falling share is; the rest set out from the nearest town and must march. Beyond the kingdom's border only `beyondBorder` of that share joins in place; out of supply none does.",
+    "near": 15,
+    "far": 60,
+    "beyondBorder": 0.5
+  },
   "blight": {
     "//": "Each death adds perDeath blight to its tile. Every everySeconds blight spreads spreadPerStep of itself to the four tiles round it and fades by fadePerSecond. Above farmBelow farms wither and none are planted; a town's growth is cut by townHit per unit of blight. Where blight tops riseFrom, each check has riseChance of raising risePerBlight undead per unit (at most riseMax); raising them leaves riseSpend of the blight there.",
     "perDeath": 0.05,
@@ -258,6 +264,12 @@
     "fieldCacheSize": 64
   },
   "workers": {
+    "//explore": "Idle worker bands often go to settle open land exploreMin–exploreMax tiles from one of the kingdom's places (share exploreShareUnfounded before the kingdom is founded, exploreShare after), staying settleStaySeconds there.",
+    "exploreShare": 0.3,
+    "exploreShareUnfounded": 0.7,
+    "exploreMin": 12,
+    "exploreMax": 30,
+    "settleStaySeconds": 40,
     "//": "Civilians. They come from the capital and from towns in supply, not from recruit points, and do the building.",
     "capitalPerSecond": 2,
     "perSecondPer1000People": 1,
@@ -321,8 +333,11 @@
     "secondsPerSeason": 60,
     "seasons": ["Spring", "Summer", "Autumn", "Winter"],
     "newCapitalHp": 0.5,
-    "//court": "Each side starts as a camp of settlers, not a capital. The camp is weak (campHp of a capital). The first finished town becomes the capital; after that the court moves to any town with courtMoveMargin times the capital's people (at least courtMinPeople), checked every courtCheckSeconds; the old seat stays as a town. The capital's people grow like a town's toward courtRoom.",
+    "//court": "Each side starts as a camp of settlers, not a capital. The camp is weak (campHp of a capital). The first rich town becomes the capital (see found); after that the court moves to any town with courtMoveMargin times the capital's people (at least courtMinPeople), checked every courtCheckSeconds; the old seat stays as a town. The capital's people grow like a town's toward courtRoom.",
     "campHp": 0.3,
+    "//found": "The kingdom is founded (its first capital) when a town has foundPeople and has built town building number foundBuilding (3 = market).",
+    "foundPeople": 2000,
+    "foundBuilding": 3,
     "courtMoveMargin": 1.5,
     "courtMinPeople": 1500,
     "courtCheckSeconds": 5,

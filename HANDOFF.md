@@ -1,6 +1,23 @@
 # Handoff
 
-## Where things stand (v0.8.3, faster)
+## Where things stand (v0.8.4, capitals come late, troops come from towns)
+
+0.8.4:
+- world.ts `updateCourt`: founding needs a town with `kingdom.foundPeople` and building `foundBuilding` (the market).
+- ai.ts: civilians take the EXPLORE task (−13) to `settleSpot()` (`workers.explore*`, `settleStaySeconds`). Wardens appear once a kingdom has a town.
+- armies.ts `recruit`: `cfg.replenish` (near 15, far 60, beyondBorder 0.5). The share not joining in place spawns at the nearest town/capital and marches.
+- moveArmies: wild bands count as foes in the far-band grid.
+- Tests: a new militia test; the bandit test switches militia off and uses its own band. 13 pass.
+- Seed 12345, 16 minutes: founding at about minutes 7–8, 12 towns each for sides 1 and 2, 30k people, 15 ms per tick.
+
+Next: Phase 9, the war game (PLAN.md):
+- formations with their own will;
+- fronts that bend and break;
+- supply lines and depots;
+- sieges and raiding;
+- then transport and de jure/de facto borders, busier visible civilians, monsters, heroes and veterans.
+
+## v0.8.3 (faster)
 
 0.8.3, speed:
 - armies.ts `moveArmies`: a coarse 8×8 presence grid per side. Bands with no foe within a cell move only on ticks where (tick + id) is even, with a double step; moves are clamped to the soldiers on the tile.

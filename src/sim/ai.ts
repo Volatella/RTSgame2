@@ -38,6 +38,7 @@ const FLEE = -9;
 const STAGE = -10;
 const TRADE = -11;
 const FLANK = -12;
+const EXPLORE = -13;
 const GOAL = -1000; // GOAL - goal id
 const BUILD = -1000000; // BUILD - structure id
 
@@ -155,7 +156,7 @@ function think(s: SimState, side: Side): void {
   // 1c. Wardens: a couple of small quick bands for the bandits and the dead.
   const wc = cfg.wardens;
   let wardens = s.armies.filter((a) => a.side === side && a.warden);
-  if (st.founded) for (let k = wardens.length; k < wc.bands; k++) applyCommand(s, { type: 'flag', side, x: home.x, y: home.y, warden: true });
+  if (towns.length) for (let k = wardens.length; k < wc.bands; k++) applyCommand(s, { type: 'flag', side, x: home.x, y: home.y, warden: true });
   wardens = s.armies.filter((a) => a.side === side && a.warden);
   for (const a of wardens) {
     const level = a.count >= wc.size ? 0 : 2;
@@ -696,6 +697,26 @@ function work(s: SimState, side: Side, bands: Army[], at: (a: Army) => P, take: 
       }
       const stops: { id: number; x: number; y: number; w: number }[] = [{ id: 0, x: home.x, y: home.y, w: s.sides[side].courtPeople + 200 }];
       for (const t of towns) stops.push({ id: t.id, x: t.x, y: t.y, w: t.people });
+      // Settlers spread out: often a band heads off to open land near the
+      // kingdom's places to settle there (its footfall grows a hamlet).
+      const wk = cfg.workers;
+      const explore = s.sides[side].founded ? wk.exploreShare : wk.exploreShareUnfounded;
+      if (cur === EXPLORE && a.arrived < cfg.army.arrivedShare * a.count) {
+        a.doing = 'Settling new land';
+        continue;
+      }
+      if (cur === EXPLORE && (a.holdTicks += cfg.ai.thinkEveryTicks) < wk.settleStaySeconds * TPS) {
+        a.doing = 'Settling new land';
+        continue;
+      }
+      if (nextFloat(s.rng) < explore) {
+        const spot = settleSpot(s, side, stops);
+        if (spot) {
+          a.holdTicks = 0;
+          take(a, EXPLORE, 'Settling new land', spot.x, spot.y);
+          continue;
+        }
+      }
       const away = stops.filter((p) => near(p) > 6);
       if (!away.length) {
         take(a, IDLE, 'Resting in town', home.x - 1, home.y + 1);
@@ -967,6 +988,40 @@ function flankPoint(s: SimState, side: Side, f: Front): P | null {
     return foeStrength(s, side, a.x, a.y, 5) <= foeStrength(s, side, b.x, b.y, 5) ? a : b;
   }
   return a ?? b;
+}
+
+/** Open, fertile ground some way from the kingdom's places, not too close to any town. */
+function settleSpot(s: SimState, side: Side, stops: P[]): P | null {
+  const wk = cfg.workers;
+  const size = s.map.size;
+  let best: P | null = null;
+  let bv = -Infinity;
+  for (let k = 0; k < 8; k++) {
+    const from = stops[Math.floor(nextFloat(s.rng) * stops.length)];
+    const ang = nextFloat(s.rng) * Math.PI * 2;
+    const r = wk.exploreMin + nextFloat(s.rng) * (wk.exploreMax - wk.exploreMin);
+    const x = Math.floor(from.x + Math.cos(ang) * r) + 0.5;
+    const y = Math.floor(from.y + Math.sin(ang) * r) + 0.5;
+    if (x < 2 || y < 2 || x > size - 3 || y > size - 3) continue;
+    const i = tileOf(s.map, { x, y });
+    if (!passable(s.map, i)) continue;
+    const o = s.owner[i];
+    if (o >= 0 && o !== side) continue;
+    if (s.structures.some((t) => t.kind === 'town' && Math.hypot(t.x - x, t.y - y) < cfg.bands.settleSpacing)) continue;
+    // Plains round it make good farmland.
+    let v = 0;
+    for (let dy = -3; dy <= 3; dy++)
+      for (let dx = -3; dx <= 3; dx++) {
+        const j = tileOf(s.map, { x: x + dx, y: y + dy });
+        if (s.map.terrain[j] === 0) v++;
+      }
+    v -= foeStrength(s, side, x, y, 15) * 0.1;
+    if (v > bv) {
+      bv = v;
+      best = { x, y };
+    }
+  }
+  return best;
 }
 
 /** The nearest tile within r with enemy soldiers or wild fighters on it. */
