@@ -265,7 +265,7 @@
     "maxPerKingdom": 4,
     "hungerShare": 0.5,
     "reach": 14,
-    "minHungry": 150,
+    "minHungry": 100,
     "spacing": 18,
     "burnEnemy": 2,
     "smokeSeconds": 60
