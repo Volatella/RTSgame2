@@ -3,7 +3,7 @@
 // and every kingdom's soldiers, people, land and losses sampled over time
 // for the charts. Written by the sim, read by the view; not hashed.
 
-import { cfg, TPS } from './config';
+import { cfg, KIND, TPS } from './config';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState } from './state';
 
 export type ChronicleKind = 'kingdom' | 'town' | 'war' | 'battle' | 'peace' | 'wild' | 'season' | 'hero' | 'bridge' | 'push';
@@ -25,6 +25,8 @@ export interface ChronicleEntry {
   endedAt?: number;
   /** A champion's death: their name, for a grave on the map. */
   grave?: string;
+  /** Battles: the kingdoms whose Guard (veterans) fought in it. */
+  guards?: Side[];
 }
 
 export interface HistorySample {
@@ -39,7 +41,7 @@ export interface Chronicle {
   entries: ChronicleEntry[];
   samples: HistorySample[];
   /** The battle being fought now, if any: grows its entry while the fighting goes on. */
-  battle: { entry: number; x: number; y: number; dead: number; last: number; place: string; hero?: boolean; by?: number[] } | null;
+  battle: { entry: number; x: number; y: number; dead: number; last: number; place: string; hero?: boolean; by?: number[]; guards?: Side[] } | null;
   lostAt: number;
   /** Soldiers killed in fights so far (not hunger, cold or being cut off). */
   fightDead: number;
@@ -146,6 +148,7 @@ export function updateChronicle(s: SimState): void {
     cur.dead += dead;
     cur.last = s.tick;
     cur.by = (cur.by ?? SIDES.map(() => 0)).map((v, sd) => v + deadBy[sd]);
+    guardsIn(s, cur);
     const e = c.entries[cur.entry];
     e.dead = cur.dead;
     e.text = battleText(cur.dead, e.name ?? '');
@@ -161,6 +164,29 @@ export function updateChronicle(s: SimState): void {
   e.name = name;
   e.dead = dead;
   c.battle = { entry: c.entries.length - 1, x, y, dead, last: s.tick, place, by: deadBy };
+  guardsIn(s, c.battle);
+}
+
+/** Note each kingdom whose Guard has at least guardInBattle veterans in the fighting round the battle. */
+function guardsIn(s: SimState, b: { x: number; y: number; guards?: Side[] }): void {
+  const size = s.map.size;
+  const R = cfg.chronicle.battleRadius;
+  const x0 = Math.max(0, Math.floor(b.x - R));
+  const x1 = Math.min(size - 1, Math.floor(b.x + R));
+  const y0 = Math.max(0, Math.floor(b.y - R));
+  const y1 = Math.min(size - 1, Math.floor(b.y + R));
+  for (const a of s.armies) {
+    if (!a.elite || a.count < 1 || b.guards?.includes(a.side)) continue;
+    const L = a.layers[KIND.VETERAN];
+    const con = s.contact[a.side];
+    let n = 0;
+    for (let y = Math.max(y0, a.y0); y <= Math.min(y1, a.y1); y++)
+      for (let x = Math.max(x0, a.x0); x <= Math.min(x1, a.x1); x++) {
+        const i = y * size + x;
+        if (con[i] > 0) n += L[i];
+      }
+    if (n >= cfg.chronicle.guardInBattle) (b.guards ??= []).push(a.side);
+  }
 }
 
 /** The battle is over: write down what each kingdom lost and who holds the ground. */
@@ -176,6 +202,10 @@ function endBattle(s: SimState): void {
   e.held = s.owner[i] as Side | -1;
   e.endedAt = s.tick;
   if (e.held >= 0 && e.losses.some((v) => v > 0)) e.text = e.text.replace(/\.$/, `. ${KINGDOM_NAMES[e.held]} held the field.`);
+  if (b.guards?.length) {
+    e.guards = b.guards.slice();
+    e.text += ` ${b.guards.map((sd, n) => `${n ? 'the' : 'The'} Guard of ${KINGDOM_NAMES[sd]}`).join(' and ')} fought there.`;
+  }
 }
 
 const ORDINALS = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seventh ', 'Eighth ', 'Ninth ', 'Tenth '];

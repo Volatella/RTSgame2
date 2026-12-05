@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.79: the Guard in the chronicle
+- When a kingdom's Guard fights in a battle, the chronicle says so ("The Guard of Duskmoor fought there.") and the battle report marks that kingdom with ★.
+
 ## v0.10.78: notes
 - HANDOFF.md: a 30-minute test game ran cleanly (no errors, about 19 ms per step late on), and a question for you: all three kingdoms hit the 10,000-soldier limit by minute 15 and stay there, so wars tend to stall. No change to the game.
 

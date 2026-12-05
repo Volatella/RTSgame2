@@ -515,6 +515,8 @@
     "battleSeconds": 10,
     "battleDeaths": 40,
     "battleRadius": 15,
+    "//guardInBattle": "A kingdom's Guard counts as having fought in a battle once guardInBattle of its veterans stood in the fighting within battleRadius of it.",
+    "guardInBattle": 50,
     "battleGapSeconds": 30,
     "greatBattleDeaths": 1000,
     "nearRadius": 30,
