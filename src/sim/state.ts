@@ -346,10 +346,12 @@ export interface NewGameOptions {
   /** Big towns may rebel (default true). */
   rebellion?: boolean;
   size?: number;
+  /** The landscape (mapKinds id); by default the seed picks one. */
+  mapKind?: string | null;
 }
 
 export function createState(opts: NewGameOptions): SimState {
-  const map = generateMap(opts.seed, opts.size);
+  const map = generateMap(opts.seed, opts.size, opts.mapKind);
   const N = map.size * map.size;
   const side = (ai: boolean): SideState => ({
     ai,

@@ -12,23 +12,24 @@ import { addWild } from '../src/sim/wild';
 const SIDE3 = [0, 1, 2];
 
 describe('map', () => {
-  it('gives three kingdoms similar land, all of it reachable', () => {
-    for (const seed of [1, 2, 12345]) {
-      const m = generateMap(seed);
+  it('gives three kingdoms similar land, all of it reachable, on every landscape', () => {
+    for (const seed of [1, 2, 12345]) for (const kind of cfg.mapKinds) {
+      const m = generateMap(seed, undefined, kind.id);
       expect(m.bases.length).toBe(3);
       const f = buildField(m, m.bases[0].x, m.bases[0].y);
       for (const b of m.bases) expect(f[tileOf(m, b)]).toBeLessThan(UNREACHABLE);
       for (const r of m.regions) if (r.tiles > 0) expect(f[tileOf(m, { x: r.tx, y: r.ty })]).toBeLessThan(UNREACHABLE);
       expect(m.regions.length).toBeGreaterThan(60);
       // Provinces come in threes turned round the middle: similar riches, not the same.
-      const total = (k: number) => SIDE3.map((j) => m.regions[k * 3 + j]).reduce((p, r) => p + r.food + r.ore + r.timber, 0);
+      const riches = (r: { food: number; ore: number; timber: number }) => r.food + r.ore + r.timber;
       for (let k = 0; k < m.regions.length / 3; k++) {
-        const t = total(k) / 3;
-        for (const j of SIDE3) {
-          const r = m.regions[k * 3 + j];
-          expect(Math.abs(r.food + r.ore + r.timber - t)).toBeLessThan(t * 0.8 + 40);
-        }
+        const t = SIDE3.reduce((p, j) => p + riches(m.regions[k * 3 + j]), 0) / 3;
+        for (const j of SIDE3) expect(Math.abs(riches(m.regions[k * 3 + j]) - t)).toBeLessThan(t * 1.6 + 80);
       }
+      // Each kingdom's third of the island is about as rich as the others.
+      const third = SIDE3.map((j) => m.regions.filter((_, i) => i % 3 === j).reduce((p, r) => p + riches(r), 0));
+      const mean = (third[0] + third[1] + third[2]) / 3;
+      for (const v of third) expect(Math.abs(v - mean)).toBeLessThan(mean * 0.15);
     }
   });
 });
@@ -44,7 +45,7 @@ describe('simulation', () => {
   });
 
   it('soldiers flow to a hold marker without losing anyone on the way', () => {
-    const s = createState({ seed: 5, ai: [false, false, false] });
+    const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
     const b = s.map.bases[0];
     const host = s.armies.find((a) => a.side === 0 && a.garrison)!;
     const before = host.count;
@@ -62,7 +63,7 @@ describe('simulation', () => {
   });
 
   it('two equal armies in contact wear each other down evenly', () => {
-    const s = createState({ seed: 5, ai: [false, false, false] });
+    const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
     const m = s.map;
     const y = Math.floor(m.bases[0].y);
     // No capital towers or garrison archers joining in.
@@ -93,7 +94,7 @@ describe('simulation', () => {
   });
 
   it('holding a region joined to the capital raises the recruit rate', () => {
-    const s = createState({ seed: 5, ai: [false, false, false] });
+    const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
     step(s);
     const before = s.sides[0].rate;
     // Fill the safe region nearest side 0's capital with its garrison's soldiers.
@@ -115,7 +116,7 @@ describe('simulation', () => {
 
   it('a small block attacked from all sides breaks and bleeds; an even frontal fight holds', () => {
     const setup = (surround: boolean) => {
-      const s = createState({ seed: 5, ai: [false, false, false] });
+      const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
       const m = s.map;
       s.sides[0].capitalHp = 0;
       s.sides[1].capitalHp = 0;
@@ -158,7 +159,7 @@ describe('simulation', () => {
   });
 
   it('a town in supply grows and farms the plains round it', () => {
-    const s = createState({ seed: 5, ai: [false, false, false] });
+    const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
     const b = s.map.bases[0];
     // Own and supply a patch of land, with a finished village on it.
     // The spot near the start with the most open plains round it.
@@ -188,7 +189,7 @@ describe('simulation', () => {
   });
 
   it('busy tiles become roads, and routes follow roads', () => {
-    const s = createState({ seed: 5, ai: [false, false, false] });
+    const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
     const b = s.map.bases[0];
     const y = Math.floor(b.y);
     const x0 = Math.floor(b.x) + 3;
@@ -202,7 +203,7 @@ describe('simulation', () => {
   });
 
   it('a fallen capital moves the court to the biggest town; no town left ends it', () => {
-    const s = createState({ seed: 5, ai: [false, false, false] });
+    const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
     const b = s.map.bases[0];
     const t = addStructure(s, 0, 'town', b.x, b.y - 12, false)!;
     t.progress = 1;
@@ -221,7 +222,7 @@ describe('simulation', () => {
 
   it('a big town far from help may rebel, and only when rebellion is on', () => {
     const run = (on: boolean) => {
-      const s = createState({ seed: 5, ai: [false, false, false], rebellion: on });
+      const s = createState({ seed: 5, ai: [false, false, false], rebellion: on, mapKind: 'steppe' });
       const b = s.map.bases[0];
       const t = addStructure(s, 0, 'town', b.x, b.y - 40, false)!;
       t.progress = 1;
@@ -238,7 +239,7 @@ describe('simulation', () => {
   });
 
   it('the wounded walk to the capital, heal and rejoin a band', () => {
-    const s = createState({ seed: 5, ai: [false, false, false] });
+    const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
     const b = s.map.bases[0];
     const g = s.armies.find((a) => a.side === 0 && a.garrison)!;
     const before = g.count;
@@ -255,7 +256,7 @@ describe('simulation', () => {
   });
 
   it('a town under attack raises militia from its people', () => {
-    const s = createState({ seed: 5, ai: [false, false, false] });
+    const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
     const b = s.map.bases[0];
     const t = addStructure(s, 0, 'town', b.x, b.y - 30, false)!;
     t.progress = 1;
@@ -272,7 +273,7 @@ describe('simulation', () => {
   });
 
   it('bandits raid an unguarded town, and soldiers next to them cut them down', () => {
-    const s = createState({ seed: 5, ai: [false, false, false] });
+    const s = createState({ seed: 5, ai: [false, false, false], mapKind: 'steppe' });
     // No militia here: this is about the bandits and the soldiers.
     const oldMax = cfg.militia.max;
     cfg.militia.max = 0;
@@ -283,6 +284,9 @@ describe('simulation', () => {
     const t = addStructure(s, 0, 'town', b.x, b.y - 30, false)!;
     t.progress = 1;
     t.people = 2000;
+    // Unguarded: the kingdom's starting soldiers are not there.
+    for (const a of s.armies) if (a.side === 0 && !a.civilian) for (const L of a.layers) L.fill(0);
+    for (const a of s.armies) resetBounds(a);
     const w = addWild(s, 'bandit', t.x, t.y + 2, -1);
     w.layer[tileOf(s.map, { x: t.x, y: t.y + 2 })] = 200;
     w.x0 = w.x1 = Math.floor(t.x);

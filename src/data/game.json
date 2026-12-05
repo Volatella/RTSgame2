@@ -18,9 +18,10 @@
     ]
   },
   "mapgen": {
-    "mountainAbove": 0.8,
-    "hillsAbove": 0.62,
-    "forestAbove": 0.6,
+    "//shares": "Shares of the land: the highest mountainShare is mountain, the next hillsShare hills; forestShare of the rest is forest. Marsh is low ground where the marsh noise tops marshAbove.",
+    "mountainShare": 0.25,
+    "hillsShare": 0.14,
+    "forestShare": 0.28,
     "marshAbove": 0.72,
     "noiseScale": 40,
     "//island": "Three kingdoms on a round island with three-way symmetry: the land is the same seen from each start spot. islandRadius: share of half the map; baseRadius: start spots this share of the island radius from the middle, 120 degrees apart. Three rivers run out from riverStart tiles from the middle, between the kingdoms; fords at fordsAt shares of the island radius.",
@@ -33,10 +34,27 @@
     "fordsAt": [0.3, 0.5, 0.7, 0.88],
     "baseClearRadius": 9,
     "provinceTriples": 27,
-    "asymmetry": 0.35,
+    "asymmetry": 0.2,
     "provinceMinSpacing": 17,
-    "provinceWobble": 7
+    "provinceWobble": 7,
+    "//more": "coastWobble: how far the coast wanders in and out (share of the island radius); coastScale: the size of its bays (times noiseScale). Lakes fill lakeShare of the land between lakeInner and lakeOuter shares of the island radius, where the lake noise is highest. scaleJitter: each seed's noise scale is multiplied by 1 +- this.",
+    "coastWobble": 0.1,
+    "coastScale": 0.6,
+    "lakeShare": 0,
+    "lakeInner": 0.15,
+    "lakeOuter": 0.82,
+    "scaleJitter": 0.2,
+    "//contrast": "How hard the noise is stretched: higher gives more peaks and deep valleys (more mountains), lower a gentler land.",
+    "contrast": 3.2
   },
+  "mapKinds": [
+    { "id": "isle", "name": "Green Isle", "blurb": "Rolling farmland, woods and hills round three rivers." },
+    { "id": "highlands", "name": "Highlands", "blurb": "Mountains and high hills cut by narrow passes: few roads in, easy to hold.", "mountainShare": 0.42, "hillsShare": 0.24, "forestShare": 0.18, "noiseScale": 30, "riverAmplitude": 5, "contrast": 3.6 },
+    { "id": "forest", "name": "Deep Forest", "blurb": "Old woods and marsh nearly everywhere: slow marching and strong defence.", "forestShare": 0.6, "marshAbove": 0.58, "mountainShare": 0.08, "hillsShare": 0.08, "noiseScale": 34, "contrast": 2.6 },
+    { "id": "lakes", "name": "Lakelands", "blurb": "Inland lakes and wide, winding rivers split the land into pockets.", "lakeShare": 0.14, "marshAbove": 0.62, "mountainShare": 0.14, "forestShare": 0.22, "riverHalfWidth": 2.4, "riverAmplitude": 12, "noiseScale": 44, "contrast": 2.8 },
+    { "id": "shores", "name": "Ragged Shores", "blurb": "A coast of deep bays and long headlands.", "coastWobble": 0.36, "coastScale": 0.45, "islandRadius": 0.99, "mountainShare": 0.2 },
+    { "id": "steppe", "name": "Open Steppe", "blurb": "Wide grassland with few woods or hills: big open battles, cavalry country.", "forestShare": 0.07, "hillsShare": 0.1, "mountainShare": 0.05, "marshAbove": 0.86, "riverAmplitude": 3, "noiseScale": 52, "contrast": 2.2 }
+  ],
   "provinces": {
     "//": "Riches per tile of a province: food per plains tile (half on marsh), ore per hills tile and per mountain tile edge, timber per forest tile. A province held and joined to the capital gives recruit points per second and army room per unit of riches.",
     "foodPerPlains": 1,

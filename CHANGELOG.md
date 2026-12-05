@@ -2,6 +2,24 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.12: varied maps
+- **Six landscapes.** Every map is now one of:
+
+  | Landscape | What it's like |
+  | --- | --- |
+  | Green Isle | farmland, woods and hills round three rivers (about the old map, with fewer mountains) |
+  | Highlands | about 40% mountain, cut by narrow passes |
+  | Deep Forest | about half the land is forest, with marsh |
+  | Lakelands | inland lakes and wide, winding rivers |
+  | Ragged Shores | a coast of deep bays and headlands |
+  | Open Steppe | three-quarters open grassland: cavalry country |
+
+- **Each landscape looks like itself whatever the seed.** The share of mountain, hills, forest and lakes is fixed per landscape. The seed shapes where they lie and how coarse the grain is.
+- **The seed picks the landscape.** To choose one yourself, open Settings in the panel and click a landscape under "New game on a new map", or add `?map=highlands` (or `isle`, `forest`, `lakes`, `shores`, `steppe`) to the address.
+- The landscape is announced at the start and named in Settings.
+- **Still fair:** each kingdom's third of the island is within about 12% of the others' riches. The kingdoms are a little more alike than before (asymmetry 0.35 → 0.2).
+- Small islets off the coast are gone.
+
 ## v0.10.11: towns remember who they belonged to
 - **Taken towns may go back.** A town standing on land its old kingdom still claims more strongly than its new owner does may go over to the old kingdom of its own accord. The stronger the old claim, the likelier; soldiers stationed there make it much less likely. Everyone gets a message when it happens.
 - Such towns are also twice as likely to rebel.

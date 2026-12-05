@@ -1,6 +1,26 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.11, towns defect to claimants)
+## Where things stand (Phase 10: v0.10.12, varied maps)
+
+0.10.12 (user: "make maps more varied"; PLAN.md "Varied maps"):
+- game.json `mapKinds`: id, name, blurb, plus any `mapgen` overrides.
+- map.ts:
+  - `mapKindOf(seed, id?)` picks the landscape;
+  - `generateMap(seed, size, kindId)` merges the landscape's overrides over `mapgen` and jitters `noiseScale` by ±`scaleJitter`;
+  - terrain now goes by **shares** of the land (`mountainShare`, `hillsShare`, `forestShare`; lakes by `lakeShare` of the lake ring), ranked on the unclipped height, so a landscape looks the same on every seed;
+  - `contrast` replaces the fixed 3.2 stretch;
+  - `coastWobble` and `coastScale` shape the coast;
+  - land not joined to the main island sinks.
+- `MapData.kind` and `kindName`; `NewGameOptions.mapKind`.
+- main.ts: `?map=`, a start toast, and "New game on a new map" buttons in Settings (buttons, because the panel is redrawn every 300 ms, which would close a dropdown).
+- headless: `--map <id>`.
+- `asymmetry` is 0.35 → 0.2. Over 7 seeds and 6 landscapes, each kingdom's total riches are within 12% of the average.
+- Tests:
+  - the map test runs every landscape and checks each kingdom's total within 15%, with a looser per-province bound;
+  - all seed-5 tests use `mapKind: 'steppe'` (open ground for placed towns);
+  - the bandit test removes the side's starting soldiers, so the town really is unguarded.
+- Seed 12345, 6 minutes per landscape: 14.5–16.8 ms per tick. On landscapes other than Green Isle, fighting starts later: few losses by minute 6, because there are fewer mountains to squeeze the kingdoms together. That's for the user to balance.
+
 
 0.10.11:
 - structures.ts `rebellions`: for every finished, non-rebel town (any size), the claimant with the largest `claim − own claim` at the town tile (claim ≥ `claimedAt`) wins it over with odds `defectChance × pull` (× `guardedFactor` if guarded). The town switches side, its siege is cleared and its hp restored.

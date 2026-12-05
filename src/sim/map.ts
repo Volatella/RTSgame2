@@ -13,6 +13,9 @@ export interface Point {
 
 export interface MapData {
   size: number;
+  /** The landscape: its id and name (see mapKinds in game.json). */
+  kind: string;
+  kindName: string;
   /** Terrain kind per tile (index y * size + x). */
   terrain: Uint8Array;
   /** 0..1 height per tile, for shading only. */
@@ -82,9 +85,22 @@ function fbm(rng: RngState, size: number, scale: number): (x: number, y: number)
   return (x, y) => (o[0](x, y) * 0.57 + o[1](x, y) * 0.29 + o[2](x, y) * 0.14);
 }
 
-export function generateMap(seed: number, size = cfg.sim.mapSize): MapData {
-  const g = cfg.mapgen;
+export type MapKind = (typeof cfg.mapKinds)[number];
+
+/** The landscape a seed makes, or the one asked for by id. */
+export function mapKindOf(seed: number, id?: string | null): MapKind {
+  const kinds = cfg.mapKinds;
+  const asked = id ? kinds.find((k) => k.id === id) : undefined;
+  if (asked) return asked;
+  return kinds[Math.floor(nextFloat(seedRng(seed * 31 + 7)) * kinds.length) % kinds.length];
+}
+
+export function generateMap(seed: number, size = cfg.sim.mapSize, kindId?: string | null): MapData {
+  const kind = mapKindOf(seed, kindId);
   const rng = seedRng(seed * 7919 + 13);
+  // The landscape's numbers over the defaults; each seed's grain a little coarser or finer.
+  const g = { ...cfg.mapgen, ...(kind as Partial<typeof cfg.mapgen>) };
+  g.noiseScale *= 1 + (nextFloat(rng) * 2 - 1) * g.scaleJitter;
   const N = size * size;
   const terrain = new Uint8Array(N);
   const height = new Float32Array(N);
@@ -111,26 +127,102 @@ export function generateMap(seed: number, size = cfg.sim.mapSize): MapData {
     const raw = f(Math.min(size - 1, Math.max(0, x)), Math.min(size - 1, Math.max(0, y)));
     return (v / 3) * (1 - g.asymmetry) + raw * g.asymmetry;
   };
-  const stretch = (v: number) => Math.min(1, Math.max(0, (v - 0.5) * 3.2 + 0.5));
-  const coast = fbm(rng, size, g.noiseScale * 0.6);
+  const stretch = (v: number) => Math.min(1, Math.max(0, (v - 0.5) * g.contrast + 0.5));
+  const coast = fbm(rng, size, g.noiseScale * g.coastScale);
+  const lNoise = fbm(rng, size, g.noiseScale * 0.9);
+  // First the sea and lakes, and each land tile's height and forest noise.
+  const fv = new Float32Array(N);
+  const hv = new Float32Array(N);
+  const land: number[] = [];
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
       const r = Math.hypot(x - c, y - c);
-      // The sea round the island; its coast wobbles a little.
-      if (r > R * (0.9 + 0.1 * sym(coast, x, y))) {
+      // The sea round the island (its coast wanders in and out), and lakes.
+      if (r > R * (1 - g.coastWobble + g.coastWobble * stretch(sym(coast, x, y)))) {
         terrain[i] = T.WATER;
         height[i] = 0.1;
         continue;
       }
-      const h = stretch(sym(hNoise, x, y));
-      height[i] = h;
-      let t: number = T.PLAINS;
-      if (h > g.mountainAbove) t = T.MOUNTAIN;
-      else if (h > g.hillsAbove) t = T.HILLS;
-      else if (stretch(sym(fNoise, x, y)) > g.forestAbove) t = T.FOREST;
-      else if (h < 0.4 && stretch(sym(mNoise, x, y)) > g.marshAbove) t = T.MARSH;
-      terrain[i] = t;
+      hv[i] = sym(hNoise, x, y);
+      height[i] = stretch(hv[i]);
+      fv[i] = sym(fNoise, x, y);
+      land.push(i);
+    }
+  }
+  // Lakes: the lakeShare of the land in the lake ring where the lake noise is highest.
+  if (g.lakeShare > 0) {
+    const ring = land.filter((i) => {
+      const r = Math.hypot((i % size) - c, Math.floor(i / size) - c);
+      return r > R * g.lakeInner && r < R * g.lakeOuter;
+    });
+    const lv = new Map<number, number>(ring.map((i) => [i, sym(lNoise, i % size, Math.floor(i / size))]));
+    const sorted = [...lv.values()].sort((p, q) => p - q);
+    const lakeAt = sorted[Math.max(0, Math.floor(sorted.length * (1 - g.lakeShare)))];
+    for (const [i, v] of lv)
+      if (v >= lakeAt) {
+        terrain[i] = T.WATER;
+        height[i] = 0.1;
+      }
+    for (let k = land.length - 1; k >= 0; k--) if (terrain[land[k]] === T.WATER) land.splice(k, 1);
+  }
+  // Then the land by shares, so a landscape looks the same whatever the seed:
+  // the highest mountainShare of it is mountain, the next hillsShare hills;
+  // of the rest, forestShare (by the forest noise) is forest; low wet ground is marsh.
+  const at = (vals: number[], share: number) => (share <= 0 ? Infinity : vals[Math.max(0, Math.min(vals.length - 1, Math.floor(vals.length * (1 - share))))]);
+  const hs = land.map((i) => hv[i]).sort((p, q) => p - q);
+  const mountainAt = at(hs, g.mountainShare);
+  const hillsAt = at(hs, g.mountainShare + g.hillsShare);
+  const low = land.filter((i) => hv[i] < hillsAt);
+  const fs = low.map((i) => fv[i]).sort((p, q) => p - q);
+  const forestAt = at(fs, g.forestShare);
+  for (const i of land) {
+    const x = i % size;
+    const y = (i - x) / size;
+    const h = hv[i];
+    let t: number = T.PLAINS;
+    if (h >= mountainAt) t = T.MOUNTAIN;
+    else if (h >= hillsAt) t = T.HILLS;
+    else if (fv[i] >= forestAt) t = T.FOREST;
+    else if (height[i] < 0.4 && stretch(sym(mNoise, x, y)) > g.marshAbove) t = T.MARSH;
+    terrain[i] = t;
+  }
+
+  // Islets off the coast sink: only land joined to the main island (the one round the middle) stays.
+  {
+    const keep = new Uint8Array(N);
+    const q = new Int32Array(N);
+    let head = 0;
+    let tail = 0;
+    let start = -1;
+    let best = Infinity;
+    for (let i = 0; i < N; i++)
+      if (terrain[i] !== T.WATER) {
+        const d = Math.hypot((i % size) - c, Math.floor(i / size) - c);
+        if (d < best) {
+          best = d;
+          start = i;
+        }
+      }
+    if (start >= 0) {
+      q[tail++] = start;
+      keep[start] = 1;
+      while (head < tail) {
+        const i = q[head++];
+        const x = i % size;
+        for (const dd of [-1, 1, -size, size]) {
+          const j = i + dd;
+          if (j < 0 || j >= N || (dd === -1 && x === 0) || (dd === 1 && x === size - 1)) continue;
+          if (keep[j] || terrain[j] === T.WATER) continue;
+          keep[j] = 1;
+          q[tail++] = j;
+        }
+      }
+      for (let i = 0; i < N; i++)
+        if (!keep[i] && terrain[i] !== T.WATER) {
+          terrain[i] = T.WATER;
+          height[i] = 0.1;
+        }
     }
   }
 
@@ -247,7 +339,7 @@ export function generateMap(seed: number, size = cfg.sim.mapSize): MapData {
         }
       }
   });
-  const map: MapData = { size, terrain, height, bases, regions, region };
+  const map: MapData = { size, terrain, height, bases, regions, region, kind: kind.id, kindName: kind.name };
 
   // Every province centre and every start spot must be reachable from the
   // first: carve a pass through mountains (and a ford through water) to
