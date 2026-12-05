@@ -81,9 +81,32 @@ export function moveArmies(s: SimState): void {
   // side always gets first pick of free room.
   const flip = (s.tick & 1) === 1;
   const order = flip ? [...s.armies].reverse() : s.armies;
+  // Coarse map of where each side has soldiers, to tell which bands are far from any foe.
+  const C = 8;
+  const cn = Math.ceil(size / C);
+  if (presence.length !== SIDES.length || presence[0].length !== cn * cn) presence = SIDES.map(() => new Uint8Array(cn * cn));
+  for (const p of presence) p.fill(0);
+  for (const a of s.armies) {
+    if (a.x0 > a.x1 || a.civilian) continue;
+    const p = presence[a.side];
+    for (let cy = Math.max(0, Math.floor(a.y0 / C) - 1); cy <= Math.min(cn - 1, Math.floor(a.y1 / C) + 1); cy++)
+      for (let cx = Math.max(0, Math.floor(a.x0 / C) - 1); cx <= Math.min(cn - 1, Math.floor(a.x1 / C) + 1); cx++) p[cy * cn + cx] = 1;
+  }
+  const far = (a: Army): boolean => {
+    for (let cy = Math.max(0, Math.floor(a.y0 / C) - 1); cy <= Math.min(cn - 1, Math.floor(a.y1 / C) + 1); cy++)
+      for (let cx = Math.max(0, Math.floor(a.x0 / C) - 1); cx <= Math.min(cn - 1, Math.floor(a.x1 / C) + 1); cx++)
+        for (const e of SIDES) if (s.war[a.side][e] && presence[e][cy * cn + cx]) return false;
+    return true;
+  };
   for (const a of order) {
     if (a.x0 > a.x1) continue;
-    const step = armyPace(a) * DT;
+    // Far from every foe: move every other tick, twice as far (half the work, same pace).
+    let mult = 1;
+    if (far(a)) {
+      if ((s.tick + a.id) % 2 !== 0) continue;
+      mult = 2;
+    }
+    const step = armyPace(a) * DT * mult;
     const zone = zoneRadius(a);
     marchCentre(s, a, zone);
     moveArmy(s, a, step, zone, flip);
@@ -94,6 +117,7 @@ export function moveArmies(s: SimState): void {
 // Cohesion: soldiers ahead of the middle of the marching army slow down and
 // those behind hurry, so the army keeps together as a block instead of
 // stringing out into a column.
+let presence: Uint8Array[] = [];
 let marchMid = 0;
 let marchDepth = 1;
 let hist = new Float64Array(0);
@@ -262,7 +286,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
         // Share the step over every downhill neighbour by how steeply it
         // descends, so streams run wide; then give what did not fit to the
         // best ones in order.
-        let rem = v * pace0 * sp * pace;
+        let rem = Math.min(v, v * pace0 * sp * pace);
         // A crowded tile pushes on into any less crowded downhill tile, so a
         // jam at a gathering point always drains.
         const press = Math.max(capHere, occ[i] - 2 * room);

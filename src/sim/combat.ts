@@ -19,6 +19,8 @@ import { fortCover } from './structures';
 import { wildFight } from './wild';
 import { militiaFight } from './militia';
 
+/** Foes within one tile of each tile, per side (built in fight; morale reads it too). */
+export let nearFoes: Float32Array[] = [];
 let near: Float32Array[] = [];
 let inRange = new Float32Array(0);
 let dmg: Float32Array[][] = [];
@@ -112,6 +114,7 @@ export function fight(s: SimState): void {
   const chargeTicks = cfg.kinds.chargeSeconds * TPS;
   // Foes within one tile of each tile, for each side.
   for (const side of SIDES) boxSum(s.foe[side], near[side], size, 1);
+  nearFoes = near;
   for (const side of SIDES)
     for (let k = 0; k < K; k++) {
       dmg[side][k].fill(0);
