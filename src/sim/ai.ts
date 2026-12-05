@@ -136,7 +136,8 @@ function think(s: SimState, side: Side): void {
           }
       if (!found) return;
     }
-    needs.push({ x, y, want, have: countNear(s, civ ? civL : mine, { x, y }, radius(want) + 1), pri, label, civ });
+    // Soldiers crowding round a post count for it too (in rough land a post may not hold all it wants, and the queue would never end).
+    needs.push({ x, y, want, have: countNear(s, civ ? civL : mine, { x, y }, radius(want) + (civ ? 1 : f.soldierHaveMargin)), pri, label, civ });
   };
   const myPlaces = places(s).filter((p) => p.side === side);
   const homes: P[] = myPlaces.length ? myPlaces : [home];
@@ -228,7 +229,9 @@ function think(s: SimState, side: Side): void {
     const strong = st.alive > foesAlive * f.attackStrength;
     const targets = places(s)
       .filter((p) => s.war[side][p.side])
-      .map((p) => ({ p, d: Math.min(...homes.map((h) => dist(h, p))) }))
+      // Nearest by the way soldiers walk from the capital (mountains and rivers count), not as the crow flies.
+      .map((p) => ({ p, d: s.home[side][tileOf(s.map, p)] }))
+      .filter((q) => q.d < UNREACHABLE)
       .sort((a, b) => a.d - b.d)
       .slice(0, strong ? f.offenseTargets : 1);
     for (const { p } of targets) add(p.x, p.y, f.offenseNeed + countNear(s, foe, p, 8) * 2, strong ? pr.offense : pr.offenseWeak, `Attacking ${p.name}`, false);

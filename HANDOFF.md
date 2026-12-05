@@ -1,6 +1,12 @@
 # Handoff
 
-## Where things stand (overnight roadmap 7/7 done; then v0.10.20, wars on every landscape)
+## Where things stand (overnight roadmap 7/7 done; then v0.10.20–21, wars on every landscape)
+
+0.10.21:
+- ai.ts: attack and campaign targets are sorted by `s.home[side]` (path distance from the capital; unreachable places are dropped).
+- Soldiers' needs count `have` within radius + `flow.soldierHaveMargin` (3), not + 1. This fixes a deadlock: a post in rough land whose patch can't hold its want never read full, so it stayed the cheapest goal and soldiers jammed round it.
+- Fight deaths per 2 minutes, seed 12345: Isle 0 441 6110 8383 …, Steppe 0 93 1692 9884 …. Highlands seed 7: 0 0 0 2 121 914 3309. Highlands seed 12345 is still almost quiet at minute 14 (its capitals are far apart through passes).
+
 
 0.10.20 (my own find after the roadmap):
 - Cause: needs total about 4.7k against a 10k cap. The surplus stood at home, because the only attack need was `offenseWeak` (equal kingdoms are never "strong") and far away. Overfull guard posts cost at most fullCost × 1.5, so they stayed cheaper than marching about 150 path-tiles.
