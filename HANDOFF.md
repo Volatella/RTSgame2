@@ -1,6 +1,22 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.6, one-line top bar)
+## Where things stand (Phase 10: v0.10.7, smoother ticks)
+
+0.10.7:
+- ai.ts `runAi`: `think` builds the soldiers' field. The riders' and civilians' fields are rebuilt `RIDERS_AT` (2) and `FOLK_AT` (4) ticks later from `st.needs`. `radius` is a module function now.
+- wounded.ts rebuilds each side's heal field on its own tick (offset side × 37); all sides rebuild at tick 0.
+- Offsets for the 10-second jobs:
+
+  | Job | Offset |
+  | --- | --- |
+  | `hamlet` | +13 |
+  | `abandon` | +29 |
+  | `haunt` | +41 |
+  | `desert` | +53 |
+  | blight spread | +67 |
+
+- Seed 12345 over 8 minutes: the slowest regular ticks dropped from 45–50 ms to 32–36 ms. The first tick is 140 ms (start-up). Average about 15 ms.
+
 
 0.10.6:
 - Top bar labels are icons, the gap is 12 px and the power bar 70 px. It fits on one line at 1280 px.

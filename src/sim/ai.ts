@@ -51,13 +51,30 @@ export function folkOf(s: SimState, side: Side): Army | undefined {
   return s.armies.find((a) => a.side === side && a.civilian);
 }
 
+/** Ticks after a side's think at which its riders' and civilians' fields are rebuilt. */
+const RIDERS_AT = 2;
+const FOLK_AT = 4;
+
+/** Patch radius for a need wanting this many people. */
+function radius(want: number): number {
+  const f = cfg.flow;
+  return Math.min(f.maxRadius, Math.max(f.minRadius, Math.sqrt(want / (Math.PI * cfg.army.tileCapacity * f.zoneFill))));
+}
+
 export function runAi(s: SimState): void {
   const every = cfg.ai.thinkEveryTicks;
   for (const side of SIDES) {
     if (s.sides[side].fallen) continue;
     // Sides take turns, so the work is spread over ticks.
-    if ((s.tick + side * Math.floor(every / 3)) % every !== 0) continue;
-    think(s, side);
+    const o = (s.tick + side * Math.floor(every / 3)) % every;
+    if (o === 0) think(s, side);
+    else if (o === RIDERS_AT) {
+      const a = ridersOf(s, side);
+      if (a) flowTo(s, a, s.sides[side].needs.filter((n) => n.rider), radius);
+    } else if (o === FOLK_AT) {
+      const a = folkOf(s, side);
+      if (a) flowTo(s, a, s.sides[side].needs.filter((n) => n.civ), radius);
+    }
   }
 }
 
@@ -100,7 +117,6 @@ function think(s: SimState, side: Side): void {
   const mine = soldierBuf;
   const foe = s.foe[side];
   const wild = s.wildTot.length === N ? s.wildTot : null;
-  const radius = (want: number) => Math.min(f.maxRadius, Math.max(f.minRadius, Math.sqrt(want / (Math.PI * cfg.army.tileCapacity * f.zoneFill))));
   const needs: Need[] = [];
   const add = (x: number, y: number, want: number, pri: number, label: string, civ: boolean) => {
     if (want < 1) return;
@@ -277,9 +293,8 @@ function think(s: SimState, side: Side): void {
   }
 
   st.needs = needs;
-  if (riders) flowTo(s, riders, needs.filter((n) => n.rider), radius);
+  // The soldiers' field now; the riders' and civilians' a few ticks later (runAi), so no tick builds all three.
   if (host) flowTo(s, host, needs.filter((n) => !n.civ && !n.rider), radius);
-  if (folk) flowTo(s, folk, needs.filter((n) => n.civ), radius);
 
   if (auto) {
     buildForts(s, side, fronts);

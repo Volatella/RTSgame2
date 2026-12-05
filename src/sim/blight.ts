@@ -18,7 +18,8 @@ export function updateBlight(s: SimState): void {
   const N = B.length;
   if (deaths.length === N) for (let i = 0; i < N; i++) if (deaths[i] > 0) B[i] += deaths[i] * c.perDeath;
   const every = c.everySeconds * TPS;
-  if (s.tick % every !== 0) return;
+  // Offset from the other 10-second jobs so they don't all land on one tick.
+  if ((s.tick + 67) % every !== 0) return;
   const size = s.map.size;
   if (next.length !== N) next = new Float32Array(N);
   const keep = Math.pow(1 - c.fadePerSecond, c.everySeconds);

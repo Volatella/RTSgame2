@@ -288,7 +288,7 @@ export function updateWild(s: SimState): void {
   const size = s.map.size;
   const N = size * size;
   grow(N);
-  if (s.tick % (c.deserters.checkEverySeconds * TPS) === 0) desert(s);
+  if ((s.tick + 53) % (c.deserters.checkEverySeconds * TPS) === 0) desert(s);
   if (s.tick >= c.outlaws.firstAfterSeconds * TPS && s.tick % (c.outlaws.everySeconds * TPS) === 0) outlaws(s);
   const think = s.tick % (c.thinkEverySeconds * TPS) === 0;
   for (const w of [...s.wilds]) {
