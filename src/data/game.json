@@ -506,7 +506,15 @@
     "overcast": 0.12,
     "drops": 320,
     "//autumnLeaves": "How strongly the forests turn red and gold in autumn (0 off, 1 full).",
-    "autumnLeaves": 0.35
+    "autumnLeaves": 0.35,
+    "//camps": "After dark soldiers light campfires: the map is cut into campCell-tile squares, and every square holding at least campMin soldiers of a kingdom (and none of its tiles a town's) gets a fire (campMax at most on screen), campTiles wide at campAlpha, brighter with more soldiers up to campFull. Refreshed every campEverySeconds of game time.",
+    "campCell": 6,
+    "campMin": 25,
+    "campFull": 400,
+    "campMax": 400,
+    "campTiles": 2.2,
+    "campAlpha": 0.5,
+    "campEverySeconds": 2
   },
   "champions": {
     "//": "Named heroes, single markers. When a battle (see chronicle) has cost riseDeaths lives, the side with most soldiers there may (riseChance) raise a champion, at most perSide living at once. A champion walks at speed tiles a second toward the fiercest fight (own soldiers facing at least fightAt foes) within searchRadius, else its biggest crowd of soldiers. Own soldiers within auraRadius gain auraMorale morale a second. Each second near foes it may fall: riskPerFoe per foe within 2 tiles, divided by (1 + friends × guardPerFriend) and (1 + battles × renownGuard), at most maxRisk; its fall shakes morale like losing a place of level fallShockLevel. Titles after knightAfter and legendAfter battles.",

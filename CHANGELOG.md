@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.96: campfires
+- After dark, armies in the field light campfires: a small flickering glow wherever a kingdom has soldiers camped (outside its towns), brighter where more of them stand, with a spark when you zoom in. You can follow the fronts across the map at night by their fires. Numbers in `sky` (camp…) in game.json. View only.
+
 ## v0.10.95: quicker catapults
 - Catapult crews find the most crowded enemy tile in range with a sliding window instead of searching 17 by 17 tiles each. Same targets, same results; late game about 15.3 ms a tick (from 15.8; timings wander by half a millisecond).
 

@@ -2,7 +2,7 @@
 
 ## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
 
-**Summary of the night for the user (0.10.38 → 0.10.95):**
+**Summary of the night for the user (0.10.38 → 0.10.96):**
 - War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
 - A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
 - Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69); wounded veterans heal back as veterans (0.10.70); from 300 veterans they gather as the Guard, an army of their own that the generals send to the fight most short of soldiers, marked on the map by a gold pennant (0.10.73–74); battles name the Guards that fought in them (0.10.79).
@@ -14,6 +14,8 @@
 - Tried and taken out: winter quarters (0.10.58–59: no winter lull); pulling back cut-off soldiers and sealing an enemy's breach (never shipped). Both written up below.
 - Riders ride out (0.10.82): spare riders leave home to raid, flank and ride down invaders; raids keep their town and avoid fronts; cavalry live off the land when cut off. Raid parties (0.10.83): a raid is a band split off the riders that rides as a block, burns the town's fields, carries off people (0.10.84) and comes home; raids are in the chronicle and year review (0.10.85); a party facing a strong guard turns for a weaker town nearby (0.10.86); a 🐎 badge on parties and fires round the raided town (0.10.87); raid parties on the minimap (0.10.91).
 - For the user to decide: all three kingdoms sit at the 10,000-soldier cap (`spawning.maxSoldiers`) from about minute 15 and none falls by minute 30 (seed 777), so wars grind on in the same places (a 'Fifth Battle of Duntor'); a higher cap or a cap that grows with land would let a winner pull ahead. Courts that move back and forth (courtMoveMargin); how strong breakthroughs and flanks should be (flow.pri.breakthrough 78, footFlank 65).
+
+0.10.96: campfires at night (render/sky.ts `findCamps`, view only): every `sky.campEverySeconds` of game time, soldiers are summed per side in `campCell` squares; each square with `campMin`+ soldiers and no town, fort or capital gets a fire at a fixed hashed spot (moved to the square's middle, or dropped, if on water), strength from `campFull`, at most `campMax`. Drawn with the town lamps (same radial glow) plus a spark from zoom 3. Measured fps in headless Chromium (software drawing, no GPU) at minute 10: about 29 zoomed out, 20–22 zoomed in; the frame profile is ~64% native drawing, so a real GPU browser should be well above that.
 
 0.10.95: artillery targeting uses `windowMax` (combat.ts): a row pass then a column pass with a monotone queue, only over the side's totBox (and R rows round it), skipped when no crew stands; ties pop only strictly smaller values so the first tile in row order wins, as the old scan did. Same hash; ~0.5–1 ms/tick (bench is noisy, 15.0–16.5 on repeat runs).
 

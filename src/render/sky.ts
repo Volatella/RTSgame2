@@ -2,7 +2,7 @@
 // shadows, rain and snow by season. View only: it reads the sim's clock
 // (so it stops when the game is paused) and never touches the state.
 
-import { cfg, seasonAt, TPS } from '../sim/config';
+import { cfg, seasonAt, T, TPS } from '../sim/config';
 import { SIDES, type SimState } from '../sim/state';
 
 const sky = () => cfg.sky;
@@ -45,6 +45,9 @@ export function weather(tick: number): { rain: number; snow: number } {
 export class Sky {
   private clouds: HTMLCanvasElement;
   private enabled = true;
+  /** Campfires (x, y in tiles, strength 0..1), and the tick they were found at. */
+  private camps: number[] = [];
+  private campsAt = -1e9;
 
   constructor() {
     // One tile of soft cloud shadow, seamless when repeated.
@@ -139,6 +142,25 @@ export class Sky {
         const b = s.map.bases[sd];
         glow(b.x, b.y, k.lightTiles[2] * 1.3, k.lightAlpha * dark * flick(sd + 99));
       }
+      // Campfires where soldiers stand: a small flickering glow and a bright spark.
+      if (Math.abs(s.tick - this.campsAt) >= k.campEverySeconds * TPS) {
+        this.camps = findCamps(s);
+        this.campsAt = s.tick;
+      }
+      const cs = this.camps;
+      for (let n = 0; n < cs.length; n += 3) {
+        const f = 0.75 + 0.25 * Math.sin(time * 11 + n * 2.3) * Math.sin(time * 5.3 + n);
+        const a = k.campAlpha * dark * cs[n + 2] * f;
+        glow(cs[n], cs[n + 1], k.campTiles * (0.7 + 0.3 * cs[n + 2]), a);
+        if (z >= 3) {
+          const sx = ox + cs[n] * z;
+          const sy = oy + cs[n + 1] * z;
+          if (sx < 0 || sy < 0 || sx > w || sy > h) continue;
+          ctx.fillStyle = `rgba(255,220,140,${Math.min(1, a * 1.6).toFixed(3)})`;
+          const r = Math.max(1.5, z * 0.18);
+          ctx.fillRect(sx - r / 2, sy - r / 2, r, r);
+        }
+      }
       ctx.globalCompositeOperation = 'source-over';
     }
     // Rain streaks or snowflakes, on the screen.
@@ -168,6 +190,60 @@ export class Sky {
       }
     }
   }
+}
+
+/** Soldiers per side per campCell square; a fire in each square with enough of them. */
+function findCamps(s: SimState): number[] {
+  const k = sky();
+  const out: number[] = [];
+  const size = s.map.size;
+  const C = Math.max(2, k.campCell);
+  const n = Math.ceil(size / C);
+  const town = new Uint8Array(n * n);
+  for (const st of s.structures) if (st.kind === 'town' || st.kind === 'fort') town[Math.min(n - 1, Math.floor(st.y / C)) * n + Math.min(n - 1, Math.floor(st.x / C))] = 1;
+  for (const sd of SIDES) {
+    if (s.sides[sd].fallen) continue;
+    const b = s.map.bases[sd];
+    town[Math.min(n - 1, Math.floor(b.y / C)) * n + Math.min(n - 1, Math.floor(b.x / C))] = 1;
+  }
+  const sum = new Float32Array(n * n);
+  for (const sd of SIDES) {
+    const t = s.tot[sd];
+    sum.fill(0);
+    for (let y = 0; y < size; y++) {
+      const row = y * size;
+      const cr = Math.floor(y / C) * n;
+      for (let x = 0; x < size; x++) {
+        const v = t[row + x];
+        if (v > 0) sum[cr + Math.floor(x / C)] += v;
+      }
+    }
+    for (let c = 0; c < n * n; c++) {
+      if (sum[c] < k.campMin || town[c]) continue;
+      // A fixed spot in the square, so fires don't jump about.
+      const cx = (c % n) * C + C * (0.25 + 0.5 * hash(c * 7 + sd));
+      const cy = Math.floor(c / n) * C + C * (0.25 + 0.5 * hash(c * 11 + sd + 5));
+      // Not on water: then the middle of the square, or no fire.
+      const wet = (x: number, y: number) => {
+        const t = s.map.terrain[Math.min(size - 1, Math.floor(y)) * size + Math.min(size - 1, Math.floor(x))];
+        return t === T.WATER || t === T.RIVER || t === T.FORD || t === T.BRIDGE;
+      };
+      let fx = cx;
+      let fy = cy;
+      if (wet(fx, fy)) {
+        fx = (c % n) * C + C / 2;
+        fy = Math.floor(c / n) * C + C / 2;
+        if (wet(fx, fy)) continue;
+      }
+      out.push(fx, fy, Math.min(1, 0.35 + (0.65 * sum[c]) / k.campFull));
+    }
+  }
+  // The biggest fires first, if there are too many.
+  if (out.length / 3 > k.campMax) {
+    const idx = Array.from({ length: out.length / 3 }, (_, i) => i).sort((p, q) => out[q * 3 + 2] - out[p * 3 + 2]).slice(0, k.campMax);
+    return idx.flatMap((i) => [out[i * 3], out[i * 3 + 1], out[i * 3 + 2]]);
+  }
+  return out;
 }
 
 /** For the top bar: a little sun or moon and the weather. */
