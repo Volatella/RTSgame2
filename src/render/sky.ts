@@ -4,7 +4,7 @@
 
 import { cfg, T, TPS } from '../sim/config';
 import { SIDES, type SimState } from '../sim/state';
-import { hash01, weather } from '../sim/weather';
+import { fog, hash01, weather } from '../sim/weather';
 
 const sky = () => cfg.sky;
 
@@ -87,6 +87,12 @@ export class Sky {
     const { dark, dusk } = daylight(s.tick);
     const wx = weather(s.tick);
     const gloom = Math.max(wx.rain, wx.snow) * k.overcast;
+    // Morning fog: a pale veil that lifts as the morning goes on.
+    const mist = fog(s.tick);
+    if (mist > 0.01) {
+      ctx.fillStyle = `rgba(214,220,226,${(k.fogAlpha * mist).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
     if (dusk > 0.01) {
       ctx.fillStyle = `rgba(255,130,50,${(k.duskGlow * dusk).toFixed(3)})`;
       ctx.fillRect(0, 0, w, h);
@@ -231,7 +237,7 @@ export function skyIcon(tick: number): string {
   const { dark } = daylight(tick);
   const wx = weather(tick);
   const time = dark > 0.5 ? '🌙' : dark > 0.05 ? '🌆' : '☀';
-  const w = wx.snow > 0.05 ? ' 🌨' : wx.rain > 0.05 ? ' 🌧' : '';
+  const w = wx.snow > 0.05 ? ' 🌨' : wx.rain > 0.05 ? ' 🌧' : fog(tick) > 0.1 ? ' 🌫' : '';
   return time + w;
 }
 

@@ -259,7 +259,10 @@ export function fight(s: SimState): void {
   const terrain = s.map.terrain;
   const chargeTicks = cfg.kinds.chargeSeconds * TPS;
   // Rain and snow dull arrows and catapults.
-  const wet = weatherEffect(s.tick).ranged;
+  const wx = weatherEffect(s.tick);
+  const wet = wx.ranged;
+  // Fog shortens how far they can see to shoot.
+  const seeR = (k: number) => Math.max(1, Math.round(RANGE[k] * wx.range));
   // Foes within one tile of each tile, for each side.
   // Box sums are linear: sum each side's own soldiers once, then add up the enemies'.
   if (nearTot.length !== 3 || nearTot[0].length !== N) nearTot = SIDES.map(() => new Float32Array(N));
@@ -396,8 +399,8 @@ export function fight(s: SimState): void {
 
     // Arrows.
     for (let k = 0; k < K; k++) {
-      const R = RANGE[k];
-      if (R <= 0 || SPLASH[k] > 0) continue;
+      if (RANGE[k] <= 0 || SPLASH[k] > 0) continue;
+      const R = seeR(k);
       const shooters = mineK[k];
       boxSum(foes, inRange, size, R, foeBounds(s, side));
       const enR = inRange;
@@ -428,7 +431,7 @@ export function fight(s: SimState): void {
     for (let k = 0; k < K; k++) {
       const sp = SPLASH[k];
       if (sp <= 0) continue;
-      const R = RANGE[k];
+      const R = seeR(k);
       const crews = s.totK[side][k];
       // Crews stand inside the side's box; find each crew tile's target with a sliding-window max.
       const b = totBounds(s, side);

@@ -514,7 +514,9 @@
     "campMax": 400,
     "campTiles": 2.2,
     "campAlpha": 0.5,
-    "campEverySeconds": 2
+    "campEverySeconds": 2,
+    "//fogAlpha": "How pale the morning fog (see weather) is drawn at its thickest.",
+    "fogAlpha": 0.5
   },
   "weather": {
     "//": "Rain and snow (see sky: when and how hard) in the sim, the same for every kingdom: in a full downpour soldiers march at rainMove of their pace and arrows and catapults hit at rainRanged; snow likewise (on top of winter's own slower marching). Lighter rain or snow scales between 1 and these. A downpour or snowstorm reaching newsAt makes the news.",
@@ -525,7 +527,13 @@
     "newsAt": 0.7,
     "//flood": "Rain this strong (floodAt) or more floods rivers and fords: they are crossed at floodSpeed of their usual pace (bridges are not affected; frozen rivers in winter neither).",
     "floodAt": 0.7,
-    "floodSpeed": 0.35
+    "floodSpeed": 0.35,
+    "//fog": "Morning fog: on fogChance of days it lies from fogFrom to fogTo of the day (0 noon, 0.5 midnight, 0.75 dawn), thickest in the middle; in the thickest fog archers and catapults shoot only fogRange of their usual range. News when it reaches fogNewsAt.",
+    "fogChance": 0.35,
+    "fogFrom": 0.62,
+    "fogTo": 0.92,
+    "fogRange": 0.5,
+    "fogNewsAt": 0.6
   },
   "champions": {
     "//": "Named heroes, single markers. When a battle (see chronicle) has cost riseDeaths lives, the side with most soldiers there may (riseChance) raise a champion, at most perSide living at once. A champion walks at speed tiles a second toward the fiercest fight (own soldiers facing at least fightAt foes) within searchRadius, else its biggest crowd of soldiers. Own soldiers within auraRadius gain auraMorale morale a second. Each second near foes it may fall: riskPerFoe per foe within 2 tiles, divided by (1 + friends × guardPerFriend) and (1 + battles × renownGuard), at most maxRisk; its fall shakes morale like losing a place of level fallShockLevel. Titles after knightAfter and legendAfter battles.",
