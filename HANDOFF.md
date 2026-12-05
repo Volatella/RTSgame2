@@ -2,7 +2,7 @@
 
 ## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
 
-**Summary of the night for the user (0.10.38 → 0.10.70):**
+**Summary of the night for the user (0.10.38 → 0.10.71):**
 - War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
 - A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
 - Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69); wounded veterans heal back as veterans (0.10.70).
@@ -11,6 +11,8 @@
 - Speed: late game on seed 12345 from about 22 to about 17.5 ms per tick, with the same results (0.10.52, 0.10.53, 0.10.61, 0.10.62).
 - Tried and taken out: winter quarters (0.10.58–59: no winter lull); pulling back cut-off soldiers and sealing an enemy's breach (never shipped). Both written up below.
 - For the user to decide: courts that move back and forth (courtMoveMargin); how strong breakthroughs and flanks should be (flow.pri.breakthrough 78, footFlank 65).
+
+0.10.71: main.ts `yearReview` adds each standing kingdom's veterans (★ count, from `counts[KIND.VETERAN]`).
 
 0.10.70: wounded veterans heal back as veterans. `SideState.woundedVets` (hashed) counts the veterans among a side's wounded (added in `applyLosses` from veteran losses × wounded share); wounded.ts finds the veteran share of the side's wounded (one figure per side, from a sum over the wounded layer, only while there are any) and `rejoin` puts that share of each healed group into the veteran layer. Seed 12345: veterans at minute 8 / 10: 670/96/46 and 386/211/119 (were 290/161/45, 589/39/57); Duskmoor's first 500 come at 11.4 min too. Late game 19.7 ms per tick in one run (18.2 before; the games now differ, so not a like-for-like figure).
 
