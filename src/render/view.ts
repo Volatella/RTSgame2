@@ -597,6 +597,7 @@ export class View {
     }
 
     this.drawBreakthroughs(ctx, s, ox, oy, z, time);
+    this.drawGuards(ctx, s, ox, oy, z, time);
 
     // Capitals.
     for (const side of SIDES) {
@@ -1644,6 +1645,45 @@ export class View {
   }
 
   /** Breakthroughs: a broad arrow in the kingdom's colour from the front to where the push is going. */
+  /** Each kingdom's Guard (its veterans): a gold pennant over its most crowded tile, with its size. */
+  private drawGuards(ctx: CanvasRenderingContext2D, s: SimState, ox: number, oy: number, z: number, time: number): void {
+    const size = s.map.size;
+    ctx.save();
+    for (const a of s.armies) {
+      if (!a.elite || a.count < 20 || a.hub < 0) continue;
+      const hx = a.hub % size;
+      const hy = Math.floor(a.hub / size);
+      const sx = ox + (hx + 0.5) * z;
+      const sy = oy + (hy + 0.5) * z;
+      const h = 18;
+      const wave = Math.sin(time * 3 + a.id) * 2;
+      ctx.strokeStyle = '#3a2a10';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx, sy - h);
+      ctx.stroke();
+      ctx.fillStyle = '#e8c860';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - h);
+      ctx.lineTo(sx + 12, sy - h + 3 + wave);
+      ctx.lineTo(sx, sy - h + 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = SIDE_CSS[a.side];
+      ctx.fillRect(sx - 1, sy - h, 2, 7);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const label = `★ Guard ${a.count >= 1000 ? `${(a.count / 1000).toFixed(1)}k` : Math.round(a.count)}`;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(sx + 13, sy - h - 3, ctx.measureText(label).width + 6, 13);
+      ctx.fillStyle = '#ffe9a0';
+      ctx.fillText(label, sx + 16, sy - h + 3.5);
+    }
+    ctx.restore();
+  }
+
   private drawBreakthroughs(ctx: CanvasRenderingContext2D, s: SimState, ox: number, oy: number, z: number, time: number): void {
     for (const side of SIDES) {
       const [r, g, b] = SIDE_RGB[side];
