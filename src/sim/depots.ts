@@ -37,8 +37,10 @@ export function updateDepots(s: SimState): void {
   if (s.depotsBurnt?.length) s.depotsBurnt = s.depotsBurnt.filter((b) => s.tick - b.tick < c.smokeSeconds * TPS);
   // Each kingdom in turn thinks about raising one.
   const period = c.everySeconds * TPS;
+  // Turns a third of a period apart, in whole seconds (the check above only runs on whole seconds).
+  const offset = TPS * Math.max(1, Math.floor(c.everySeconds / 3));
   for (const side of SIDES) {
-    if ((s.tick + side * 53) % period !== 0 || s.sides[side].fallen || !s.sides[side].founded) continue;
+    if ((s.tick + side * offset) % period !== 0 || s.sides[side].fallen || !s.sides[side].founded) continue;
     const mine = list.filter((d) => d.side === side).length;
     if (mine >= c.maxPerKingdom) continue;
     const at = bestSpot(s, side);
