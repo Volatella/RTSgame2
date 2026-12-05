@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.80: a fanfare for the Guard
+- A fanfare plays when your veterans first gather as the Guard.
+
 ## v0.10.79: the Guard in the chronicle
 - When a kingdom's Guard fights in a battle, the chronicle says so ("The Guard of Duskmoor fought there.") and the battle report marks that kingdom with ★.
 
