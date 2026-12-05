@@ -1,6 +1,7 @@
 // One simulation tick. Fixed order, fixed timestep, no wall-clock time and
 // no unseeded randomness, so the same seed and orders give the same match.
 
+import { updateSieges } from './siege';
 import { runAi } from './ai';
 import { applyCommand, moveArmies, recruit, refreshArmy, type Command } from './armies';
 import { applyLosses, fight, sumArmies } from './combat';
@@ -41,6 +42,7 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   // Totals are recounted once a tick, after movement; what follows reads
   // them from before this tick's losses (close enough, and half the cost).
   updateStructures(s);
+  updateSieges(s);
   updateSettlement(s);
   updateMilitia(s);
   updateCrafts(s);

@@ -101,6 +101,10 @@
   "spawning": {
     "//": "Soldiers per second. A node pays only while it is in supply.",
     "baseRate": 14,
+    "//rateScale": "Every source of recruits is multiplied by this (lower: armies fill up more slowly).",
+    "rateScale": 0.5,
+    "//underdog": "A kingdom with less land than the average gets up to recruitBonus more recruits (scaled by how far behind it is) and its soldiers on their own land fight with up to homeBonus less damage taken.",
+    "underdog": { "recruitBonus": 1.0, "homeBonus": 0.3 },
     "baseCap": 20000,
     "maxSoldiers": 10000,
     "startingGarrison": 1500,
@@ -132,6 +136,29 @@
     "towerDps": 40,
     "regenPerSecond": 2,
     "damagePerFighter": 0.5
+  },
+  "siege": {
+    "//": "A place (town, fort, capital) is besieged when at least startAt foes stand within radius tiles and outnumber its defenders startOdds to one; lifted when they fall below liftAt. Walls take only wallTake of plain soldiers' damage (per level), breachedTake once breached (hp under breachAt). Besiegers build engines: up to maxEngines, one per soldiersPerEngine, enginesPerSecond; each does engineDamage hp a second and kills killPerEngine people a second. Cut off (ring share >= encircleShare or out of supply) a place eats food (lasts foodSeconds, comes back twice as slowly); starving it loses starvePerSecond of its people and starveWall of its walls a second. A town fallen to a siege is taken with captureChance. secondsPerDay is for the story only. Generals send reliefOdds times the besiegers to break a siege, and keep bands within holdReach of their own sieges.",
+    "radius": 6,
+    "startAt": 120,
+    "startOdds": 2,
+    "liftAt": 50,
+    "wallTake": { "town": [0.5, 0.2, 0.1], "fort": [0.25, 0.12, 0.06], "capital": 0.1 },
+    "breachAt": 0.5,
+    "breachedTake": 0.7,
+    "maxEngines": { "town": [3, 5, 7], "fort": [4, 6, 8], "capital": 10 },
+    "soldiersPerEngine": 80,
+    "enginesPerSecond": 0.05,
+    "engineDamage": 18,
+    "killPerEngine": 1.5,
+    "encircleShare": 0.6,
+    "foodSeconds": { "town": 150, "fort": 120, "capital": 300 },
+    "starvePerSecond": 0.01,
+    "starveWall": 0.004,
+    "captureChance": 0.8,
+    "secondsPerDay": 5,
+    "reliefOdds": 1.3,
+    "holdReach": 12
   },
   "structures": {
     "//": "buildCost is worker-seconds: 100 soldiers on site build a fort in 40 s.",
@@ -197,6 +224,8 @@
     ]
   },
   "supply": {
+    "//attrition": "Soldiers beyond `near` waste away: up to attritionPerSecond of them a second at `far` and beyond.",
+    "attritionPerSecond": 0.006,
     "//": "Supply runs from the capital, towns and finished forts (depots), measured as travel distance along roads (the healing field). Beyond `near` soldiers hit softer, down to `penalty` less at `far` and beyond.",
     "near": 20,
     "far": 70,
@@ -409,10 +438,10 @@
   "kinds": {
     "//": "Unit types. speed: tiles per second. size: tile room taken (a tile holds army.tileCapacity). cost: recruit points per soldier. dps: melee damage per second. vs: melee damage multiplier against each type, in list order. range/rangedDps: archers shoot enemies this many tiles away. chargeDps: extra melee damage during the first chargeSeconds of contact on a tile.",
     "list": [
-      { "id": "sword", "name": "Swordsmen", "speed": 1.6, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.0, "vs": [1, 1.1, 1.4, 1, 1.5], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "⚔" },
-      { "id": "spear", "name": "Spearmen", "speed": 1.5, "size": 1, "cost": 1.0, "hp": 10, "dps": 0.8, "vs": [0.9, 1, 1.3, 2.8, 1.5], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "↑" },
-      { "id": "archer", "name": "Archers", "speed": 1.6, "size": 1, "cost": 1.3, "hp": 7, "dps": 0.35, "vs": [1, 1, 1, 0.6, 1.5], "range": 4, "rangedDps": 0.7, "chargeDps": 0, "symbol": "➶" },
-      { "id": "cavalry", "name": "Cavalry", "speed": 2.8, "size": 2, "cost": 2.5, "hp": 22, "dps": 1.6, "vs": [1.1, 0.4, 2.2, 1, 2], "range": 0, "rangedDps": 0, "chargeDps": 3.0, "symbol": "♞" },
+      { "id": "sword", "name": "Swordsmen", "speed": 1.6, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.5, "vs": [1, 1.1, 1.4, 1, 1.5], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "⚔" },
+      { "id": "spear", "name": "Spearmen", "speed": 1.5, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.2, "vs": [0.9, 1, 1.3, 2.8, 1.5], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "↑" },
+      { "id": "archer", "name": "Archers", "speed": 1.6, "size": 1, "cost": 1.3, "hp": 7, "dps": 0.525, "vs": [1, 1, 1, 0.6, 1.5], "range": 4, "rangedDps": 1.05, "chargeDps": 0, "symbol": "➶" },
+      { "id": "cavalry", "name": "Cavalry", "speed": 2.8, "size": 2, "cost": 2.5, "hp": 22, "dps": 2.4, "vs": [1.1, 0.4, 2.2, 1, 2], "range": 0, "rangedDps": 0, "chargeDps": 4.5, "symbol": "♞" },
       { "id": "worker", "name": "Workers", "speed": 1.8, "size": 1, "cost": 1.0, "hp": 5, "dps": 0.05, "vs": [1, 1, 1, 1, 1], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "⚒" }
     ],
     "chargeSeconds": 4,

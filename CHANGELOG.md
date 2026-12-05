@@ -2,6 +2,17 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.9.1: sieges
+- **Walls.** Towns, forts and capitals have walls. Soldiers just standing at them do little damage (a city's walls let through a tenth). Once the walls are breached, attackers can storm in.
+- **Sieges.** A big enemy force that surrounds a place and outnumbers its defenders starts a siege. The besiegers build rams and catapults over time, more the more of them there are. The engines batter the walls and kill people inside. A place that is ringed round, or cut off from your kingdom, eats its food stores and then starves: its people die, its militia melts away and its walls fall faster. A town that falls to a siege is usually taken, not razed.
+- **The story of a siege.** You get messages when a siege begins, when the place starves, when its walls are breached, when a relief army sets out, and when the siege is lifted or the place falls "after N days".
+- **Generals commit.** Bands at a siege stay to see it through. Kingdoms send a relief army half again the besiegers' size to break sieges of their own places.
+- **On the map:** a dashed siege ring in the besiegers' colour, tents, engines lobbing stones, and a banner (SIEGE / STARVING / BREACHED, day N) with bars for walls and food.
+- **Fewer recruits:** armies fill up about half as fast.
+- **Deadlier fighting:** soldiers do 50% more damage, so lines move more.
+- **Attrition:** soldiers far from a town, fort or capital slowly waste away, more the further they are.
+- **Help for the underdog:** a kingdom with less land than the others recruits faster (up to twice as fast) and takes less damage on its own land.
+
 ## v0.9.0: supply lines, raids, and fixes
 - **Supply lines.** Soldiers draw supply along roads from your towns, capital and forts. Forts now act as depots: recruits march out of them and the wounded heal there. Bands far from all of these fight weaker, up to 40% weaker.
 - **Raids.** Now and then generals send a band of riders deep into enemy land. They burn the fields round a poorly guarded town, then ride home, or flee if they meet a bigger force. You get a message when riders set out, or when enemy riders hit one of your towns. Any enemy soldiers standing on farmland now burn it.

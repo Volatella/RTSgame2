@@ -1,7 +1,7 @@
 // FNV-1a hash over the simulation state. Two runs with the same hash are
 // identical bit for bit. Add every new piece of state here.
 
-import type { SimState } from './state';
+import type { Siege, SimState } from './state';
 
 const PRIME = 0x01000193;
 
@@ -26,6 +26,12 @@ function mixBytes(h: number, view: ArrayBufferView): number {
   return h;
 }
 
+function mixSiege(h: number, g: Siege | null | undefined): number {
+  if (!g) return mixU32(h, 0);
+  for (const v of [g.by, g.time, g.engines, g.food, g.besiegers, g.defenders, g.cut ? 1 : 0, g.breached ? 1 : 0, g.starving ? 1 : 0, g.relief ? 1 : 0]) h = mixF64(h, v);
+  return h;
+}
+
 export function hashState(s: SimState): string {
   let h = 0x811c9dc5;
   h = mixU32(mixU32(mixU32(h, s.seed >>> 0), s.tick), s.rng.s);
@@ -40,6 +46,7 @@ export function hashState(s: SimState): string {
   for (const st of s.sides) {
     h = mixU32(h, st.ai ? 1 : 0);
     for (const v of [st.capitalHp, st.spawned, st.lost, st.courtPeople, st.founded ? 1 : 0, st.fallen ? 1 : 0, st.raidBand, st.raidSince, st.raidArrived]) h = mixF64(h, v);
+    h = mixSiege(h, st.capSiege);
   }
   for (const r of s.regions) for (const v of r.held) h = mixF64(h, v);
   h = mixBytes(h, s.owner);
@@ -50,6 +57,7 @@ export function hashState(s: SimState): string {
   for (const t of s.structures) {
     h = mixU32(mixU32(mixU32(mixU32(h, t.id), t.side), t.kind === 'fort' ? 1 : t.kind === 'town' ? 2 : 3), t.level);
     for (const v of [t.x, t.y, t.progress, t.hp, t.work, t.people, t.rebel ? 1 : 0, t.bandits ? 1 : 0, t.age, t.name.length, t.idle ?? 0, t.militia ?? 0, t.built ?? 0, t.craft ?? 0]) h = mixF64(h, v);
+    h = mixSiege(h, t.siege);
   }
   h = mixBytes(mixBytes(mixBytes(h, s.traffic), s.road), s.farm);
   h = mixU32(h, s.rebellion ? 1 : 0);

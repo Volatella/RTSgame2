@@ -1,6 +1,15 @@
 # Handoff
 
-## Where things stand (Phase 9: v0.9.0, supply lines, raids, and fixes)
+## Where things stand (Phase 9: v0.9.1, sieges)
+
+0.9.1:
+- `src/sim/siege.ts`: `places()` (founded capitals, finished towns and forts), `updateSieges` once a second after updateStructures; `Siege` on `Structure.siege` and `SideState.capSiege` (hashed). `wallTake` / `capitalWallTake` scale soldier damage in structures.ts and the capital walls in combat.ts. `siegeFell` tells the story when a besieged place is taken or razed.
+- ai.ts: besieged own places become interior threats with `reliefOdds`; step 2a holds bands at own sieges (task SIEGE −15).
+- view.ts `drawSiege`.
+- `spawning.rateScale` 0.5, `spawning.underdog` (SideState `underdog`, used in armies.ts recruit rate and combat.ts damage taken on own land); `supply.attritionPerSecond` in world.ts `cutOffLosses`; unit dps × 1.5. The flank test fights 6 s now (the block is gone by 10).
+- Seed 12345 had its first sieges about minute 8 (a fort, then Tamhold, which starved, got a relief army, and was lifted).
+- Pending, from the user: the big redesign in PLAN.md "Direction, 2026-12-05 night" (free-flowing instead of band-based, especially civilians; no capital at spawn; see each unit; diagonal roads; battle artillery with splash; visible death; a world that visibly develops). Ask the user the open questions before building it.
+
 
 0.9.0:
 - Supply: `cfg.supply` scales melee damage by `healField` distance (combat.ts). Forts are added to the heal field and to the recruit homes.

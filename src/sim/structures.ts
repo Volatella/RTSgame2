@@ -16,6 +16,7 @@
 //    tracks, then roads, which are faster to march on and which new routes
 //    follow. Traffic fades; roads stay.
 
+import { siegeFell, wallTake } from './siege';
 import { bonus } from './crafts';
 import { cfg, DT, KIND, T, TPS } from './config';
 import { KIND_WORDS, passable, tileOf } from './map';
@@ -158,17 +159,19 @@ export function updateStructures(s: SimState): void {
       }
     }
     if (theirs > 1 && mine < 1) {
-      st.hp -= theirs * c.damagePerEnemy * DT;
+      st.hp -= theirs * c.damagePerEnemy * wallTake(st) * DT;
       if (st.kind === 'town') st.people *= 1 - c.town.siegeLossPerSecond * DT;
-      if (st.hp <= 0 && st.kind === 'town' && st.progress >= 1 && nextFloat(s.rng) < c.ruins.captureChance) {
+      if (st.hp <= 0 && st.kind === 'town' && st.progress >= 1 && nextFloat(s.rng) < (st.siege ? cfg.siege.captureChance : c.ruins.captureChance)) {
         // A town is taken, not razed: the border moves.
         const taker = strongestFoe(s, st);
+        siegeFell(s, st, taker);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was taken by the enemy!`, x: st.x, y: st.y });
         s.events.push({ side: taker, text: `You took an enemy ${structureName(st)}.`, x: st.x, y: st.y });
         st.side = taker;
         st.people *= cfg.rebellion.keepPeople;
         st.hp = maxHp(st) * 0.25;
       } else if (st.hp <= 0) {
+        siegeFell(s, st, strongestFoe(s, st));
         ruin(s, st);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was destroyed!`, x: st.x, y: st.y });
         const by = strongestFoe(s, st);

@@ -20,12 +20,13 @@
 import { applyCommand, armyCentre, zoneRadius } from './armies';
 import { cfg, K, KIND, TPS } from './config';
 import { passable, tileOf } from './map';
-import { NSIDES, SIDES, type Army, type Side, type SimState, type Structure } from './state';
+import { NSIDES, SIDES, type Army, type Side, type Siege, type SimState, type Structure } from './state';
 import { routingShare } from './morale';
 import { addStructure } from './structures';
 import { wildCentre } from './wild';
 import { BUILDINGS, nextBuilding } from './crafts';
 import { nextFloat } from './rng';
+import { places, siegeOf } from './siege';
 
 const DEFEND = -2;
 const CAPITAL = -3;
@@ -40,6 +41,7 @@ const TRADE = -11;
 const FLANK = -12;
 const EXPLORE = -13;
 const RAID = -14;
+const SIEGE = -15;
 const GOAL = -1000; // GOAL - goal id
 const BUILD = -1000000; // BUILD - structure id
 
@@ -243,6 +245,15 @@ function think(s: SimState, side: Side): void {
       undead.set(threats.length - 1, w.kind === 'undead');
     }
   }
+  // Our places under siege: a relief army big enough to break it.
+  const relief = new Map<number, { name: string; g: Siege; p: P }>();
+  for (const pl of places(s)) {
+    const g = siegeOf(s, pl);
+    if (pl.side !== side || !g) continue;
+    threats.push({ x: pl.x, y: pl.y, n: g.besiegers * cfg.siege.reliefOdds });
+    inside.add(threats.length - 1);
+    relief.set(threats.length - 1, { name: pl.name, g, p: pl });
+  }
   // Threats inside our own land come first, then the biggest.
   const weight = (k: number) => threats[k].n * (inside.has(k) ? c.interiorWeight : 1);
   const order = threats.map((_, k) => k).sort((p, q) => weight(q) - weight(p));
@@ -278,8 +289,25 @@ function think(s: SimState, side: Side): void {
     let got = 0;
     for (const a of [...free].sort((p, q) => dist(at(p), t) - dist(at(q), t))) {
       if (got >= need) break;
-      take(a, DEFEND, wildThreat.has(k) ? (undead.get(k) ? 'Putting down the dead' : 'Hunting bandits') : inside.has(k) ? 'Driving the enemy out' : 'Defending our land', t.x, t.y);
+      const rl = relief.get(k);
+      take(a, DEFEND, rl ? `Relieving the siege of ${rl.name}` : wildThreat.has(k) ? (undead.get(k) ? 'Putting down the dead' : 'Hunting bandits') : inside.has(k) ? 'Driving the enemy out' : 'Defending our land', t.x, t.y);
       got += a.count;
+    }
+    const rl = relief.get(k);
+    if (rl && got > 0 && !rl.g.relief) {
+      rl.g.relief = true;
+      s.events.push({ side, text: `A relief army of ${Math.round(got)} marches to break the siege of ${rl.name}.`, x: t.x, y: t.y });
+      s.events.push({ side: rl.g.by, text: `An enemy relief army is marching on our siege of ${rl.name}!`, x: t.x, y: t.y });
+    }
+  }
+
+  // 2a. Our own sieges: bands round a place we besiege stay and see it through.
+  for (const pl of places(s)) {
+    const g = siegeOf(s, pl);
+    if (!g || g.by !== side) continue;
+    for (const a of [...free]) {
+      if (dist(at(a), pl) > cfg.siege.holdReach) continue;
+      take(a, SIEGE, `Besieging ${pl.name}`, pl.x, pl.y);
     }
   }
 
