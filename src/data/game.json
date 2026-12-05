@@ -423,6 +423,15 @@
     "cue": 0.35,
     "cueGapSeconds": 3
   },
+  "follow": {
+    "//": "The follow-the-action camera (F). Every everySeconds it picks a focus: a battle fought within battleSeconds, else a big moment of the last newsSeconds, else a champion; it glides there (glide: how fast) and zooms to battleZoom or newsZoom (pixels per tile).",
+    "everySeconds": 8,
+    "battleSeconds": 20,
+    "newsSeconds": 40,
+    "battleZoom": 7,
+    "newsZoom": 6,
+    "glide": 1.6
+  },
   "save": {
     "//": "The browser keeps one game you save by hand and an autosave, made every autosaveSeconds of real time while the game runs.",
     "autosaveSeconds": 120

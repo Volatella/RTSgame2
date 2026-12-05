@@ -2,6 +2,14 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.22: follow the action
+- **🎥 Follow the action** (button at the left of the top bar, or press **F**). The camera glides on its own to wherever the story is:
+  - the battle being fought now;
+  - else the latest big moment from the chronicle (a siege, a town taken, a den, an alliance);
+  - else one of the champions.
+- A caption tells you what you're looking at. It's made for sitting back and watching the kingdoms fight it out.
+- Panning with the keys (or pressing F again) gives you the camera back.
+
 ## v0.10.21: generals read the map
 - **Generals pick targets by how far their soldiers really have to walk** (around mountains, lakes and rivers), not as the crow flies.
 - **No more endless queues behind a small post.** In rough land a post could never fill, so soldiers marching past it piled up forever. Soldiers crowding round a post now count for it, and the rest march on.

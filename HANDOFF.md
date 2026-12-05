@@ -1,6 +1,9 @@
 # Handoff
 
-## Where things stand (overnight roadmap 7/7 done; then v0.10.20–21, wars on every landscape)
+## Where things stand (overnight roadmap 7/7 done; then v0.10.20–22: wars on every landscape, follow camera)
+
+0.10.22: main.ts follow camera (`follow`, `pickFocus`, `followCamera`). Every `follow.everySeconds` it picks a focus: `chronicle.battle` if fresh, else the newest non-season chronicle entry within `newsSeconds`, else a champion (rotating). It eases the camera centre and zoom (`glide`) and toasts the caption. Key F and the 🎥 button (`data-follow`) toggle it; WASD or the arrow keys cancel it.
+
 
 0.10.21:
 - ai.ts: attack and campaign targets are sorted by `s.home[side]` (path distance from the capital; unreachable places are dropped).

@@ -58,3 +58,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font: 
 #end .charts { margin: 12px auto 4px; width: 620px; }
 #end .endlist { max-height: 160px; margin-top: 8px; }
 @media (max-width: 1000px) { #chron .cbody { grid-template-columns: 1fr; overflow-y: auto; } }
+#topbar .btn.on { background: #6b5a1a; border-color: #d8b84a; }
