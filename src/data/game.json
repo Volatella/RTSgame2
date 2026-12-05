@@ -163,9 +163,7 @@
     "minInfluence": 2,
     "capitalRadius": 7,
     "supplyReach": 4,
-    "cutOffLossPerSecond": 0.02,
-    "//cavalryCutOff": "Cavalry cut off from supply waste away at this share of cutOffLossPerSecond (they live off the land, so raids can get there and back).",
-    "cavalryCutOff": 0.25
+    "cutOffLossPerSecond": 0.02
   },
   "capital": {
     "hp": 15000,
@@ -275,6 +273,8 @@
   "supply": {
     "//attrition": "Soldiers beyond `near` waste away: up to attritionPerSecond of them a second at `far` and beyond.",
     "attritionPerSecond": 0.006,
+    "//cavalryAttrition": "Cavalry live off the land: they take this share of attrition and of the cut-off loss (territory.cutOffLossPerSecond), so raids can get there and back.",
+    "cavalryAttrition": 0.15,
     "//": "Supply runs from the capital, towns and finished forts (depots), measured as travel distance along roads (the healing field). Beyond `near` soldiers hit softer, down to `penalty` less at `far` and beyond.",
     "near": 20,
     "far": 70,
@@ -288,11 +288,15 @@
     "maxDistance": 140,
     "staySeconds": 45,
     "fleeOdds": 1.5,
-    "//commitSeconds": "A raid once begun keeps its town this long (while it stands and the war lasts), so the riders get there; then the best town is picked again.",
-    "commitSeconds": 90,
+    "//party": "A raid party splits off the riders within gatherRadius of the capital (at least minParty of them) and marches as a block. It has arrived within arriveRadius of the town, stays staySeconds, turns back after maxRideSeconds if it has not arrived, and rejoins the riders within homeRadius of the capital. One party at a time per kingdom, at most one every everySeconds.",
+    "gatherRadius": 12,
+    "minParty": 20,
+    "arriveRadius": 6,
+    "maxRideSeconds": 150,
+    "homeRadius": 10,
     "//frontMargin": "Riders only raid a town whose straight way from their capital passes no front within this many tiles (they cannot get through a battle line).",
     "frontMargin": 12,
-    "//share": "The share of a kingdom's riders that go raiding when there is a town to raid (pri.raid is above riding down invaders, so this share always goes).",
+    "//share": "The share of a kingdom's riders sent as a raid party (at most flow.raidNeed); the town's guard times fleeOdds must be under it.",
     "share": 0.4
   },
   "replenish": {
@@ -632,7 +636,7 @@
     "guardSwitch": 3,
     "pri": {
       "goalAttack": 95, "goalDefend": 90, "relief": 85, "plug": 80, "invaded": 75, "siegeHold": 70, "front": 60, "breakthrough": 78, "footFlank": 65, "reserve": 40,
-      "offense": 45, "offenseWeak": 25, "campaign": 85, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "eliteFight": 90, "eliteHome": 10, "raid": 85, "flank": 55,
+      "offense": 45, "offenseWeak": 25, "campaign": 85, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "eliteFight": 90, "eliteHome": 10, "flank": 55,
       "site": 90, "craft": 60, "settle": 50, "settleUnfounded": 75, "haul": 30, "home": 15
     }
   },

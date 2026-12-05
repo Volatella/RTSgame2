@@ -237,16 +237,12 @@ export function cutOffLosses(s: SimState): void {
     for (let i = 0; i < N; i++) {
       if (tot[i] <= 0) continue;
       // Far from a depot: attrition (disease, hunger, desertion), growing with the distance.
+      // Horsemen live off the land: cavalry take cavalryAttrition of it (so raids can get there and back).
       let loss = heal[i] > sc.near ? att * Math.min(1, (heal[i] - sc.near) / (sc.far - sc.near)) : 0;
-      // Horsemen live off the land: cut off, they waste away more slowly (so raids can get there and back).
-      let lossC = loss;
-      if (!sup[i]) {
-        loss = 1 - (1 - loss) * (1 - k);
-        lossC = 1 - (1 - lossC) * (1 - k * cfg.territory.cavalryCutOff);
-      }
+      if (!sup[i]) loss = 1 - (1 - loss) * (1 - k);
       if (loss <= 0) continue;
       hit(side, i);
-      for (let u = 0; u < K; u++) lrs[u][i] = 1 - (1 - lrs[u][i]) * (1 - (u === KIND.CAVALRY ? lossC : loss));
+      for (let u = 0; u < K; u++) lrs[u][i] = 1 - (1 - lrs[u][i]) * (1 - (u === KIND.CAVALRY ? loss * sc.cavalryAttrition : loss));
     }
   }
 }

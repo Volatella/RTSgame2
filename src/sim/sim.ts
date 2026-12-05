@@ -14,6 +14,7 @@ import { updateDepots } from './depots';
 import { updateRefugees } from './refugees';
 import { updateRulers } from './rulers';
 import { updateVeterans } from './veterans';
+import { updateRaids } from './raidparty';
 import { updateSettlement } from './settle';
 import { updateMilitia } from './militia';
 import { updateBlight } from './blight';
@@ -63,6 +64,7 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   updateDiplomacy(s);
   updateRulers(s);
   updateVeterans(s);
+  updateRaids(s);
   updateChronicle(s);
   updateChampions(s);
   s.tick++;

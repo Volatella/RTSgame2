@@ -788,6 +788,8 @@ function updateHud(): void {
   }
   const riders = state.armies.find((a) => a.side === me && a.riders);
   if (riders) html += `<div class="army"><span><span class="swatch" style="background:${armyColor(riders)}"></span>Riders<br><span class="muted">cavalry: raids, flanks, chasing invaders</span></span><b>${fmt(riders.count)}</b></div>`;
+  const party = state.armies.find((a) => a.side === me && a.raid !== undefined);
+  if (party) html += `<div class="army"><span><span class="swatch" style="background:${armyColor(party)}"></span>Raid party<br><span class="muted">${party.doing}${party.raidAt !== undefined && party.raidAt >= 0 && !party.raidHome ? ' (there)' : ''}</span></span><b>${fmt(party.count)}</b></div>`;
   const guardArmy = state.armies.find((a) => a.side === me && a.elite);
   if (guardArmy && guardArmy.count >= 1) {
     // How many of the Guard stand in the fighting now (tiles in contact with the enemy).
