@@ -361,7 +361,45 @@ function afterTick(): void {
 }
 
 /** A message; click it to look at where it happened. */
+/** Every message shown, newest last, for the news log (L). */
+const newsLog: { tick: number; text: string; x?: number; y?: number }[] = [];
+const logBox = document.createElement('div');
+logBox.id = 'log';
+logBox.hidden = true;
+document.body.appendChild(logBox);
+function toggleLog(): void {
+  logBox.hidden = !logBox.hidden;
+  if (!logBox.hidden) renderLog();
+  panelDirty = true;
+}
+function renderLog(): void {
+  if (logBox.hidden) return;
+  const rows = newsLog
+    .slice()
+    .reverse()
+    .map((m, k) => `<div class="lrow${m.x !== undefined ? ' look' : ''}" data-k="${newsLog.length - 1 - k}"><span class="muted">${calendar(m.tick)} ·</span> ${m.text.replace(/</g, '&lt;')}</div>`)
+    .join('');
+  logBox.innerHTML = `<div class="lhead"><b>📰 News</b><span class="muted">last ${newsLog.length} · click one to look</span><button data-logx>Close (L)</button></div><div class="lbody">${rows || '<div class="muted">No news yet.</div>'}</div>`;
+}
+logBox.addEventListener('click', (e) => {
+  const el = e.target as HTMLElement;
+  if (el.closest('[data-logx]')) {
+    toggleLog();
+    return;
+  }
+  const row = el.closest<HTMLElement>('.lrow');
+  const m = row ? newsLog[Number(row.dataset.k)] : undefined;
+  if (m && m.x !== undefined && m.y !== undefined) {
+    cam.x = m.x;
+    cam.y = m.y;
+    cam.zoom = Math.max(cam.zoom, 5);
+  }
+});
+
 function toast(text: string, at?: { x: number; y: number }): void {
+  newsLog.push({ tick: state.tick, text, x: at?.x, y: at?.y });
+  if (newsLog.length > cfg.ui.newsLogSize) newsLog.splice(0, newsLog.length - cfg.ui.newsLogSize);
+  renderLog();
   const d = document.createElement('div');
   d.textContent = text;
   if (at) {
@@ -640,6 +678,9 @@ window.addEventListener('keydown', (e) => {
     case 'KeyF':
       toggleFollow();
       break;
+    case 'KeyL':
+      toggleLog();
+      break;
     case 'Home':
     case 'KeyM':
       showWholeMap();
@@ -713,6 +754,7 @@ function updateHud(): void {
     `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span>` +
     `<span class="btn" data-chron title="The chronicle: big moments and charts of every kingdom (C)">📜</span>` +
     `<span class="btn" data-mute title="Sound on or off">${sound.muted ? '🔇' : '🔊'}</span>` +
+    `<span class="btn${logBox.hidden ? '' : ' on'}" data-log title="News: every message so far, newest first (L)">📰</span>` +
     `<span class="btn${follow ? ' on' : ''}" data-follow title="Follow the action: the camera goes to battles, sieges and champions on its own (F)">🎥</span>` +
     `<span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter (turn off in Settings)">${skyIcon(state.tick)}</span>` : ''} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×${performance.now() - behindAt < 1500 ? ' <span style="color:#e9a37a" title="The simulation cannot keep up with this speed on this computer, so it runs as fast as it can">(max)</span>' : ''}`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span title="Soldiers in each kingdom (you are ${KINGDOM_NAMES[me]} first)">⚔ ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
@@ -951,6 +993,7 @@ const TIPS = [
   'Places get names once people have lived there a while. Big towns far from the capital, or cut off, may rebel ✊: send soldiers to take them back.',
   'This is a kingdom, not a match: if your capital falls, the court moves to your biggest town. You only lose when you have no town left.',
   'Press <kbd>F</kbd> (or 🎥) and the camera follows the action on its own: battles, sieges, champions. Pan or zoom to take over again.',
+  'Missed a message? Press <kbd>L</kbd> (or 📰) for the news log: every message so far, newest first. Click one to look.',
   'Press <kbd>C</kbd> (or 📜) for the chronicle: every battle, siege and champion so far, charts of each kingdom, and a time-lapse of who held the land.',
   'Great battles leave a named memorial stone on the map, and a cross on the minimap. Champions ⭐ rise in them and lift the soldiers round them.',
   'Where people keep crossing a narrow river in peace, they bridge it, and armies cross there fast. In battle, bridges can burn.',
@@ -971,7 +1014,7 @@ function showControls(): void {
   help.className = '';
   help.innerHTML =
     '<kbd>1</kbd>–<kbd>6</kbd> markers and buildings, then click the map · <b>right-click</b> or <kbd>Esc</kbd> put the tool down<br>' +
-    '<kbd>WASD</kbd>/arrows/edges pan · wheel zoom · <kbd>M</kbd> whole map · <kbd>Space</kbd> pause · <kbd>-</kbd>/<kbd>=</kbd> speed · <kbd>F</kbd> follow the action · <kbd>C</kbd> chronicle · click a message or a need to look';
+    '<kbd>WASD</kbd>/arrows/edges pan · wheel zoom · <kbd>M</kbd> whole map · <kbd>Space</kbd> pause · <kbd>-</kbd>/<kbd>=</kbd> speed · <kbd>F</kbd> follow the action · <kbd>C</kbd> chronicle · <kbd>L</kbd> news log · click a message or a need to look';
 }
 showTip();
 
@@ -1010,6 +1053,7 @@ function updateChronicle(): void {
 topbar.addEventListener('pointerdown', (e) => {
   if ((e.target as HTMLElement).closest('[data-chron]')) toggleChronicle();
   if ((e.target as HTMLElement).closest('[data-follow]')) toggleFollow();
+  if ((e.target as HTMLElement).closest('[data-log]')) toggleLog();
   if ((e.target as HTMLElement).closest('[data-mute]')) {
     sound.setMuted(!sound.muted);
     panelDirty = true;
