@@ -510,6 +510,10 @@ export function applyLosses(s: SimState): void {
           }
         }
       }
+      if (k === KIND.VETERAN && lostK > 0) {
+        const sd = s.sides[a.side];
+        sd.woundedVets = (sd.woundedVets ?? 0) + lostK * w;
+      }
       a.counts[k] -= lostK + upK;
       a.counts[KIND.VETERAN] += upK;
       lost += lostK;
