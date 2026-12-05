@@ -2,16 +2,18 @@
 
 ## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
 
-**Summary of the night for the user (0.10.38 → 0.10.78):**
+**Summary of the night for the user (0.10.38 → 0.10.79):**
 - War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
 - A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
-- Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69); wounded veterans heal back as veterans (0.10.70); from 300 veterans they gather as the Guard, an army of their own that the generals send to the fight most short of soldiers, marked on the map by a gold pennant (0.10.73–74).
+- Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69); wounded veterans heal back as veterans (0.10.70); from 300 veterans they gather as the Guard, an army of their own that the generals send to the fight most short of soldiers, marked on the map by a gold pennant (0.10.73–74); battles name the Guards that fought in them (0.10.79).
 - Fronts that bend: breakthroughs where one side far outnumbers the other, with arrows (0.10.54–56); flanking marches by foot soldiers, with curved arrows (0.10.63); both also on the minimap (0.10.65).
 - The wild grows back: forest slowly retakes open land no kingdom holds (0.10.77).
 - Fixes: soldiers no longer get stuck in lakes (0.10.42).
 - Speed: late game on seed 12345 from about 22 to about 17.5 ms per tick, with the same results (0.10.52, 0.10.53, 0.10.61, 0.10.62, 0.10.72).
 - Tried and taken out: winter quarters (0.10.58–59: no winter lull); pulling back cut-off soldiers and sealing an enemy's breach (never shipped). Both written up below.
 - For the user to decide: all three kingdoms sit at the 10,000-soldier cap (`spawning.maxSoldiers`) from about minute 15 and none falls by minute 30 (seed 777), so wars grind on in the same places (a 'Fifth Battle of Duntor'); a higher cap or a cap that grows with land would let a winner pull ahead. Courts that move back and forth (courtMoveMargin); how strong breakthroughs and flanks should be (flow.pri.breakthrough 78, footFlank 65).
+
+0.10.79: chronicle.ts `guardsIn` (each battle sample, for the current battle): a kingdom whose Guard has `chronicle.guardInBattle` (50) veterans on tiles in contact within `battleRadius` of the battle is added to `battle.guards`; `endBattle` copies it to `ChronicleEntry.guards` and adds 'The Guard of X fought there.' The battle report card marks those kingdoms with ★. Seed 12345, 14 minutes: 3 of the 4 battles after minute 6 name a Guard.
 
 0.10.78: notes only. Long check, seed 777, 30 minutes headless: no NaN or negative counts, 12 armies (3 crowds, 3 riders, 3 civilians, 3 Guards), towns 19 → 42, ms per tick 11 (min 3), 17 (min 9), 18–20 (min 12–30). Soldiers at the cap (10,000 each) from minute 15, with dips after great battles; no kingdom falls; battles recur at the same places.
 

@@ -307,7 +307,7 @@ function showReport(e: ChronicleEntry): void {
   const most = Math.max(1, ...losses);
   const rows = SIDES.filter((sd) => (losses[sd] ?? 0) > 0)
     .sort((a, b) => losses[b] - losses[a])
-    .map((sd) => `<div class="rrow"><span style="color:${SIDE_CSS[sd]}">${KINGDOM_NAMES[sd]}</span><span class="rbar"><span style="width:${Math.round((100 * losses[sd]) / most)}%;background:${SIDE_CSS[sd]}"></span></span><span>${Math.round(losses[sd]).toLocaleString()}</span></div>`)
+    .map((sd) => `<div class="rrow"><span style="color:${SIDE_CSS[sd]}" title="${e.guards?.includes(sd) ? 'Its Guard (veterans) fought here' : ''}">${KINGDOM_NAMES[sd]}${e.guards?.includes(sd) ? ' ★' : ''}</span><span class="rbar"><span style="width:${Math.round((100 * losses[sd]) / most)}%;background:${SIDE_CSS[sd]}"></span></span><span>${Math.round(losses[sd]).toLocaleString()}</span></div>`)
     .join('');
   const held = e.held !== undefined && e.held >= 0 ? `<div class="rheld"><span style="color:${SIDE_CSS[e.held]}">${KINGDOM_NAMES[e.held]}</span> held the field${e.held === me ? ' 🎉' : ''}</div>` : '<div class="rheld">No one holds the field.</div>';
   const d = document.createElement('div');
