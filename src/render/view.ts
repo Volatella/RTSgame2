@@ -18,6 +18,7 @@ import { UNREACHABLE } from '../sim/field';
 import { SIDES, type Army, type Side, type Siege, type SimState, type Structure, type WildBand } from '../sim/state';
 import { kindCfg, wildCentre } from '../sim/wild';
 import { drawTerrain, repaintTiles } from './terrainImage';
+import { Sky } from './sky';
 
 export interface Camera {
   /** Centre of the screen, in tile coordinates. */
@@ -147,6 +148,9 @@ export class View {
   private centres = new Map<number, { x: number; y: number; rout: number }>();
   /** Badges of the viewer's armies drawn last frame. */
   badges: Badge[] = [];
+
+  /** Day and night, clouds and weather (see sky.ts). */
+  readonly sky = new Sky();
 
   constructor(private s: SimState) {
     const size = s.map.size;
@@ -508,12 +512,14 @@ export class View {
     ctx.globalAlpha = 0.55 + 0.35 * Math.sin(time * 5);
     ctx.drawImage(this.front, 0, 0, size, size);
     ctx.globalAlpha = 1;
+    this.sky.drawClouds(ctx, s, vx0, vy0, vx1 + 1, vy1 + 1);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     if (dots) {
       this.drawDots(ctx, cam, w, h, vx0, vy0, vx1, vy1, selected, time);
       this.drawFx(ctx, cam, w, h, time);
     }
+    this.sky.drawOver(ctx, s, ox, oy, z, w, h, time);
 
     // Provinces people have settled carry a name (quietly, like a map's lettering).
     if (z >= 2) {

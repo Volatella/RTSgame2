@@ -412,6 +412,24 @@
     "hauntSize": 60,
     "hauntPerLevel": 40
   },
+  "sky": {
+    "//": "View only. A day lasts daySeconds of game time (startHour: where in the day a game begins, 0 noon, 0.5 midnight). It grows dark once the light falls below nightStarts (0..1), up to nightDark at midnight, with a warm duskGlow around dusk and dawn (duskWidth). After dark finished towns glow lightTiles wide (by level) at lightAlpha. Cloud shadows: a pattern cloudTiles across drifting cloudDrift tiles a second at cloudAlpha. Every weatherSeconds the weather may turn wet, with wetChance per season (Spring, Summer, Autumn, Winter; winter's falls as snow), darkening the land by overcast and showing up to drops raindrops or flakes.",
+    "daySeconds": 150,
+    "startHour": 0.8,
+    "nightStarts": 0.4,
+    "nightDark": 0.72,
+    "duskGlow": 0.1,
+    "duskWidth": 0.18,
+    "lightTiles": [4, 6, 9],
+    "lightAlpha": 0.65,
+    "cloudTiles": 90,
+    "cloudDrift": [0.6, 0.25],
+    "cloudAlpha": 0.22,
+    "weatherSeconds": 35,
+    "wetChance": [0.4, 0.2, 0.45, 0.55],
+    "overcast": 0.12,
+    "drops": 320
+  },
   "chronicle": {
     "//": "The record of a match. Samples every kingdom's soldiers, people, land and losses every sampleSeconds for the charts (at most maxSamples, thinned when full). Every battleSeconds, if more than battleDeaths fell, a battle is written down near the fiercest fighting; fighting within battleRadius tiles that goes on with gaps under battleGapSeconds is the same battle. Over greatBattleDeaths dead it is a great battle.",
     "sampleSeconds": 10,

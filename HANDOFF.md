@@ -1,6 +1,16 @@
 # Handoff
 
-## Where things stand (overnight roadmap 2/7 done: v0.10.14, the chronicle)
+## Where things stand (overnight roadmap 3/7 done: v0.10.15, the living sky)
+
+0.10.15 (PLAN.md "Overnight roadmap" 3), view only:
+- render/sky.ts: `daylight(tick)` (dark 0..1 plus dusk glow from a cosine day of `sky.daySeconds`), `weather(tick)` (a fixed hash per `weatherSeconds` window: wet with `wetChance[season]`, snow in winter), and the `Sky` class:
+  - `drawClouds` tiles a pre-baked seamless 256 px shadow pattern in map coordinates, drifting;
+  - `drawOver` (screen coordinates, after the dots and effects, before labels and structures) draws the dusk tint, the night tint, lamplight (additive radial gradients at finished towns, forts and capitals) and rain streaks or snowflakes (no per-particle state: positions come from a hash and the time).
+- Everything runs on the sim clock, so a paused game freezes the day.
+- main.ts: `skyIcon` in the top bar; Settings checkbox `data-sky`, saved in localStorage `rts2d.sky`.
+- Numbers are in game.json `sky`.
+- Known: structures are drawn after the night tint, so they stay bright at night (they read as lit). Headless Chromium shows 10–20 fps either way, so this needs checking on a real machine.
+
 
 0.10.14 (PLAN.md "Overnight roadmap" 2):
 - sim/chronicle.ts: `s.chronicle` (not hashed) = `entries` (tick, kind, text, x, y, side), `samples` (every `chronicle.sampleSeconds`: alive, people, land, lost per side; thinned past `maxSamples`) and the running `battle`.

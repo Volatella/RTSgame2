@@ -15,6 +15,7 @@ import { routingShare } from './sim/morale';
 import { structureName } from './sim/structures';
 import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
+import { skyIcon } from './render/sky';
 import { chartsHtml, drawCharts, entriesHtml, summaryLine } from './chronicleUi';
 import pkg from '../package.json';
 
@@ -43,6 +44,7 @@ const view = new View(state);
   if (k) setTimeout(() => toast(`${k.name}: ${k.blurb}`), 300);
 }
 const size = state.map.size;
+view.sky.on = localStorage.getItem('rts2d.sky') !== 'off';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
@@ -550,7 +552,7 @@ function updateHud(): void {
       ? `<span title="Allies do not fight each other">🤝 Allied with ${kname(al.allies.find((a) => a !== me)!)} against ${kname(al.against)}</span>`
       : `<span title="They allied because you grew too strong">⚠ ${kname(al.allies[0])} and ${kname(al.allies[1])} are allied against you</span>`;
   topbar.innerHTML =
-    `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b> ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
+    `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter (turn off in Settings)">${skyIcon(state.tick)}</span>` : ''} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span title="Soldiers in each kingdom (you are ${KINGDOM_NAMES[me]} first)">⚔ ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
     pact +
     `<span title="Recruits a second. ${why}"><b>+${my.rate.toFixed(0)}</b>/s</span>` +
@@ -632,6 +634,7 @@ function updateHud(): void {
     `<details style="margin-top:10px"><summary class="muted">Settings</summary>` +
     `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my soldiers and civilians</label>` +
     others.map((o) => `<label><input type="checkbox" data-ai="${o}" ${state.sides[o].ai ? 'checked' : ''}> ${KINGDOM_NAMES[o]} plays</label>`).join('') +
+    `<label title="Night falls and towns light up, clouds drift over, rain and snow fall by season. Looks only: it changes nothing in the game"><input type="checkbox" data-sky ${view.sky.on ? 'checked' : ''}> Day, night and weather</label>` +
     `<label title="Big towns, far from the capital or cut off, may rise up"><input type="checkbox" data-rebels ${state.rebellion ? 'checked' : ''}> Towns may rebel</label>` +
     `<div style="margin-top:6px">New game on a new map:<br>${[{ id: 'any', name: 'Any', blurb: 'The seed picks the landscape' }, ...cfg.mapKinds].map((k) => `<button data-newmap="${k.id}" title="${k.blurb}">${k.name}</button>`).join('')}</div>` +
     `<div class="muted">Landscape: ${state.map.kindName} · seed ${seed} · ${VERSION}</div></details>`;
@@ -732,6 +735,11 @@ panel.addEventListener('click', (e) => {
 });
 panel.addEventListener('change', (e) => {
   const t = e.target as HTMLInputElement;
+  if (t.dataset.sky !== undefined) {
+    view.sky.on = t.checked;
+    localStorage.setItem('rts2d.sky', t.checked ? 'on' : 'off');
+    return;
+  }
   if (t.dataset.rebels !== undefined) {
     queue.push({ type: 'rebellion', side: me, on: t.checked });
     return;
