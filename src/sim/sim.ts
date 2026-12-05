@@ -10,6 +10,8 @@ import { updateWounded } from './wounded';
 import { sumWild, updateWild } from './wild';
 import { updateStructures } from './structures';
 import { updateSettlement } from './settle';
+import { updateMilitia } from './militia';
+import { updateCrafts } from './crafts';
 import { updateDiplomacy } from './diplomacy';
 import type { SimState } from './state';
 import { checkOutcome, cutOffLosses, updateTerritory } from './world';
@@ -37,6 +39,8 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   sumArmies(s);
   updateStructures(s);
   updateSettlement(s);
+  updateMilitia(s);
+  updateCrafts(s);
   checkOutcome(s);
   updateDiplomacy(s);
   s.tick++;

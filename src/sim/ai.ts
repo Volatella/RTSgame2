@@ -24,6 +24,7 @@ import { NSIDES, SIDES, type Army, type Side, type SimState, type Structure } fr
 import { routingShare } from './morale';
 import { addStructure } from './structures';
 import { wildCentre } from './wild';
+import { BUILDINGS, nextBuilding } from './crafts';
 import { nextFloat } from './rng';
 
 const DEFEND = -2;
@@ -181,6 +182,7 @@ function think(s: SimState, side: Side): void {
 
   // 2. Threats: enemy bands on our land or near the capital.
   const threats: Blob[] = [];
+  const inside = new Set<number>();
   for (const e of s.armies) {
     if (!s.war[side][e.side] || e.civilian || e.count < c.threatSoldiers) continue;
     const p = armyCentre(s, e);
@@ -195,27 +197,36 @@ function think(s: SimState, side: Side): void {
           break;
         }
       }
-    if (onOurLand || Math.hypot(p.x - home.x, p.y - home.y) < c.threatRadius) threats.push({ ...p, n: e.count });
+    if (onOurLand || Math.hypot(p.x - home.x, p.y - home.y) < c.threatRadius) {
+      threats.push({ ...p, n: e.count });
+      if (s.owner[tileOf(s.map, p)] === side) inside.add(threats.length - 1);
+    }
   }
   // Bandits on our land or near one of our towns.
   const wildThreat = new Set<number>();
+  const undead = new Map<number, boolean>();
   for (const w of s.wilds) {
-    if (w.count < c.threatSoldiers) continue;
+    if (w.count < c.wildThreatSoldiers) continue;
     const p = wildCentre(s, w);
-    const close = s.owner[tileOf(s.map, p)] === side || s.structures.some((t) => t.side === side && t.kind === 'town' && Math.hypot(t.x - p.x, t.y - p.y) < c.threatRadius);
+    const ours = s.owner[tileOf(s.map, p)] === side;
+    const close = ours || s.structures.some((t) => t.side === side && t.kind === 'town' && Math.hypot(t.x - p.x, t.y - p.y) < c.threatRadius);
     if (close) {
       threats.push({ ...p, n: w.count });
       wildThreat.add(threats.length - 1);
+      if (ours) inside.add(threats.length - 1);
+      undead.set(threats.length - 1, w.kind === 'undead');
     }
   }
-  const order = threats.map((_, k) => k).sort((p, q) => threats[q].n - threats[p].n);
+  // Threats inside our own land come first, then the biggest.
+  const weight = (k: number) => threats[k].n * (inside.has(k) ? c.interiorWeight : 1);
+  const order = threats.map((_, k) => k).sort((p, q) => weight(q) - weight(p));
   for (const k of order) {
     const t = threats[k];
     const need = t.n * (wildThreat.has(k) ? c.attackOdds : c.defendOdds);
     let got = 0;
     for (const a of [...free].sort((p, q) => dist(at(p), t) - dist(at(q), t))) {
       if (got >= need) break;
-      take(a, DEFEND, wildThreat.has(k) ? 'Hunting bandits' : 'Defending our land', t.x, t.y);
+      take(a, DEFEND, wildThreat.has(k) ? (undead.get(k) ? 'Putting down the dead' : 'Hunting bandits') : inside.has(k) ? 'Driving the enemy out' : 'Defending our land', t.x, t.y);
       got += a.count;
     }
   }
@@ -605,6 +616,16 @@ function work(s: SimState, side: Side, bands: Army[], at: (a: Army) => P, take: 
     }
 
     if (a.civilian) {
+      // Raise the next building in a town that is ready for one (farmstead, inn, mill...).
+      const craft = mine
+        .filter((t) => nextBuilding(t) >= 0 && (!busy.has(t.id) || cur === BUILD - t.id) && near(t) < b.buildRange)
+        .sort((p, q) => near(p) - near(q))[0];
+      if (craft) {
+        busy.add(craft.id);
+        const bk = BUILDINGS[nextBuilding(craft)];
+        take(a, BUILD - craft.id, `Building ${/^[aeiou]/.test(bk.name) ? 'an' : 'a'} ${bk.name}${craft.name ? ` in ${craft.name}` : ''}`, craft.x + 1.5, craft.y + 1.5);
+        continue;
+      }
       // Nothing to build: trade between the towns (the traffic grows hamlets and roads).
       const towns = mine.filter((t) => t.kind === 'town' && t.progress >= 1);
       if (cur === TRADE) {

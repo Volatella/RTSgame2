@@ -10,6 +10,7 @@
 import { armyCentre, armyPace, zoneRadius } from '../sim/armies';
 import { routingShare } from '../sim/morale';
 import { maxHp } from '../sim/structures';
+import { buildingSymbols } from '../sim/crafts';
 import { deaths } from '../sim/combat';
 import { cfg, K, KIND, KINDS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
@@ -114,6 +115,8 @@ export class View {
   private lastHeatTick = -1;
   private lastLandTick = -1;
   private lastFxTick = -1;
+  private roadAge = 0;
+  private roadPaths: [Path2D, Path2D] | null = null;
   private arrows: Arrow[] = [];
   private flashes: Flash[] = [];
   front: HTMLCanvasElement;
@@ -302,14 +305,6 @@ export class View {
         d[o + 2] = d[o + 2] * 0.85 + b * 0.15;
         d[o + 3] = 150;
       }
-      if (s.road[i] > 0) {
-        // Tracks and roads: packed earth, then paved.
-        const paved = s.road[i] === 2;
-        d[o] = paved ? 196 : 150;
-        d[o + 1] = paved ? 178 : 118;
-        d[o + 2] = paved ? 150 : 80;
-        d[o + 3] = paved ? 230 : 150;
-      }
       if (edgeR[i]) {
         // Province borders: a faint dark line, barely there.
         if (d[o + 3] === 0) {
@@ -421,6 +416,7 @@ export class View {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.scarCanvas, 0, 0, size, size);
     ctx.drawImage(this.land, 0, 0, size, size);
+    this.drawRoads(ctx, z);
     ctx.globalAlpha = dots ? 0.3 : 1;
     ctx.drawImage(this.heat, 0, 0, size, size);
     ctx.globalAlpha = 0.55 + 0.35 * Math.sin(time * 5);
@@ -594,6 +590,63 @@ export class View {
   }
 
   /** Rubble where something stood: grey stones, fading with age. */
+  /** Roads as joined lines: a dark verge, then the surface; paved roads wider and paler. */
+  private drawRoads(ctx: CanvasRenderingContext2D, z: number): void {
+    const s = this.s;
+    const size = s.map.size;
+    const road = s.road;
+    if (++this.roadAge >= 30 || !this.roadPaths) {
+      this.roadAge = 0;
+      const tracks = new Path2D();
+      const paved = new Path2D();
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = y * size + x;
+          const r = road[i];
+          if (r === 0) continue;
+          let joined = false;
+          const link = (nx: number, ny: number) => {
+            if (nx < 0 || ny < 0 || nx >= size || ny >= size) return;
+            const rj = road[ny * size + nx];
+            if (rj === 0) return;
+            const p = r === 2 && rj === 2 ? paved : tracks;
+            p.moveTo(x + 0.5, y + 0.5);
+            p.lineTo(nx + 0.5, ny + 0.5);
+            joined = true;
+          };
+          const e = x + 1 < size && road[i + 1] > 0;
+          const sth = y + 1 < size && road[i + size] > 0;
+          const w = x > 0 && road[i - 1] > 0;
+          link(x + 1, y);
+          link(x, y + 1);
+          // Diagonals only where no corner already joins them.
+          if (!e && !sth) link(x + 1, y + 1);
+          if (!w && !sth) link(x - 1, y + 1);
+          if (!joined && !(x > 0 && road[i - 1]) && !(y > 0 && road[i - size]) && !(x > 0 && y > 0 && road[i - size - 1]) && !(x + 1 < size && y > 0 && road[i - size + 1])) {
+            (r === 2 ? paved : tracks).moveTo(x + 0.3, y + 0.5);
+            (r === 2 ? paved : tracks).lineTo(x + 0.7, y + 0.5);
+          }
+        }
+      }
+      this.roadPaths = [tracks, paved];
+    }
+    const [tracks, paved] = this.roadPaths;
+    const px = 1 / z;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(40,28,14,0.75)';
+    ctx.lineWidth = Math.max(0.55, 3.2 * px);
+    ctx.stroke(tracks);
+    ctx.lineWidth = Math.max(0.8, 4.5 * px);
+    ctx.stroke(paved);
+    ctx.strokeStyle = '#c9a466';
+    ctx.lineWidth = Math.max(0.3, 1.6 * px);
+    ctx.stroke(tracks);
+    ctx.strokeStyle = '#ece0c4';
+    ctx.lineWidth = Math.max(0.5, 2.6 * px);
+    ctx.stroke(paved);
+  }
+
   private drawRuins(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number): void {
     if (z < 3) return;
     const life = cfg.structures.ruins.ruinSeconds;
@@ -742,7 +795,9 @@ export class View {
     if (done && st.kind !== 'tower') {
       // Name (once it has one), then level (forts) or people (towns) under the icon.
       const count = st.kind === 'fort' ? ['I', 'II', 'III'][st.level - 1] : st.people >= 1000 ? `${(st.people / 1000).toFixed(1)}k` : `${Math.round(st.people)}`;
-      const label = st.rebel ? `${st.bandits ? 'Bandit' : 'Free'} ${st.name || 'town'} · ${count}` : st.name ? `${st.name} · ${count}` : count;
+      const sym = st.kind === 'town' ? buildingSymbols(st) : '';
+      const label0 = st.rebel ? `${st.bandits ? 'Bandit' : 'Free'} ${st.name || 'town'} · ${count}` : st.name ? `${st.name} · ${count}` : count;
+      const label = sym ? `${label0} ${sym}` : label0;
       ctx.font = 'bold 10px sans-serif';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,0.85)';
@@ -757,6 +812,29 @@ export class View {
       ctx.strokeStyle = '#ffe48a';
       ctx.lineWidth = 3;
       ctx.stroke();
+    }
+    const mil = st.militia ?? 0;
+    if (mil >= 1) {
+      // Militia: a ring of townsfolk under arms round the town, and their number.
+      const n = Math.min(40, 6 + Math.round(Math.sqrt(mil) * 2));
+      const rr = r + 6;
+      ctx.fillStyle = '#f1e6c2';
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+      ctx.lineWidth = 1;
+      for (let q = 0; q < n; q++) {
+        const ang = (q / n) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(sx + Math.cos(ang) * rr, sy + Math.sin(ang) * rr, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      const lab = `⚒ ${Math.round(mil)} militia`;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText(lab, sx, sy - rr - 9);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillText(lab, sx, sy - rr - 9);
     }
     const full = maxHp(st);
     if (done && st.hp < full * 0.98) {

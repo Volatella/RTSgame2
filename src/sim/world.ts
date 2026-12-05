@@ -7,6 +7,7 @@
 // pocket collapses. Land pays only while connected: a little for any land,
 // much more inside resource regions (farmland, mines, timber).
 
+import { bonus } from './crafts';
 import { cfg, DT, K, TPS } from './config';
 import { lossRatio } from './combat';
 import { boxSum } from './grid';
@@ -183,8 +184,8 @@ export function updateTerritory(s: SimState): void {
       people += st.people;
       if (!con[tileOf(s.map, st)]) continue;
       towns++;
-      rate += tc.rate + (tc.ratePer1000People * st.people) / 1000;
-      cap += tc.capPerPerson * st.people;
+      rate += (tc.rate + (tc.ratePer1000People * st.people) / 1000) * bonus(st, 'income');
+      cap += tc.capPerPerson * st.people * bonus(st, 'cap');
     }
     const sd = s.sides[side];
     sd.towns = towns;

@@ -2,6 +2,17 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.8.0: a living kingdom
+- Towns put up buildings as they grow: farmstead 🌾, inn 🍺, mill ⚙, market ⚖ and smithy ⚔. Workers walk over to build them ("Building an inn in Yarford"). Each one helps the town a little: more room, faster growth, more income or more recruits. You can see them after the town's name.
+- Militias: when raiders or enemy soldiers come near a town, its people take up arms (a ring of pale figures round the town, marked ⚒). They fight anything in reach and go home when the danger has passed.
+- Generals deal with threats inside their own land first: bandits, the dead, and enemy bands behind the border. They also react to smaller groups of bandits.
+- Roads are drawn as clear joined lines. Paved roads are wider and paler.
+- A big army held up behind a front spreads sideways into a longer line.
+- Generals think every 2 seconds instead of 3, so they react faster.
+- Rivers can be waded anywhere: slowly, and it is a bad place to fight. Fords are still the quicker crossing.
+- The island is no longer perfectly even: each kingdom's corner has its own lie of the land.
+- At most 10,000 soldiers per kingdom (was 15,000), to keep three kingdoms running smoothly.
+
 ## v0.7.0: three kingdoms and shifting alliances
 - Three kingdoms now share a round island: Redmarch (red), Bluevale (blue) and Duskmoor (purple). Each starts 120° apart, with rivers running out from the middle between them.
 - When one kingdom grows far stronger than the other two (soldiers plus land, 1.6×), the two weaker ones ally against it. Allies stop fighting each other and go after the strong one. The alliance lapses once the balance comes back, or after 15 minutes.

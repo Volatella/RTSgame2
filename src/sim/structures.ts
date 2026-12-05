@@ -16,6 +16,7 @@
 //    tracks, then roads, which are faster to march on and which new routes
 //    follow. Traffic fades; roads stay.
 
+import { bonus } from './crafts';
 import { cfg, DT, KIND, T, TPS } from './config';
 import { KIND_WORDS, passable, tileOf } from './map';
 import { nextFloat } from './rng';
@@ -288,9 +289,9 @@ export function updateLand(s: SimState, supplied: (side: Side, i: number) => boo
           }
         }
     // People grow toward the room the farms give, while the town is in supply.
-    const room = tc.baseRoom + farms * tc.roomPerFarm;
+    const room = (tc.baseRoom + farms * tc.roomPerFarm) * bonus(st, 'room');
     const i = tileOf(s.map, st);
-    if (supplied(st.side, i)) st.people += tc.growthPerSecond * st.people * (1 - st.people / room) * secs;
+    if (supplied(st.side, i)) st.people += tc.growthPerSecond * bonus(st, 'growth') * st.people * (1 - st.people / room) * secs;
     st.people = Math.max(0, st.people);
     const before = st.level;
     st.level = st.people >= tc.levelAtPeople[1] ? 3 : st.people >= tc.levelAtPeople[0] ? 2 : 1;
