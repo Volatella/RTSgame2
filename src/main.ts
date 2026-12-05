@@ -8,12 +8,12 @@
 // select it and right-click.
 
 import { cfg, K, KINDS, TPS } from './sim/config';
-import { createState, type Army, type Side } from './sim/state';
+import { createState, KINGDOM_NAMES, SIDES, type Army, type Side } from './sim/state';
 import { step } from './sim/sim';
 import { armyCentre, zoneRadius, type Command } from './sim/armies';
 import { routingShare } from './sim/morale';
 import { structureName } from './sim/structures';
-import { armyColor, drawMinimap, KIND_ICON, View, type Camera } from './render/view';
+import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
 import pkg from '../package.json';
 
@@ -24,13 +24,16 @@ document.title = `RTS 2D ${VERSION}`;
 // ---------- Setup from the address bar ----------
 const params = new URLSearchParams(location.search);
 const seed = params.has('seed') ? Number(params.get('seed')) : Math.floor(Math.random() * 1e6);
-const me: Side = params.get('side') === '1' ? 1 : 0;
-const foe: Side = (1 - me) as Side;
-// ?ai=manual: you command every army yourself. ?ai=none: no enemy either.
+const me: Side = params.get('side') === '1' ? 1 : params.get('side') === '2' ? 2 : 0;
+/** The other two kingdoms. */
+const others = SIDES.filter((sd) => sd !== me);
+// ?ai=manual: you command every army yourself. ?ai=none: the others stand still too.
 const aiMode = params.get('ai') ?? 'both';
-const startAi: [boolean, boolean] = [true, true];
+const startAi = SIDES.map(() => true);
 if (aiMode === 'manual' || aiMode === 'enemy' || aiMode === 'none') startAi[me] = false;
-if (aiMode === 'none') startAi[foe] = false;
+if (aiMode === 'none') for (const o of others) startAi[o] = false;
+/** A kingdom's name in its colour. */
+const kname = (sd: Side) => `<b style="color:${SIDE_CSS[sd]}">${KINGDOM_NAMES[sd]}</b>`;
 
 const state = createState({ seed, ai: startAi, rebellion: params.get('rebels') !== 'off' });
 const view = new View(state);
@@ -203,7 +206,8 @@ function frame(now: number): void {
 
 // ---------- Messages ----------
 const lastHeld = state.regions.map((r) => r.held[me] >= 0.5);
-const lastFoeHeld = state.regions.map((r) => r.held[foe] >= 0.5);
+const foeHeld = (r: { held: number[] }) => others.some((o) => r.held[o] >= 0.5);
+const lastFoeHeld = state.regions.map((r) => foeHeld(r));
 let lastCapitalAlert = -1e9;
 let lastCapHp = state.sides[me].capitalHp;
 const breaking = new Set<number>();
@@ -212,7 +216,7 @@ function afterTick(): void {
   state.regions.forEach((r, k) => {
     const reg = state.map.regions[k];
     const mine = r.held[me] >= 0.5;
-    const theirs = r.held[foe] >= 0.5;
+    const theirs = foeHeld(r);
     // Only named (settled) provinces are worth a message.
     if (reg.name && theirs && !lastFoeHeld[k] && lastHeld[k]) toast(`${reg.name} has fallen to the enemy!`, reg);
     lastHeld[k] = mine;
@@ -233,7 +237,10 @@ function afterTick(): void {
       } else if (r < 0.1) breaking.delete(a.id);
     }
   for (const id of [...selected]) if (!state.armies.some((a) => a.id === id)) selected.delete(id);
-  if (state.outcome && endBox.hidden) showEnd();
+  if ((state.outcome || state.sides[me].fallen) && endBox.hidden && !endShown) {
+    endShown = true;
+    showEnd();
+  }
 }
 
 /** A message; click it to look at where it happened. */
@@ -540,24 +547,32 @@ function updateHud(): void {
   lastPanel = now;
   panelDirty = false;
   const my = state.sides[me];
-  const en = state.sides[foe];
   const held = (sd: Side) => state.regions.filter((r) => r.held[sd] >= 0.5).length;
   const towns = (sd: Side) => state.structures.filter((t) => t.side === sd && t.kind === 'town' && t.progress >= 1 && !t.rebel).length;
   const forts = (sd: Side) => state.structures.filter((t) => t.side === sd && t.kind === 'fort' && t.progress >= 1).length;
-  const share = my.alive / Math.max(1, my.alive + en.alive);
   const [base, land, regions, townRate] = my.income;
   const why = `Recruits per second: ${base.toFixed(0)} base + ${land.toFixed(0)} from land + ${regions.toFixed(0)} from provinces + ${townRate.toFixed(0)} from towns`;
-  const leftPct = me === 0 ? share * 100 : (1 - share) * 100;
+  // The power bar: each kingdom's share of all soldiers, in its colour.
+  const all = SIDES.reduce((p: number, sd) => p + state.sides[sd].alive, 0) || 1;
+  const bar = SIDES.map((sd) => `<i style="width:${(state.sides[sd].alive / all) * 100}%;background:${SIDE_CSS[sd]}"></i>`).join('');
+  const vs = (f: (sd: Side) => string) => `<b>${f(me)}</b> v ${others.map((o) => `<span style="color:${SIDE_CSS[o]}">${f(o)}</span>`).join(' · ')}`;
+  const al = state.alliance;
+  const pact = !al
+    ? `<span title="When one kingdom grows far stronger than the others, the two weaker ones ally against it">⚔ Every kingdom for itself</span>`
+    : al.allies.includes(me)
+      ? `<span title="Allies do not fight each other">🤝 Allied with ${kname(al.allies.find((a) => a !== me)!)} against ${kname(al.against)}</span>`
+      : `<span title="They allied because you grew too strong">⚠ ${kname(al.allies[0])} and ${kname(al.allies[1])} are allied against you</span>`;
   topbar.innerHTML =
     `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b> ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
-    `<span>Soldiers <b class="${me === 0 ? 'red' : 'blue'}">${fmt(my.alive)}</b><span class="power"><i style="width:${leftPct}%"></i></span><b class="${me === 0 ? 'blue' : 'red'}">${fmt(en.alive)}</b> enemy</span>` +
-    `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s <span style="color:#888">(enemy +${en.rate.toFixed(0)})</span></span>` +
-    `<span title="Provinces you hold more than half of, joined to your capital">Provinces <b>${held(me)}</b> v ${held(foe)}</span>` +
-    `<span title="People living in your towns; they bring recruits">People <b>${fmt(my.people)}</b> v ${fmt(en.people)}</span>` +
+    `<span title="You are ${KINGDOM_NAMES[me]}">Soldiers ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
+    pact +
+    `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s</span>` +
+    `<span title="Provinces each kingdom holds more than half of, joined to its capital">Provinces ${vs((sd) => String(held(sd)))}</span>` +
+    `<span title="People living in each kingdom's towns; they bring recruits">People ${vs((sd) => fmt(state.sides[sd].people))}</span>` +
     `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b> wounded</span>` +
-    `<span title="Workers build towns, forts, watchtowers and roads">⚒ <b>${fmt(my.workers)}</b> v ${fmt(en.workers)}</span>` +
-    `<span>🏠 <b>${towns(me)}</b> v ${towns(foe)} · 🏰 <b>${forts(me)}</b> v ${forts(foe)}</span>` +
-    `<span title="Your capital is your biggest town; until the first town is built your people are a camp of settlers">${seat(my)} · enemy ${seat(en)}</span>`;
+    `<span title="Workers build forts, watchtowers and roads, and trade between towns">⚒ <b>${fmt(my.workers)}</b></span>` +
+    `<span>🏠 <b>${towns(me)}</b> · 🏰 <b>${forts(me)}</b></span>` +
+    `<span title="Your capital is your biggest town; until the first town is built your people are a camp of settlers">${seat(my)}</span>`;
 
   const list = selectedArmies();
   const sel = list[0];
@@ -633,7 +648,7 @@ function updateHud(): void {
   html +=
     `<details style="margin-top:10px"><summary class="muted">Settings</summary>` +
     `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my armies</label>` +
-    `<label><input type="checkbox" data-ai="${foe}" ${state.sides[foe].ai ? 'checked' : ''}> Enemy plays</label>` +
+    others.map((o) => `<label><input type="checkbox" data-ai="${o}" ${state.sides[o].ai ? 'checked' : ''}> ${KINGDOM_NAMES[o]} plays</label>`).join('') +
     `<label title="Big towns, far from the capital or cut off, may rise up"><input type="checkbox" data-rebels ${state.rebellion ? 'checked' : ''}> Towns may rebel</label>` +
     `<div class="muted">Seed ${seed} · ${VERSION}</div></details>`;
   panel.innerHTML = html;
@@ -665,7 +680,7 @@ function updateHover(): void {
   hover.style.top = `${mouseY + 16}px`;
   hover.innerHTML =
     `<b>${r.name || 'Unsettled land'}</b><br>🌾 ${dots(r.food)} ⛏ ${dots(r.ore)} 🌲 ${dots(r.timber)}` +
-    `<br><span style="color:#ff8a7a">${Math.round(h[0] * 100)}%</span> · <span style="color:#8ab0ff">${Math.round(h[1] * 100)}%</span> held`;
+    `<br>${SIDES.map((sd) => `<span style="color:${SIDE_CSS[sd]}">${Math.round(h[sd] * 100)}%</span>`).join(' · ')} held`;
 }
 
 panel.addEventListener('click', (e) => {
@@ -753,14 +768,15 @@ function showControls(): void {
 }
 showTip();
 
+let endShown = false;
 function showEnd(): void {
-  const o = state.outcome!;
+  const o = state.outcome ?? { winner: SIDES.filter((sd) => !state.sides[sd].fallen)[0] ?? me, tick: state.tick };
   const won = o.winner === me;
   endBox.hidden = false;
   endBox.innerHTML =
     `<div><h1>${won ? 'Victory' : 'Defeat'}</h1>` +
-    `<div>${won ? 'The enemy kingdom has fallen: they have no capital and no town left.' : 'Your kingdom has fallen: no capital and no town left.'} It lasted until ${calendar(o.tick)}.</div>` +
-    `<div>Your losses ${fmt(state.sides[me].lost)} · enemy losses ${fmt(state.sides[foe].lost)}</div>` +
+    `<div>${won ? 'You are the last kingdom standing.' : 'Your kingdom has fallen: no capital and no town left.'} It lasted until ${calendar(o.tick)}.</div>` +
+    `<div>Losses: ${SIDES.map((sd) => `${KINGDOM_NAMES[sd]} ${fmt(state.sides[sd].lost)}`).join(' · ')}</div>` +
     `<div class="muted">RTS 2D ${VERSION} · seed ${seed}</div>` +
     `<button id="again">New kingdom</button><button id="look">Keep looking</button></div>`;
   document.getElementById('again')!.onclick = () => {

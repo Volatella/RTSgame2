@@ -1,6 +1,18 @@
 # Handoff
 
-## Where things stand (Phase 6: v0.6.9, towns grow from people)
+## Where things stand (Phase 7: v0.7.0, three kingdoms)
+
+0.7.0: `Side = 0|1|2`, with `SIDES`, `NSIDES` and `KINGDOM_NAMES` in state.ts. Every per-side array has length 3. `s.war[a][b]`; `s.foe[side]` (the sum of soldiers at war with that side, built in `sumArmies`) replaces `1 - side` everywhere: combat (damage shared among foes on a tile by `hitFoes`), morale, movement, AI, wild, wounded, settle.
+- Three-way island map: map.ts `turn`, `sym`, provinces in rotated triples.
+- New `src/sim/diplomacy.ts`: alliances against the strongest. `world.ts fall()` handles a fallen kingdom.
+- Fixes: armies.ts lets a crowded tile drain into any less crowded downhill tile (bands were jammed at the capital at 256 a tile). `zoneRadius` now allows for flowFill, so whole armies count as arrived.
+- Seed 12345, 15 minutes: all three expand (land 8.2k / 7.6k / 16.6k, provinces 16 / 17 / 33 of 81), fronts meet from minute 10, and losses reach 3–5k by minute 15. No alliance formed in that run: the strongest reached about 1.5×.
+- Tick: 14.6 ms at the start, 23 ms by minute 15, worst 155 ms. 12 tests pass.
+- Known: the tick is heavier with three armies, and the maxSoldiers ceiling of 15k per side is reached by minute 12. Lower it if the user's machine struggles.
+
+Next: **Phase 8, a living kingdom** (PLAN.md): busy civilians (farms, inns, mills, markets), town militias, interior threats first, visible roads, wider fronts, responsiveness. Then Phase 9, the war game.
+
+## v0.6.9 (towns grow from people)
 
 0.6.9: new `src/sim/settle.ts` (after updateStructures): `s.footfall[side]` per tile (workers + 5% of soldiers, half-life 180 s); hamlets form in the busiest 8 × 8 cell of own land (`cfg.settle`), trying the top 4 cells for room; abandonment (`Structure.idle`, abandoned ruins `Ruin.abandoned` last 1,500 s); undead (`WildKind 'undead'`, `cfg.wild.undead`) rise from lonely abandoned ruins and raid like bandits but never take towns. ai.ts: generals no longer found villages; idle civilians trade (task TRADE -11, weighted by town size). view.ts: built structures from zoom 2.5, scaffolding. Seed 12345: 8 v 3 hamlets by minute 12; 11.2 ms per tick. Abandonment and undead not yet seen in a 12-minute run (they need long quiet). Next: **Phase 7, three kingdoms and alliances** (PLAN.md), then de jure/de facto borders.
 

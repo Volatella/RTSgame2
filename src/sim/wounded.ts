@@ -9,13 +9,13 @@
 import { include } from './armies';
 import { cfg, DT, K, KIND, TERRAIN_SPEED, TPS } from './config';
 import { buildFieldMany, NEIGHBOURS } from './field';
-import type { Army, SimState } from './state';
+import { SIDES, type Army, type SimState } from './state';
 
 let next = new Float32Array(0);
 
 /** Rebuild each side's healing field: distance to its capital and its finished, loyal towns. */
 export function updateHealFields(s: SimState): void {
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const places: { x: number; y: number }[] = [s.map.bases[side]];
     for (const t of s.structures) if (t.side === side && t.kind === 'town' && t.progress >= 1 && !t.rebel) places.push(t);
     buildFieldMany(s.map, places, s.healField[side], s.road);
@@ -32,10 +32,10 @@ export function updateWounded(s: SimState): void {
   if (next.length !== N) next = new Float32Array(N);
   const dt = DT * every;
   const ter = s.map.terrain;
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const W = s.wounded[side];
     const F = s.healField[side];
-    const enemy = s.tot[1 - side];
+    const enemy = s.foe[side];
     const st = s.sides[side];
     // The band that takes healed soldiers back: the smallest of the side's soldier bands.
     let band: Army | null = null;

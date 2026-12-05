@@ -19,10 +19,10 @@
 import { cfg, DT, KIND, T, TPS } from './config';
 import { KIND_WORDS, passable, tileOf } from './map';
 import { nextFloat } from './rng';
-import type { Side, SimState, Structure, StructureKind } from './state';
+import { SIDES, type Side, type SimState, type Structure, type StructureKind } from './state';
 
 /** Per tile, the level (1..3) of the best finished fort of each side covering it; 0 none. Rebuilt with territory. */
-export let fortCover: [Uint8Array, Uint8Array] = [new Uint8Array(0), new Uint8Array(0)];
+export let fortCover: Uint8Array[] = SIDES.map(() => new Uint8Array(0));
 
 export function structureName(st: { kind: StructureKind; level: number; name?: string }): string {
   const kind = cfg.structures[st.kind].levelNames[Math.max(0, Math.min(2, st.level - 1))];
@@ -117,7 +117,7 @@ export function updateStructures(s: SimState): void {
     }
     const kc = c[st.kind];
     const own = s.tot[st.side];
-    const foe = s.tot[1 - st.side];
+    const foe = s.foe[st.side];
     const ownWorkers = s.totK[st.side][KIND.WORKER];
     let mine = 0;
     let civ = 0;
@@ -161,7 +161,7 @@ export function updateStructures(s: SimState): void {
       if (st.kind === 'town') st.people *= 1 - c.town.siegeLossPerSecond * DT;
       if (st.hp <= 0 && st.kind === 'town' && st.progress >= 1 && nextFloat(s.rng) < c.ruins.captureChance) {
         // A town is taken, not razed: the border moves.
-        const taker = (1 - st.side) as Side;
+        const taker = strongestFoe(s, st);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was taken by the enemy!`, x: st.x, y: st.y });
         s.events.push({ side: taker, text: `You took an enemy ${structureName(st)}.`, x: st.x, y: st.y });
         st.side = taker;
@@ -170,29 +170,46 @@ export function updateStructures(s: SimState): void {
       } else if (st.hp <= 0) {
         ruin(s, st);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was destroyed!`, x: st.x, y: st.y });
-        s.events.push({ side: (1 - st.side) as Side, text: `You destroyed an enemy ${structureName(st)}.`, x: st.x, y: st.y });
+        const by = strongestFoe(s, st);
+        s.events.push({ side: by, text: `You destroyed an enemy ${structureName(st)}.`, x: st.x, y: st.y });
       }
     } else if (st.progress >= 1 && theirs <= 1) st.hp = Math.min(full, st.hp + c.regenPerSecond * DT);
   }
 }
 
-/** A free (rebel) town: soldiers of either side at it wear it down; it goes to whoever has more there. */
-function rebelTown(s: SimState, st: Structure): void {
-  const c = cfg.structures;
+/** Soldiers of each side within the work radius of a structure. */
+function sidesAt(s: SimState, st: Structure): number[] {
   const size = s.map.size;
-  const R = c.workRadius;
-  const n = [0, 0];
+  const R = cfg.structures.workRadius;
+  const n = SIDES.map(() => 0);
   const cx = Math.floor(st.x);
   const cy = Math.floor(st.y);
   for (let y = Math.max(0, cy - R); y <= Math.min(size - 1, cy + R); y++)
-    for (let x = Math.max(0, cx - R); x <= Math.min(size - 1, cx + R); x++) {
-      n[0] += s.tot[0][y * size + x];
-      n[1] += s.tot[1][y * size + x];
-    }
-  if (n[0] + n[1] > 1) {
-    st.hp -= (n[0] + n[1]) * c.damagePerEnemy * DT;
+    for (let x = Math.max(0, cx - R); x <= Math.min(size - 1, cx + R); x++) for (const sd of SIDES) n[sd] += s.tot[sd][y * size + x];
+  return n;
+}
+
+/** The foe of a structure's side with the most soldiers at it. */
+function strongestFoe(s: SimState, st: Structure): Side {
+  const n = sidesAt(s, st);
+  let best: Side = st.side;
+  let bn = -1;
+  for (const sd of SIDES) if (s.war[st.side][sd] && n[sd] > bn) {
+    bn = n[sd];
+    best = sd;
+  }
+  return best;
+}
+
+/** A free (rebel) town: soldiers of any side at it wear it down; it goes to whoever has most there. */
+function rebelTown(s: SimState, st: Structure): void {
+  const c = cfg.structures;
+  const n = sidesAt(s, st);
+  const all = n.reduce((p, q) => p + q, 0);
+  if (all > 1) {
+    st.hp -= all * c.damagePerEnemy * DT;
     if (st.hp <= 0) {
-      const taker: Side = n[0] >= n[1] ? 0 : 1;
+      const taker = SIDES.reduce((p, q) => (n[q] > n[p] ? q : p));
       const was = st.side;
       st.side = taker;
       st.rebel = false;
@@ -200,7 +217,7 @@ function rebelTown(s: SimState, st: Structure): void {
       st.people *= cfg.rebellion.keepPeople;
       st.hp = maxHp(st) * 0.25;
       s.events.push({ side: taker, text: was === taker ? 'The town is yours again.' : 'You took a free town.', x: st.x, y: st.y });
-      s.events.push({ side: (1 - taker) as Side, text: 'The enemy took a free town.', x: st.x, y: st.y });
+      for (const o of SIDES) if (o !== taker) s.events.push({ side: o, text: 'Another kingdom took a free town.', x: st.x, y: st.y });
     }
   } else st.hp = Math.min(maxHp(st), st.hp + c.regenPerSecond * DT);
 }
@@ -223,7 +240,7 @@ function rebellions(s: SimState, supplied: (side: Side, i: number) => boolean): 
     st.rebel = true;
     st.hp = maxHp(st);
     s.events.push({ side: st.side, text: `Your ${structureName(st)} has rebelled! It is a free town now.`, x: st.x, y: st.y });
-    s.events.push({ side: (1 - st.side) as Side, text: `An enemy ${structureName(st)} has rebelled against them.`, x: st.x, y: st.y });
+    for (const o of SIDES) if (o !== st.side) s.events.push({ side: o, text: `An enemy ${structureName(st)} has rebelled against them.`, x: st.x, y: st.y });
   }
 }
 
@@ -302,8 +319,8 @@ export function updateLand(s: SimState, supplied: (side: Side, i: number) => boo
 export function updateFortCover(s: SimState): void {
   const size = s.map.size;
   const N = size * size;
-  if (fortCover[0].length !== N) fortCover = [new Uint8Array(N), new Uint8Array(N)];
-  fortCover[0].fill(0);
+  if (fortCover[0].length !== N) fortCover = SIDES.map(() => new Uint8Array(N));
+  for (const f of fortCover) f.fill(0);
   fortCover[1].fill(0);
   for (const st of s.structures) {
     if (st.kind !== 'fort' || st.progress < 1) continue;

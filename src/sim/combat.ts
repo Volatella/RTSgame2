@@ -14,16 +14,16 @@
 
 import { cfg, DT, K, KIND, KIND_HP, KINDS, TERRAIN_ATTACK, TERRAIN_DEFENSE, TPS } from './config';
 import { boxSum } from './grid';
-import { kindLayers, type SimState } from './state';
+import { kindLayers, SIDES, type Side, type SimState } from './state';
 import { fortCover } from './structures';
 import { wildFight } from './wild';
 
-let near: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
-let inRange: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
-let dmg: [Float32Array[], Float32Array[]] = [[], []];
+let near: Float32Array[] = [];
+let inRange = new Float32Array(0);
+let dmg: Float32Array[][] = [];
 /** Share of each side's soldiers of each type on a tile lost this tick (combat and cut-off). */
-export let lossRatio: [Float32Array[], Float32Array[]] = [[], []];
-/** Soldiers (both sides) who died on each tile in the last tick. For drawing only, not part of the state. */
+export let lossRatio: Float32Array[][] = [];
+/** Soldiers (every side) who died on each tile in the last tick. For drawing only, not part of the state. */
 export let deaths = new Float32Array(0);
 
 const VS = KINDS.map((k) => k.vs);
@@ -32,10 +32,11 @@ const CHARGE = KINDS.map((k) => k.chargeDps);
 const RANGE = KINDS.map((k) => k.range);
 const RANGED_DPS = KINDS.map((k) => k.rangedDps);
 
-/** Soldiers per tile per side, in total and per unit type. */
+/** Soldiers per tile per side, in total and per unit type, and each side's foes per tile. */
 export function sumArmies(s: SimState): void {
   const size = s.map.size;
-  for (const side of [0, 1] as const) {
+  const N = size * size;
+  for (const side of SIDES) {
     s.tot[side].fill(0);
     for (let k = 0; k < K; k++) s.totK[side][k].fill(0);
   }
@@ -57,35 +58,58 @@ export function sumArmies(s: SimState): void {
       }
     }
   }
+  // Foes: everyone each side is at war with.
+  for (const side of SIDES) {
+    const f = s.foe[side];
+    f.fill(0);
+    for (const e of SIDES) {
+      if (!s.war[side][e]) continue;
+      const t = s.tot[e];
+      for (let i = 0; i < N; i++) f[i] += t[i];
+    }
+  }
+}
+
+/** Share `amount` (per soldier of `layer` on tile j) out as damage to every foe of `side` there. */
+function hitFoes(s: SimState, side: Side, j: number, per: number): void {
+  for (const e of SIDES) {
+    if (!s.war[side][e] || s.tot[e][j] <= 0) continue;
+    const out = dmg[e];
+    const tk = s.totK[e];
+    for (let d = 0; d < K; d++) {
+      const b = tk[d][j];
+      if (b > 0) out[d][j] += per * b;
+    }
+  }
 }
 
 export function fight(s: SimState): void {
   const size = s.map.size;
   const N = size * size;
-  if (near[0].length !== N) {
-    near = [new Float32Array(N), new Float32Array(N)];
-    inRange = [new Float32Array(N), new Float32Array(N)];
-    dmg = [kindLayers(N), kindLayers(N)];
-    lossRatio = [kindLayers(N), kindLayers(N)];
+  if (inRange.length !== N) {
+    near = SIDES.map(() => new Float32Array(N));
+    inRange = new Float32Array(N);
+    dmg = SIDES.map(() => kindLayers(N));
+    lossRatio = SIDES.map(() => kindLayers(N));
     deaths = new Float32Array(N);
   }
   const c = cfg.combat;
   const F = cfg.army.frontage;
   const terrain = s.map.terrain;
   const chargeTicks = cfg.kinds.chargeSeconds * TPS;
-  boxSum(s.tot[0], near[0], size, 1);
-  boxSum(s.tot[1], near[1], size, 1);
-  for (const side of [0, 1] as const)
+  // Foes within one tile of each tile, for each side.
+  for (const side of SIDES) boxSum(s.foe[side], near[side], size, 1);
+  for (const side of SIDES)
     for (let k = 0; k < K; k++) {
       dmg[side][k].fill(0);
       lossRatio[side][k].fill(0);
     }
 
   // How long each side has been in contact on each tile (for charges).
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const con = s.contact[side];
     const mine = s.tot[side];
-    const nearE = near[1 - side];
+    const nearE = near[side];
     for (let i = 0; i < N; i++) {
       if (mine[i] > 0 && nearE[i] > cfg.army.engagedEnemy) {
         if (con[i] < 65535) con[i]++;
@@ -94,16 +118,14 @@ export function fight(s: SimState): void {
   }
 
   const hitD = new Float64Array(K);
-  for (const side of [0, 1] as const) {
-    const e = 1 - side;
+  for (const side of SIDES) {
     const mine = s.tot[side];
     const mineK = s.totK[side];
-    const theirs = s.tot[e];
-    const theirsK = s.totK[e];
-    const nearE = near[e];
-    const out = dmg[e];
+    const foes = s.foe[side];
+    const nearE = near[side];
     const con = s.contact[side];
     const routing = s.broken[side];
+    const war = s.war[side];
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const i = y * size + x;
@@ -129,10 +151,15 @@ export function fight(s: SimState): void {
         for (let yy = ya; yy <= yb; yy++)
           for (let xx = xa; xx <= xb; xx++) {
             const j = yy * size + xx;
-            if (theirs[j] <= 0) continue;
-            for (let d = 0; d < K; d++) {
-              const b = theirsK[d][j];
-              if (b > 0) out[d][j] += (hitD[d] * b) / en;
+            if (foes[j] <= 0) continue;
+            for (const e of SIDES) {
+              if (!war[e] || s.tot[e][j] <= 0) continue;
+              const out = dmg[e];
+              const theirsK = s.totK[e];
+              for (let d = 0; d < K; d++) {
+                const b = theirsK[d][j];
+                if (b > 0) out[d][j] += (hitD[d] * b) / en;
+              }
             }
           }
       }
@@ -143,8 +170,8 @@ export function fight(s: SimState): void {
       const R = RANGE[k];
       if (R <= 0) continue;
       const shooters = mineK[k];
-      boxSum(theirs, inRange[e], size, R);
-      const enR = inRange[e];
+      boxSum(foes, inRange, size, R);
+      const enR = inRange;
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const i = y * size + x;
@@ -155,25 +182,20 @@ export function fight(s: SimState): void {
           for (let yy = Math.max(0, y - R); yy <= Math.min(size - 1, y + R); yy++)
             for (let xx = Math.max(0, x - R); xx <= Math.min(size - 1, x + R); xx++) {
               const j = yy * size + xx;
-              if (theirs[j] <= 0) continue;
-              for (let d = 0; d < K; d++) {
-                const b = theirsK[d][j];
-                if (b > 0) out[d][j] += per * b;
-              }
+              if (foes[j] > 0) hitFoes(s, side, j, per);
             }
         }
       }
     }
   }
 
-  // Capital towers shoot enemies near the capital; enemies near it damage it.
+  // Capital towers shoot foes near the capital; foes at the walls damage it.
   const cc = cfg.capital;
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const st = s.sides[side];
     if (st.capitalHp <= 0) continue;
     const b = s.map.bases[side];
-    const e = 1 - side;
-    const enemy = s.tot[e];
+    const enemy = s.foe[side];
     let inTower = 0;
     let atWalls = 0;
     const R = cc.towerRange;
@@ -193,21 +215,20 @@ export function fight(s: SimState): void {
           if (x < 0 || y < 0 || x >= size || y >= size) continue;
           if (Math.hypot(x + 0.5 - b.x, y + 0.5 - b.y) > R) continue;
           const j = y * size + x;
-          if (enemy[j] <= 0) continue;
-          for (let d = 0; d < K; d++) dmg[e][d][j] += per * s.totK[e][d][j];
+          if (enemy[j] > 0) hitFoes(s, side, j, per);
         }
     }
     if (atWalls > 0) st.capitalHp = Math.max(0, st.capitalHp - atWalls * cc.damagePerFighter * DT);
     else st.capitalHp = Math.min(cc.hp * (st.founded ? 1 : cfg.kingdom.campHp), st.capitalHp + cc.regenPerSecond * DT);
   }
 
-  // Free (rebel) towns: their militia shoots soldiers of both sides nearby.
+  // Free (rebel) towns: their militia shoots soldiers of every side nearby.
   for (const st of s.structures) {
     if (!st.rebel) continue;
     const rc = cfg.rebellion;
     const R = rc.militiaRange;
     const dps = (rc.militiaDpsPer1000People * st.people) / 1000;
-    for (const e of [0, 1] as const) {
+    for (const e of SIDES) {
       const enemy = s.tot[e];
       let n = 0;
       for (let y = Math.max(0, Math.floor(st.y - R)); y <= Math.min(size - 1, Math.floor(st.y + R)); y++)
@@ -223,12 +244,11 @@ export function fight(s: SimState): void {
     }
   }
 
-  // Fort towers shoot enemies in range (damage shared over them).
+  // Fort towers shoot foes in range (damage shared over them).
   for (const st of s.structures) {
-    if (st.kind === 'town' || st.progress < 1) continue;
+    if (st.kind === 'town' || st.progress < 1 || st.rebel) continue;
     const fc = cfg.structures[st.kind];
-    const e = 1 - st.side;
-    const enemy = s.tot[e];
+    const enemy = s.foe[st.side];
     const R = fc.towerRange[st.level - 1];
     const towerDps = fc.towerDps[st.level - 1];
     let n = 0;
@@ -239,16 +259,15 @@ export function fight(s: SimState): void {
     for (let y = Math.max(0, Math.floor(st.y - R)); y <= Math.min(size - 1, Math.floor(st.y + R)); y++)
       for (let x = Math.max(0, Math.floor(st.x - R)); x <= Math.min(size - 1, Math.floor(st.x + R)); x++) {
         const j = y * size + x;
-        if (enemy[j] <= 0) continue;
-        for (let d = 0; d < K; d++) dmg[e][d][j] += per * s.totK[e][d][j];
+        if (enemy[j] > 0) hitFoes(s, st.side, j, per);
       }
   }
 
-  // The wild (bandits) and the kingdoms.
+  // The wild (bandits, undead) and the kingdoms.
   wildFight(s, dmg);
 
   // Damage to losses.
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const ent = s.entrench[side];
     const routing = s.broken[side];
     const routHit = cfg.morale.routDamageTaken;

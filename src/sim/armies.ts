@@ -13,7 +13,7 @@ import { NEIGHBOURS, UNREACHABLE } from './field';
 import { boxSum } from './grid';
 import { beginMoraleMoves, moraleCount, moraleMass, moraleRout } from './morale';
 import { tileOf } from './map';
-import { addArmy, fieldTo, garrisonOf, type Army, type ArmyMode, type GoalKind, type ShareLevel, type Side, type SimState, type StructureKind } from './state';
+import { addArmy, fieldTo, garrisonOf, SIDES, type Army, type ArmyMode, type GoalKind, type ShareLevel, type Side, type SimState, type StructureKind } from './state';
 import { addStructure } from './structures';
 
 export type Command =
@@ -35,7 +35,7 @@ export type Command =
 /** Radius (in field distance) of the ground an army spreads over at its flag. */
 export function zoneRadius(a: Army): number {
   const c = cfg.army;
-  return 1 + Math.sqrt(Math.max(a.count, 1) / (Math.PI * c.tileCapacity * c.zoneFill));
+  return 1 + Math.sqrt(Math.max(a.count, 1) / (Math.PI * c.tileCapacity * c.flowFill * c.zoneFill));
 }
 
 /** Tiles per second the army marches at: its slowest type present. */
@@ -48,7 +48,7 @@ export function armyPace(a: Army): number {
 // Scratch buffers reused every tick.
 let occ = new Float32Array(0);
 let next: Float32Array[] = [];
-let inRange: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
+let inRange: Float32Array[] = [];
 
 export function moveArmies(s: SimState): void {
   const size = s.map.size;
@@ -56,14 +56,15 @@ export function moveArmies(s: SimState): void {
   if (occ.length !== N || next.length !== K) {
     occ = new Float32Array(N);
     next = Array.from({ length: K }, () => new Float32Array(N));
-    inRange = [new Float32Array(N), new Float32Array(N)];
+    inRange = SIDES.map(() => new Float32Array(N));
   }
   // Room taken on each tile, both sides.
   {
     const t0 = s.tot[0];
     const t1 = s.tot[1];
-    for (let i = 0; i < N; i++) occ[i] = t0[i] + t1[i];
-    for (const side of [0, 1] as const)
+    const t2 = s.tot[2];
+    for (let i = 0; i < N; i++) occ[i] = t0[i] + t1[i] + t2[i];
+    for (const side of SIDES)
       for (let k = 0; k < K; k++) {
         const extra = KIND_SIZE[k] - 1;
         if (extra === 0) continue;
@@ -73,8 +74,7 @@ export function moveArmies(s: SimState): void {
   }
   // Enemies within archer range of each tile (per side: the enemies of that side).
   const R = cfg.kinds.archerHoldRange;
-  boxSum(s.tot[1], inRange[0], size, R);
-  boxSum(s.tot[0], inRange[1], size, R);
+  for (const side of SIDES) boxSum(s.foe[side], inRange[side], size, R);
 
   beginMoraleMoves(s);
   // Alternate the order armies and tiles are handled each tick, so neither
@@ -149,7 +149,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
   const road = s.road;
   const traffic = s.traffic;
   const pave = a.paving ? cfg.bands.pavingTraffic : 1;
-  const enemy = s.tot[1 - a.side];
+  const enemy = s.foe[a.side];
   const ranged = inRange[a.side];
   const holdWhenEngaged = a.mode === 'attack';
   // Copy the area that can change (bounding box plus one tile) into the scratch buffers.
@@ -263,11 +263,14 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
         // descends, so streams run wide; then give what did not fit to the
         // best ones in order.
         let rem = v * pace0 * sp * pace;
+        // A crowded tile pushes on into any less crowded downhill tile, so a
+        // jam at a gathering point always drains.
+        const press = Math.max(capHere, occ[i] - 2 * room);
         if (wsum > 0) {
           const want = rem;
           for (let q = 0; q < n; q++) {
             const j = CAND_J[q];
-            const free = (capHere - occ[j]) / room;
+            const free = (press - occ[j]) / room;
             if (free <= 0) continue;
             const amt = Math.min((want * candW[q]) / wsum / CAND_L[q], free);
             B[i] -= amt;
@@ -281,7 +284,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
         }
         for (let q = 0; q < n && rem > 1e-6; q++) {
           const j = CAND_J[q];
-          const free = (capHere - occ[j]) / room;
+          const free = (press - occ[j]) / room;
           if (free <= 0) continue;
           const amt = Math.min(rem / CAND_L[q], free);
           B[i] -= amt;
@@ -486,7 +489,7 @@ export function include(a: Army, x: number, y: number): void {
 export function recruit(s: SimState): void {
   const sp = cfg.spawning;
   const size = s.map.size;
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const st = s.sides[side];
     const rg = cfg.regions;
     // Land pays more the more you hold, but each new tile a little less (no runaway snowball).

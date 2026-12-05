@@ -39,11 +39,13 @@ export function hashState(s: SimState): string {
   }
   for (const st of s.sides) {
     h = mixU32(h, st.ai ? 1 : 0);
-    for (const v of [st.capitalHp, st.spawned, st.lost, st.courtPeople, st.founded ? 1 : 0]) h = mixF64(h, v);
+    for (const v of [st.capitalHp, st.spawned, st.lost, st.courtPeople, st.founded ? 1 : 0, st.fallen ? 1 : 0]) h = mixF64(h, v);
   }
-  for (const r of s.regions) h = mixF64(mixF64(h, r.held[0]), r.held[1]);
-  h = mixBytes(mixBytes(h, s.owner), s.entrench[0]);
-  h = mixBytes(mixBytes(mixBytes(h, s.entrench[1]), s.contact[0]), s.contact[1]);
+  for (const r of s.regions) for (const v of r.held) h = mixF64(h, v);
+  h = mixBytes(h, s.owner);
+  for (const row of s.war) for (const w of row) h = mixU32(h, w ? 1 : 0);
+  if (s.alliance) h = mixU32(mixU32(mixU32(mixU32(h, s.alliance.allies[0]), s.alliance.allies[1]), s.alliance.against), s.alliance.since);
+  for (const L of [...s.entrench, ...s.contact, ...s.morale, ...s.broken, ...s.wounded]) h = mixBytes(h, L);
   h = mixU32(h, s.nextId);
   for (const t of s.structures) {
     h = mixU32(mixU32(mixU32(mixU32(h, t.id), t.side), t.kind === 'fort' ? 1 : t.kind === 'town' ? 2 : 3), t.level);
@@ -54,9 +56,6 @@ export function hashState(s: SimState): string {
   for (const b of s.map.bases) h = mixF64(mixF64(h, b.x), b.y);
   for (const st of s.sides) for (const g of st.goals) h = mixF64(mixF64(mixU32(mixU32(h, g.id), g.kind === 'attack' ? 1 : 2), g.x), g.y);
   for (const a of s.armies) h = mixU32(mixU32(mixU32(mixU32(mixU32(mixU32(h, a.manual ? 1 : 0), a.manualTicks), a.holdTicks), a.paving ? 1 : 0), a.workA + 1), a.workB + 1 + (a.civilian ? 1 << 30 : 0));
-  h = mixBytes(mixBytes(h, s.morale[0]), s.morale[1]);
-  h = mixBytes(mixBytes(h, s.broken[0]), s.broken[1]);
-  h = mixBytes(mixBytes(h, s.wounded[0]), s.wounded[1]);
   for (const sd of s.sides) for (const v of sd.frontHeat) h = mixF64(h, v);
   for (const r of s.ruins) for (const v of [r.x, r.y, r.level, r.age, r.abandoned ? 1 : 0]) h = mixF64(h, v);
   for (const w of s.wilds) {

@@ -11,7 +11,12 @@ import { buildField } from './field';
 import { generateMap, tileOf, type MapData } from './map';
 import { seedRng, type RngState } from './rng';
 
-export type Side = 0 | 1;
+export type Side = 0 | 1 | 2;
+/** Every kingdom, in order. */
+export const SIDES: readonly Side[] = [0, 1, 2];
+export const NSIDES = 3;
+/** The kingdoms' names, by side (red, blue, purple). */
+export const KINGDOM_NAMES = ['Redmarch', 'Bluevale', 'Duskmoor'];
 export type ShareLevel = 0 | 1 | 2;
 export type ArmyMode = 'move' | 'attack';
 
@@ -188,13 +193,23 @@ export interface SideState {
   goals: Goal[];
   /** Seconds of fighting remembered per 16 × 16-tile cell (fades); forts go up behind long fights. */
   frontHeat: number[];
+  /** Out of the game: no capital, no town left. */
+  fallen: boolean;
   /** Recruit points per second by source: base, land, regions, towns. */
   income: [number, number, number, number];
 }
 
 export interface RegionState {
   /** Share of the region's tiles each side holds, joined to its capital (0..1). */
-  held: [number, number];
+  held: number[];
+}
+
+export interface Alliance {
+  /** The two allies, and the kingdom they stand against. */
+  allies: [Side, Side];
+  against: Side;
+  /** Tick it was made. */
+  since: number;
 }
 
 export interface Outcome {
@@ -209,28 +224,34 @@ export interface SimState {
   map: MapData;
   armies: Army[];
   nextArmyId: number;
-  sides: [SideState, SideState];
+  sides: SideState[];
   regions: RegionState[];
-  /** Territory owner per tile: -1 nobody, 0, 1. */
+  /** war[a][b]: kingdoms a and b are at war (not allied). Never true for a === b. */
+  war: boolean[][];
+  /** The alliance of the two weaker kingdoms against a much stronger one, while it lasts. */
+  alliance: Alliance | null;
+  /** Soldiers per tile of every kingdom each side is at war with. Rebuilt every tick. */
+  foe: Float32Array[];
+  /** Territory owner per tile: -1 nobody, else the side. */
   owner: Int8Array;
   /** 1 where a side's soldiers are in supply (per side). */
-  supplied: [Uint8Array, Uint8Array];
+  supplied: Uint8Array[];
   /** How dug in each side is on each tile (0..1). */
-  entrench: [Float32Array, Float32Array];
+  entrench: Float32Array[];
   /** Soldiers per tile per side, summed over armies and types. Rebuilt every tick. */
-  tot: [Float32Array, Float32Array];
+  tot: Float32Array[];
   /** Soldiers per tile per side per unit type. Rebuilt every tick. */
-  totK: [Float32Array[], Float32Array[]];
+  totK: Float32Array[][];
   /** Morale of each side's soldiers on each tile (0..1); moves with them. */
-  morale: [Float32Array, Float32Array];
+  morale: Float32Array[];
   /** 1 where a side's soldiers are routing (running home, not fighting). */
-  broken: [Uint8Array, Uint8Array];
+  broken: Uint8Array[];
   /** Wounded per tile per side: out of the fight, walking to be healed. */
-  wounded: [Float32Array, Float32Array];
+  wounded: Float32Array[];
   /** Distance to each side's nearest place of healing (capital, towns). Rebuilt every few seconds. */
-  healField: [Float32Array, Float32Array];
+  healField: Float32Array[];
   /** Distance field to each side's capital (where routers run). Derived from the map. */
-  home: [Float32Array, Float32Array];
+  home: Float32Array[];
   /** Soldier-steps through each tile (fades slowly); busy tiles become roads. */
   traffic: Float32Array;
   /** 0 none, 1 track, 2 road. Faster marching. */
@@ -238,7 +259,7 @@ export interface SimState {
   /** Farmland round towns: -1 none, else the side farming it. */
   farm: Int8Array;
   /** Ticks each side's soldiers on a tile have been in contact (for cavalry charges). */
-  contact: [Uint16Array, Uint16Array];
+  contact: Uint16Array[];
   structures: Structure[];
   nextId: number;
   /** Bandits (and later undead and monsters): the wild, a third force. */
@@ -246,7 +267,7 @@ export interface SimState {
   /** What is left where a structure was destroyed; building there again starts part done. Fades with age. */
   ruins: Ruin[];
   /** Civilian traffic per tile and side (worker-seconds, fading): where enough gathers, a hamlet forms. */
-  footfall: [Float32Array, Float32Array];
+  footfall: Float32Array[];
   /** Wild fighters per tile, all bands together. Rebuilt every tick. */
   wildTot: Float32Array;
   /** Option: big towns may rebel. */
@@ -260,7 +281,7 @@ export interface SimState {
 export interface NewGameOptions {
   seed: number;
   /** Which sides the computer plays at the start. */
-  ai?: [boolean, boolean];
+  ai?: boolean[];
   /** Big towns may rebel (default true). */
   rebellion?: boolean;
   size?: number;
@@ -294,8 +315,10 @@ export function createState(opts: NewGameOptions): SimState {
     goals: [],
     frontHeat: [],
     income: [0, 0, 0, 0],
+    fallen: false,
   });
-  const ai = opts.ai ?? [true, true];
+  const ai = opts.ai ?? [true, true, true];
+  const per = <T>(f: (sd: Side) => T): T[] => SIDES.map(f);
   const s: SimState = {
     seed: opts.seed,
     tick: 0,
@@ -303,34 +326,37 @@ export function createState(opts: NewGameOptions): SimState {
     map,
     armies: [],
     nextArmyId: 1,
-    sides: [side(ai[0]), side(ai[1])],
-    regions: map.regions.map(() => ({ held: [0, 0] })),
+    sides: per((sd) => side(ai[sd] ?? true)),
+    regions: map.regions.map(() => ({ held: per(() => 0) })),
+    war: per((a) => per((b) => a !== b)),
+    alliance: null,
+    foe: per(() => new Float32Array(N)),
     owner: new Int8Array(N).fill(-1),
-    supplied: [new Uint8Array(N), new Uint8Array(N)],
-    entrench: [new Float32Array(N), new Float32Array(N)],
-    tot: [new Float32Array(N), new Float32Array(N)],
-    totK: [kindLayers(N), kindLayers(N)],
-    contact: [new Uint16Array(N), new Uint16Array(N)],
+    supplied: per(() => new Uint8Array(N)),
+    entrench: per(() => new Float32Array(N)),
+    tot: per(() => new Float32Array(N)),
+    totK: per(() => kindLayers(N)),
+    contact: per(() => new Uint16Array(N)),
     traffic: new Float32Array(N),
     road: new Uint8Array(N),
     farm: new Int8Array(N).fill(-1),
-    morale: [new Float32Array(N).fill(1), new Float32Array(N).fill(1)],
-    broken: [new Uint8Array(N), new Uint8Array(N)],
-    home: [buildField(map, map.bases[0].x, map.bases[0].y), buildField(map, map.bases[1].x, map.bases[1].y)],
-    wounded: [new Float32Array(N), new Float32Array(N)],
-    healField: [buildField(map, map.bases[0].x, map.bases[0].y), buildField(map, map.bases[1].x, map.bases[1].y)],
+    morale: per(() => new Float32Array(N).fill(1)),
+    broken: per(() => new Uint8Array(N)),
+    home: per((sd) => buildField(map, map.bases[sd].x, map.bases[sd].y)),
+    wounded: per(() => new Float32Array(N)),
+    healField: per((sd) => buildField(map, map.bases[sd].x, map.bases[sd].y)),
     structures: [],
     nextId: 1,
     wilds: [],
     ruins: [],
-    footfall: [new Float32Array(N), new Float32Array(N)],
+    footfall: per(() => new Float32Array(N)),
     wildTot: new Float32Array(N),
     rebellion: opts.rebellion ?? true,
     fields: new Map(),
     events: [],
     outcome: null,
   };
-  for (const sd of [0, 1] as const) {
+  for (const sd of SIDES) {
     const b = map.bases[sd];
     const g = addArmy(s, sd, b.x, b.y, true);
     g.share = 0;

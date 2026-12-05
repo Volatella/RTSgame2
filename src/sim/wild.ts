@@ -20,7 +20,7 @@ import { NEIGHBOURS } from './field';
 import { boxSum } from './grid';
 import { passable, tileOf } from './map';
 import { nextFloat } from './rng';
-import { fieldTo, type Army, type Side, type SimState, type WildBand, type WildKind } from './state';
+import { fieldTo, SIDES, type Army, type Side, type SimState, type WildBand, type WildKind } from './state';
 import { maxHp, structureName } from './structures';
 
 const KIND_DPS = Float64Array.from(KINDS.map((k) => k.dps));
@@ -149,7 +149,7 @@ export function sumWild(s: SimState): void {
  * damage layers (turned into losses with everything else) and takes the
  * wild's own losses at once. Called from `fight`.
  */
-export function wildFight(s: SimState, dmg: [Float32Array[], Float32Array[]]): void {
+export function wildFight(s: SimState, dmg: Float32Array[][]): void {
   if (!s.wilds.length) return;
   const size = s.map.size;
   const N = size * size;
@@ -164,7 +164,7 @@ export function wildFight(s: SimState, dmg: [Float32Array[], Float32Array[]]): v
   for (let j = 0; j < N; j++) {
     if (scratch[j] <= 0) continue;
     let hit = 0;
-    for (const e of [0, 1] as const) {
+    for (const e of SIDES) {
       if (s.tot[e][j] <= 0 || s.broken[e][j]) continue;
       for (let k = 0; k < K; k++) hit += s.totK[e][k][j] * KIND_DPS[k];
     }
@@ -187,7 +187,7 @@ export function wildFight(s: SimState, dmg: [Float32Array[], Float32Array[]]): v
   }
   // Wild hits: spread over the kingdom soldiers within one tile.
   const all = scratch; // reused: soldiers of both sides within one tile
-  for (let i = 0; i < N; i++) qs[i] = s.tot[0][i] + s.tot[1][i];
+  for (let i = 0; i < N; i++) qs[i] = s.tot[0][i] + s.tot[1][i] + s.tot[2][i];
   boxSum(qs, all, size, 1);
   for (let i = 0; i < N; i++) {
     if (p[i] <= 0) continue;
@@ -195,7 +195,7 @@ export function wildFight(s: SimState, dmg: [Float32Array[], Float32Array[]]): v
     else p[i] = 0;
   }
   boxSum(p, ps, size, 1);
-  for (const e of [0, 1] as const) {
+  for (const e of SIDES) {
     const t = s.tot[e];
     for (let j = 0; j < N; j++) {
       if (ps[j] <= 0 || t[j] <= 0) continue;
@@ -219,14 +219,23 @@ export function wildFight(s: SimState, dmg: [Float32Array[], Float32Array[]]): v
   }
 }
 
-/** Soldiers of a side (or of both) within r tiles of a point. */
+/** Soldiers at war with a side within r tiles of a point. */
+function foesNear(s: SimState, side: Side, cx: number, cy: number, r: number): number {
+  const size = s.map.size;
+  let n = 0;
+  for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(size - 1, Math.floor(cy + r)); y++)
+    for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(size - 1, Math.floor(cx + r)); x++) n += s.foe[side][y * size + x];
+  return n;
+}
+
+/** Soldiers of a side (or of every side) within r tiles of a point. */
 function soldiersNear(s: SimState, side: Side | -1, cx: number, cy: number, r: number): number {
   const size = s.map.size;
   let n = 0;
   for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(size - 1, Math.floor(cy + r)); y++)
     for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(size - 1, Math.floor(cx + r)); x++) {
       const i = y * size + x;
-      n += side < 0 ? s.tot[0][i] + s.tot[1][i] : s.tot[side as Side][i];
+      n += side < 0 ? s.tot[0][i] + s.tot[1][i] + s.tot[2][i] : s.tot[side as Side][i];
     }
   return n;
 }
@@ -284,7 +293,7 @@ function brain(s: SimState, w: WildBand): void {
   if (w.from >= 0) {
     const side = w.from as Side;
     const own = soldiersNear(s, side, at.x, at.y, cfg.wild.rejoin.radius);
-    const foe = soldiersNear(s, (1 - side) as Side, at.x, at.y, cfg.wild.rejoin.radius);
+    const foe = foesNear(s, side, at.x, at.y, cfg.wild.rejoin.radius);
     if (own >= cfg.wild.rejoin.odds * w.count && foe < 1) {
       let best: Army | null = null;
       let bd = Infinity;
@@ -389,7 +398,7 @@ function raid(s: SimState, w: WildBand): void {
         w.raidTicks = 0;
         go(s, w, t.x, t.y, 'Holding their town');
         s.events.push({ side: t.side, text: `Bandits have taken your ${structureName(t)}! It is a bandit town now.`, x: t.x, y: t.y });
-        s.events.push({ side: (1 - t.side) as Side, text: `Bandits have taken an enemy ${structureName(t)}.`, x: t.x, y: t.y });
+        for (const o of SIDES) if (o !== t.side) s.events.push({ side: o, text: `Bandits have taken an enemy ${structureName(t)}.`, x: t.x, y: t.y });
       }
     }
     for (let y = w.y0; y <= w.y1; y++)
@@ -428,13 +437,13 @@ function move(s: SimState, w: WildBand): void {
         const ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
         const j = ny * size + nx;
-        if (s.tot[0][j] + s.tot[1][j] > 1) engaged = true;
+        if (s.tot[0][j] + s.tot[1][j] + s.tot[2][j] > 1) engaged = true;
         if (F[j] < bd && s.wildTot[j] < cap) {
           bd = F[j];
           best = j;
         }
       }
-      if (engaged || s.tot[0][i] + s.tot[1][i] > 1 || F[i] < 1.5 || best < 0) {
+      if (engaged || s.tot[0][i] + s.tot[1][i] + s.tot[2][i] > 1 || F[i] < 1.5 || best < 0) {
         scratch[i] += v;
         continue;
       }
@@ -476,7 +485,7 @@ function desert(s: SimState): void {
   const d = cfg.wild.deserters;
   const size = s.map.size;
   const N = size * size;
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     if (s.wilds.length >= cfg.wild.maxBands) return;
     const B = s.broken[side];
     const H = s.home[side];
@@ -561,7 +570,7 @@ function outlaws(s: SimState): void {
     const w = addWild(s, 'bandit', x + 0.5, y + 0.5, -1);
     place(s, w, x + 0.5, y + 0.5, o.size);
     w.doing = 'Lying low in their camp';
-    for (const side of [0, 1] as const) s.events.push({ side, text: 'Outlaws have made a camp in the wilds.', x: x + 0.5, y: y + 0.5 });
+    for (const side of SIDES) s.events.push({ side, text: 'Outlaws have made a camp in the wilds.', x: x + 0.5, y: y + 0.5 });
     return;
   }
 }

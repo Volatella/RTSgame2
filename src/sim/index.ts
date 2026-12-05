@@ -10,3 +10,4 @@ export * from './morale';
 export * from './structures';
 export * from './wounded';
 export * from './wild';
+export * from './diplomacy';

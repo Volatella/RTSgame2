@@ -11,13 +11,13 @@ import { cfg, DT, K, TPS } from './config';
 import { lossRatio } from './combat';
 import { boxSum } from './grid';
 import { passable, tileOf } from './map';
-import type { Side, SimState, Structure } from './state';
+import { KINGDOM_NAMES, SIDES, type Side, type SimState, type Structure } from './state';
 import { placeName, updateFortCover, updateLand } from './structures';
 import { applyCommand } from './armies';
 import { buildField } from './field';
 
-let infl: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
-let connected: [Uint8Array, Uint8Array] = [new Uint8Array(0), new Uint8Array(0)];
+let infl: Float32Array[] = [new Float32Array(0)];
+let connected: Uint8Array[] = [];
 let queue = new Int32Array(0);
 let depth = new Int16Array(0);
 
@@ -26,25 +26,39 @@ export function updateTerritory(s: SimState): void {
   const N = size * size;
   const t = cfg.territory;
   if (infl[0].length !== N) {
-    infl = [new Float32Array(N), new Float32Array(N)];
-    connected = [new Uint8Array(N), new Uint8Array(N)];
+    infl = SIDES.map(() => new Float32Array(N));
+    connected = SIDES.map(() => new Uint8Array(N));
     queue = new Int32Array(N);
     depth = new Int16Array(N);
   }
-  boxSum(s.tot[0], infl[0], size, t.influenceRadius);
-  boxSum(s.tot[1], infl[1], size, t.influenceRadius);
+  for (const side of SIDES) boxSum(s.tot[side], infl[side], size, t.influenceRadius);
   const own = s.owner;
+  const [i0, i1, i2] = infl;
   for (let i = 0; i < N; i++) {
     if (!passable(s.map, i)) {
       own[i] = -1;
       continue;
     }
-    const a = infl[0][i];
-    const b = infl[1][i];
-    if (a > t.minInfluence && a > b * t.winRatio) own[i] = 0;
-    else if (b > t.minInfluence && b > a * t.winRatio) own[i] = 1;
+    // The strongest side here takes the tile if it clearly outweighs the next.
+    const a = i0[i];
+    const b = i1[i];
+    const c = i2[i];
+    let top = 0;
+    let v = a;
+    let next = Math.max(b, c);
+    if (b > v) {
+      top = 1;
+      v = b;
+      next = Math.max(a, c);
+    }
+    if (c > v) {
+      top = 2;
+      v = c;
+      next = Math.max(a, b);
+    }
+    if (v > t.minInfluence && v > next * t.winRatio) own[i] = top;
   }
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const base = s.map.bases[side];
     const R = t.capitalRadius;
     if (s.sides[side].capitalHp <= 0) continue;
@@ -71,7 +85,7 @@ export function updateTerritory(s: SimState): void {
 
   // Supply: flood the side's own land from the capital, then reach a little
   // way past it. Towns cut off from the capital still supply their own land.
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const con = connected[side];
     const sup = s.supplied[side];
     con.fill(0);
@@ -148,8 +162,8 @@ export function updateTerritory(s: SimState): void {
   }
   // Economy: connected land, and how much of each region each side holds.
   const reg = s.map.region;
-  const count = s.regions.map(() => [0, 0]);
-  for (const side of [0, 1] as const) {
+  const count = s.regions.map(() => SIDES.map(() => 0));
+  for (const side of SIDES) {
     const con = connected[side];
     let land = 0;
     for (let i = 0; i < N; i++) {
@@ -180,9 +194,9 @@ export function updateTerritory(s: SimState): void {
   }
   s.regions.forEach((r, k) => {
     const tiles = Math.max(1, s.map.regions[k].tiles);
-    r.held = [count[k][0] / tiles, count[k][1] / tiles];
+    r.held = count[k].map((n) => n / tiles);
   });
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     let dig = 1;
     s.regions.forEach((r, k) => (dig += cfg.provinces.digInPerTimber * s.map.regions[k].timber * r.held[side]));
     s.sides[side].digIn = dig;
@@ -195,7 +209,7 @@ export function updateTerritory(s: SimState): void {
   const secs = t.updateEveryTicks / TPS;
   const up = secs / c.entrenchSeconds;
   const down = secs / c.entrenchDecaySeconds;
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const e = s.entrench[side];
     const upSide = up * s.sides[side].digIn;
     const tot = s.tot[side];
@@ -210,7 +224,7 @@ export function updateTerritory(s: SimState): void {
 export function cutOffLosses(s: SimState): void {
   const N = s.map.size * s.map.size;
   const k = cfg.territory.cutOffLossPerSecond * DT;
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const sup = s.supplied[side];
     const tot = s.tot[side];
     const lrs = lossRatio[side];
@@ -235,9 +249,9 @@ function updateCourt(s: SimState): void {
   const every = Math.max(1, Math.round(k.courtCheckSeconds * TPS));
   if (s.tick % every !== 0) return;
   const tc = cfg.structures.town;
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const st = s.sides[side];
-    if (st.capitalHp <= 0) continue;
+    if (st.capitalHp <= 0 || st.fallen) continue;
     // The capital's people grow like a town's.
     if (st.founded) st.courtPeople += tc.growthPerSecond * st.courtPeople * (1 - st.courtPeople / k.courtRoom) * k.courtCheckSeconds;
     const town = s.structures
@@ -284,22 +298,22 @@ function updateCourt(s: SimState): void {
     const first = !st.founded;
     st.founded = true;
     s.events.push({ side, text: first ? `Your people have founded a kingdom: ${label} is the capital.` : `${label} is now your biggest town: the court moves there.`, x: b.x, y: b.y });
-    s.events.push({ side: (1 - side) as Side, text: first ? `The enemy has founded a kingdom at ${label}.` : `The enemy court has moved to ${label}.`, x: b.x, y: b.y });
+    for (const o of SIDES) if (o !== side) s.events.push({ side: o, text: first ? `${KINGDOM_NAMES[side]} has founded a kingdom at ${label}.` : `The court of ${KINGDOM_NAMES[side]} has moved to ${label}.`, x: b.x, y: b.y });
   }
 }
 
 export function checkOutcome(s: SimState): void {
   if (s.outcome) return;
   updateCourt(s);
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const st = s.sides[side];
-    if (st.capitalHp > 0) continue;
+    if (st.capitalHp > 0 || st.fallen) continue;
     const town = s.structures
       .filter((t) => t.side === side && t.kind === 'town' && t.progress >= 1 && !t.rebel)
       .sort((p, q) => q.people - p.people || p.id - q.id)[0];
     if (!town) {
-      s.outcome = { winner: (1 - side) as Side, tick: s.tick };
-      return;
+      fall(s, side);
+      continue;
     }
     s.structures.splice(s.structures.indexOf(town), 1);
     st.courtPeople = town.people;
@@ -313,6 +327,26 @@ export function checkOutcome(s: SimState): void {
     const g = s.armies.find((a) => a.side === side && a.garrison);
     if (g) applyCommand(s, { type: 'move', side, army: g.id, x: b.x, y: b.y, mode: 'attack' });
     s.events.push({ side, text: 'Your capital has fallen! The court moves to your biggest town.', x: b.x, y: b.y });
-    s.events.push({ side: (1 - side) as Side, text: 'The enemy capital has fallen! Their court flees to another town.', x: b.x, y: b.y });
+    for (const o of SIDES) if (o !== side) s.events.push({ side: o, text: `The capital of ${KINGDOM_NAMES[side]} has fallen! Their court flees to another town.`, x: b.x, y: b.y });
   }
+  // The last kingdom standing wins.
+  const standing = SIDES.filter((sd) => !s.sides[sd].fallen);
+  if (standing.length === 1) s.outcome = { winner: standing[0], tick: s.tick };
+}
+
+/** A kingdom with no capital and no town left is gone: its soldiers scatter, its forts and towers stand empty. */
+function fall(s: SimState, side: Side): void {
+  const st = s.sides[side];
+  if (st.fallen) return;
+  st.fallen = true;
+  st.capitalHp = 0;
+  s.armies = s.armies.filter((a) => a.side !== side);
+  for (const t of s.structures) if (t.side === side) t.rebel = true;
+  for (const o of SIDES) {
+    s.war[side][o] = false;
+    s.war[o][side] = false;
+  }
+  if (s.alliance && (s.alliance.allies.includes(side) || s.alliance.against === side)) s.alliance = null;
+  const b = s.map.bases[side];
+  for (const o of SIDES) s.events.push({ side: o, text: o === side ? 'Your kingdom has fallen.' : `${KINGDOM_NAMES[side]} has fallen!`, x: b.x, y: b.y });
 }

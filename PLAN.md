@@ -2,6 +2,10 @@
 
 Every number in this plan is a starting value for tuning, not a commitment. All of them live in `src/data/game.json`.
 
+## The point (user, 2026-12-05)
+
+**The game should always give the feeling that these are civilizations growing and expanding naturally, and that they butt heads in their expansions. That is the point.** Every feature is judged by this: growth comes from people (footfall, trade, hamlets), borders come from growth, and wars come from borders meeting.
+
 ## Game brief
 
 Part RTS, part god game, about **mass**: tens of thousands of soldiers pour out of two capitals, spread over the land, take positions, dig in, build forts and towns, and collide into fronts. **The player sets goals and the people carry them out**: mark where to attack, where to hold, where to build a fort or a town, and your generals share out the soldiers, choose the troop mix and keep reinforcements flowing. When you want to, grab any army and send it somewhere yourself (it carries on by itself once it gets there). Win by growing faster, holding better ground and breaking the enemy capital.
@@ -72,9 +76,23 @@ User: "instead of 'let's build a village here', structures are formed naturally 
 - **Abandonment.** Useless places are left: a town that has dwindled under ~40 people, a watchtower with no foreign land within reach for a few minutes, a fort with no own soldiers at it and no enemy land near. They become abandoned ruins (which last longer than battle ruins).
 - **Evil in abandoned places.** Now and then the undead rise from an abandoned ruin nobody lives near: a wild band (slow, weak, many) that goes after the nearest people; those they kill join them. They never take towns.
 
-## Next phase (Phase 7): three kingdoms and shifting alliances
+## Phase 7 (built, 0.7.0): three kingdoms and shifting alliances
 
 User (2026-12-04): "let's have it be a three way between three factions, with temporary alliances if one faction grows way too strong", and "make things more dynamic". Three kingdoms on a map with three-way symmetry (start spots 120° apart round the middle). Each pair is at war or allied; when one kingdom grows far stronger than the others (start: soldiers plus land more than 1.6× either other), the two weaker ones ally against it until the balance comes back (below 1.2×), then the alliance lapses. Allies do not fight each other, can pass through each other's land, and their generals pick fronts against the strong one. This touches everything that assumes two sides (layers per side, `1 - side`, the mirrored map, the hash, the view): a phase of its own, after 0.6.9.
+
+Built in 0.7.0: Redmarch (red), Bluevale (blue) and Duskmoor (purple) on a round island with three-way symmetry, three rivers running out from the middle between them. `s.war[a][b]` says who fights whom; a per-tile "foe" layer (all soldiers at war with a side) drives combat, morale, movement and the generals. Alliance: power = soldiers + land × 2; it forms when the strongest has 1.6× either other (checked every 10 s from minute 4), and lapses after at least 3 minutes once it is under 1.15× the stronger ally, or after 15 minutes. A kingdom with no town and no soldiers falls; its places go free. Generals attack the alliance's target, else the weakest kingdom they are at war with.
+
+## Next phase (Phase 8): a living kingdom (user requests, 2026-12-05)
+
+"This should feel like a god game, kingdom simulator, war simulator map game." In build order:
+1. **Busy civilians**: workers do visible jobs: they lay out farms (fields drawn round towns), fell wood, quarry, carry goods along roads, and build inns, mills and markets in towns. (User: "make civilians more active, have them do tasks, build farms and such"; "inns should exist too".) Buildings inside towns are town upgrades (a small set: farmstead, mill, inn, market, smithy), each a cheap per-town flag with a small effect (inns: travellers heal and move faster along roads; mills: more food; market: more trade).
+2. **Militias defend their towns**: a town raises militia from its people when hostiles come near (a small layer per side, drawn as pale dots), which fights only near the town and goes home after. (User: "have militias form to defend their towns".)
+3. **Interior threats are dealt with**: bandits, undead and rebels inside a kingdom's land get a band sent after them first, ahead of border work. (User: "interior threats should be dealt with".)
+4. **Roads more visible**: tracks, roads and paved roads drawn as clear lines, joined between neighbours, brighter with level.
+5. **Wider fronts**: where many soldiers pile up behind a front line, they spread sideways along it, so a big army makes a long front rather than a deep clump. (User: "if there are a lot of units clumped up behind a frontline, they should spread out longer to have a bigger frontline".)
+6. **More responsive**: orders and changes show quickly (generals think more often, bands react within a second, the view eases less). (User: "make the simulation feel more responsive".)
+
+Then, as Phase 9, the war game (user, 2026-12-05): formations as autonomous abstract units ("make each formation have its own autonomy"); more interesting fronts (lines that bend, salients, flanks, breakthroughs, not "two groups of squares bouncing"); a more realistic and fleshed-out war (supply, siege, reserves); transport to the fronts improving over time (Direction 7); de jure and de facto borders.
 
 ## Later: de jure and de facto borders
 
@@ -97,7 +115,7 @@ The world should feel free-flowing and spontaneous, built up from nothing by the
 4. **Physical structures** (0.6.8, drawing built: zoomed in, towns are clusters of houses that spread with their people, forts walled squares with corner towers and a gate whose walls rise as they are built, towers wood then stone blocks, ruins grey rubble; walls blocking soldiers still to come). Structures stand on the map as built things, not icons: a town is a cluster of house tiles that grows outward as it grows (village about 3×3, city about 9×9), a fort is a ring of wall tiles with a gate, a tower a single stone tile, all drawn as simple shapes. Walls block enemy soldiers (they must break them or go round); own soldiers pass through gates. Ruins are left where a structure falls.
 5. **Upgrades over time** (0.6.8, towers built: watchtower → stone tower after 150 s in peace → tall stone tower after 400 s; forts and towns as before; roads still to come). Every structure improves with age and work: watchtower to stone tower, palisade to stone fort to citadel, track to road to paved road, village to town to city (already), with a stronger look at each step.
 6. **Captured, but mostly destroyed** (0.6.8, built: 30% capture chance, ruins last 400 s, a new site of the same kind within 3 tiles starts half built). When a structure falls, it is usually destroyed and leaves ruins that can be rebuilt; towns have a chance (start: 30%) to be captured instead of razed. (Replaces v0.5.0's "towns are always taken".)
-7. **Infrastructure for travel and logistics** (0.6.9). Workers build bridges at narrow river crossings and depots (waystations) along roads. Supply runs along roads from towns and depots: soldiers near a road joined to a town are in supply further out; soldiers far from roads and depots fight worse and lose morale. Roads link all towns into a network the workers keep improving.
+7. **Infrastructure for travel and logistics** (after Phase 7; user, 2026-12-05: "allow for better transportation to the frontlines over time": roads to the fronts improve with use, depots and bridges shorten the trip). Workers build bridges at narrow river crossings and depots (waystations) along roads. Supply runs along roads from towns and depots: soldiers near a road joined to a town are in supply further out; soldiers far from roads and depots fight worse and lose morale. Roads link all towns into a network the workers keep improving.
 8. **Siegecraft and raiding** (0.6.10). Taking a walled town or fort needs a siege: the attackers dig a siege camp, build engines (rams against gates, catapults against walls) as a small layer of their own, and starve the place if it is cut off. Raiding parties (fast, mostly cavalry) go behind the border to burn farms, cut roads and steal people, then come home.
 
 Later user requests (2026-12-04 night), to place in the list above when their turn comes:

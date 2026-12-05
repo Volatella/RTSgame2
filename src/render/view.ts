@@ -13,7 +13,7 @@ import { maxHp } from '../sim/structures';
 import { deaths } from '../sim/combat';
 import { cfg, K, KIND, KINDS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
-import type { Army, Side, SimState, Structure, WildBand } from '../sim/state';
+import { SIDES, type Army, type Side, type SimState, type Structure, type WildBand } from '../sim/state';
 import { kindCfg, wildCentre } from '../sim/wild';
 import { drawTerrain } from './terrainImage';
 
@@ -28,11 +28,20 @@ export interface Camera {
 export const SIDE_RGB: [number, number, number][] = [
   [214, 58, 44],
   [44, 104, 220],
+  [150, 72, 204],
 ];
+/** Side colours for HTML. */
+export const SIDE_CSS = ['#ff7a6a', '#7aa8ff', '#c08aff'];
 /** A few shades per side, so different armies of one side can be told apart. */
 const ARMY_SHADES: [number, number, number][][] = [
   [[229, 64, 46], [242, 121, 58], [201, 47, 79], [240, 160, 64], [212, 85, 58], [184, 58, 42]],
   [[47, 110, 230], [56, 160, 232], [90, 90, 224], [47, 192, 208], [74, 134, 240], [42, 82, 184]],
+  [[156, 76, 214], [190, 98, 220], [128, 60, 190], [176, 110, 236], [140, 84, 200], [110, 50, 160]],
+];
+const GARRISON_RGB: [number, number, number][] = [
+  [168, 50, 38],
+  [36, 76, 156],
+  [112, 50, 156],
 ];
 export const KIND_ICON = KINDS.map((k) => k.symbol);
 
@@ -43,7 +52,7 @@ function hash01(n: number): number {
 }
 
 function armyRgb(a: Army): [number, number, number] {
-  if (a.garrison) return a.side === 0 ? [168, 50, 38] : [36, 76, 156];
+  if (a.garrison) return GARRISON_RGB[a.side];
   const shades = ARMY_SHADES[a.side];
   return shades[(a.label - 1) % shades.length];
 }
@@ -81,7 +90,7 @@ interface Battle {
   x: number;
   y: number;
   /** Soldiers of each side in the area. */
-  n: [number, number];
+  n: number[];
 }
 interface Flash {
   x: number;
@@ -158,23 +167,25 @@ export class View {
     if (this.lastHeatTick === this.s.tick) return;
     this.lastHeatTick = this.s.tick;
     const d = this.heatImg.data;
-    const [t0, t1] = this.s.tot;
+    const [t0, t1, t2] = this.s.tot;
     const full = cfg.army.tileCapacity * 0.35;
     const [r0, g0, b0] = SIDE_RGB[0];
     const [r1, g1, b1] = SIDE_RGB[1];
+    const [r2, g2, b2] = SIDE_RGB[2];
     for (let i = 0; i < t0.length; i++) {
       const a = t0[i];
       const b = t1[i];
+      const c = t2[i];
       const o = i * 4;
-      if (a <= 0 && b <= 0) {
+      const sum = a + b + c;
+      if (sum <= 0) {
         d[o + 3] = 0;
         continue;
       }
-      const w = a / (a + b);
-      d[o] = r0 * w + r1 * (1 - w);
-      d[o + 1] = g0 * w + g1 * (1 - w);
-      d[o + 2] = b0 * w + b1 * (1 - w);
-      d[o + 3] = Math.min(255, 110 + (145 * (a + b)) / full);
+      d[o] = (r0 * a + r1 * b + r2 * c) / sum;
+      d[o + 1] = (g0 * a + g1 * b + g2 * c) / sum;
+      d[o + 2] = (b0 * a + b1 * b + b2 * c) / sum;
+      d[o + 3] = Math.min(255, 110 + (145 * sum) / full);
     }
     this.heatCtx.putImageData(this.heatImg, 0, 0);
 
@@ -182,13 +193,13 @@ export class View {
     const s = this.s;
     const size = s.map.size;
     const fd = this.frontImg.data;
-    const [c0, c1] = s.contact;
+    const [c0, c1, c2] = s.contact;
     const B = 16;
     const nb = size / B;
     const cnt = new Uint16Array(nb * nb);
     for (let i = 0; i < c0.length; i++) {
       const o = i * 4;
-      if (c0[i] > 0 || c1[i] > 0) {
+      if (c0[i] > 0 || c1[i] > 0 || c2[i] > 0) {
         fd[o] = 255;
         fd[o + 1] = 226;
         fd[o + 2] = 120;
@@ -219,7 +230,7 @@ export class View {
             }
           }
         if (!biggest) continue;
-        const n: [number, number] = [0, 0];
+        const n = [0, 0, 0];
         let sx = 0;
         let sy = 0;
         let w = 0;
@@ -228,7 +239,8 @@ export class View {
             const i = y * size + x;
             n[0] += s.tot[0][i];
             n[1] += s.tot[1][i];
-            if (c0[i] > 0 || c1[i] > 0) {
+            n[2] += s.tot[2][i];
+            if (c0[i] > 0 || c1[i] > 0 || c2[i] > 0) {
               sx += x + 0.5;
               sy += y + 0.5;
               w++;
@@ -255,19 +267,15 @@ export class View {
     for (let i = 0; i < own.length; i++) {
       const o = i * 4;
       const side = own[i];
-      const ent = Math.max(s.entrench[0][i], s.entrench[1][i]);
+      const ent = Math.max(s.entrench[0][i], s.entrench[1][i], s.entrench[2][i]);
       d[o + 3] = 0;
       if (side >= 0) {
         const [r, g, b] = SIDE_RGB[side];
         const x = i % size;
         const y = (i - x) / size;
-        // Only the border between the two sides is drawn as a line; the rest is a light wash.
-        const other = 1 - side;
-        const edge =
-          (x > 0 && own[i - 1] === other) ||
-          (x < size - 1 && own[i + 1] === other) ||
-          (y > 0 && own[i - size] === other) ||
-          (y < size - 1 && own[i + size] === other);
+        // Only borders between kingdoms are drawn as a line; the rest is a light wash.
+        const other = (j: number) => own[j] >= 0 && own[j] !== side;
+        const edge = (x > 0 && other(i - 1)) || (x < size - 1 && other(i + 1)) || (y > 0 && other(i - size)) || (y < size - 1 && other(i + size));
         d[o] = r;
         d[o + 1] = g;
         d[o + 2] = b;
@@ -369,9 +377,9 @@ export class View {
         }
     // Arrows from archer tiles toward enemies in range.
     const R = KINDS[KIND.ARCHER].range;
-    for (const side of [0, 1] as const) {
+    for (const side of SIDES) {
       const arch = s.totK[side][KIND.ARCHER];
-      const enemy = s.tot[1 - side];
+      const enemy = s.foe[side];
       for (let y = vy0; y <= vy1; y++)
         for (let x = vx0; x <= vx1; x++) {
           const n = arch[y * size + x];
@@ -444,7 +452,7 @@ export class View {
     }
 
     // Capitals.
-    for (const side of [0, 1] as const) {
+    for (const side of SIDES) {
       const b = s.map.bases[side];
       const st = s.sides[side];
       const sx = ox + b.x * z;
@@ -503,14 +511,17 @@ export class View {
         ctx.strokeText('⚔', sx, sy - 14);
         ctx.fillStyle = '#ffe9a0';
         ctx.fillText('⚔', sx, sy - 14);
-        const tot = bt.n[0] + bt.n[1] || 1;
+        const tot = bt.n[0] + bt.n[1] + bt.n[2] || 1;
         const bw = 44;
         ctx.fillStyle = 'rgba(0,0,0,0.75)';
         ctx.fillRect(sx - bw / 2 - 2, sy - 3, bw + 4, 8);
-        ctx.fillStyle = `rgb(${SIDE_RGB[0].join(',')})`;
-        ctx.fillRect(sx - bw / 2, sy - 1, (bw * bt.n[0]) / tot, 4);
-        ctx.fillStyle = `rgb(${SIDE_RGB[1].join(',')})`;
-        ctx.fillRect(sx - bw / 2 + (bw * bt.n[0]) / tot, sy - 1, (bw * bt.n[1]) / tot, 4);
+        let left = sx - bw / 2;
+        for (const sd of [0, 1, 2]) {
+          const wd = (bw * bt.n[sd]) / tot;
+          ctx.fillStyle = `rgb(${SIDE_RGB[sd].join(',')})`;
+          ctx.fillRect(left, sy - 1, wd, 4);
+          left += wd;
+        }
       }
     }
 
@@ -914,7 +925,7 @@ export class View {
       const y1 = Math.min(vy1, a.y1);
       if (x0 > x1 || y0 > y1) continue;
       const F = a.field;
-      const enemy = s.tot[1 - a.side];
+      const enemy = s.foe[a.side];
       const rgb = armyRgb(a);
       const sel = selected.has(a.id);
       const zone = zoneRadius(a);
@@ -1046,7 +1057,7 @@ export class View {
 
     // The wounded, walking home to heal: small pale crosses.
     const cw = Math.max(1, d * 0.45);
-    for (const side of [0, 1] as const) {
+    for (const side of SIDES) {
       const W = s.wounded[side];
       ctx.beginPath();
       for (let y = vy0; y <= vy1; y++)
