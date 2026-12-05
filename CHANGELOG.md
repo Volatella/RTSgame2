@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.88: reinforcements from the waystations
+- A quarter of a kingdom's new recruits now appear at its waystations near the fronts (when it has any in supply), so reinforcements reach the fighting sooner.
+
 ## v0.10.87: fires where raiders ride
 - Raid parties wear a 🐎 badge beside their label.
 - While a party is at its town, fires and smoke rise from the fields around it.

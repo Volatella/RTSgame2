@@ -268,7 +268,9 @@
     "minHungry": 100,
     "spacing": 18,
     "burnEnemy": 2,
-    "smokeSeconds": 60
+    "smokeSeconds": 60,
+    "//recruitShare": "The share of a kingdom's recruits that appear at its waystations (split evenly between them) instead of at its towns, so reinforcements start nearer the fronts.",
+    "recruitShare": 0.25
   },
   "supply": {
     "//attrition": "Soldiers beyond `near` waste away: up to attritionPerSecond of them a second at `far` and beyond.",

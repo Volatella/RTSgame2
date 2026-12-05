@@ -608,6 +608,13 @@ export function recruit(s: SimState): void {
       if (t.side === side && (t.kind === 'town' || t.kind === 'fort') && t.progress >= 1 && !t.rebel && s.supplied[side][tileOf(s.map, t)])
         homes.push({ x: t.x, y: t.y, w: t.kind === 'town' ? 100 + t.people : 300 });
     if (!homes.length) homes.push({ x: b.x, y: b.y, w: 1 });
+    // Waystations near the fronts take in recruitShare of the recruits between them, so reinforcements start closer.
+    const dep = (s.depots ?? []).filter((d) => d.side === side && s.supplied[side][tileOf(s.map, d)]);
+    if (dep.length) {
+      const wo = homes.reduce((p, h) => p + h.w, 0);
+      const share = cfg.depots.recruitShare;
+      for (const d of dep) homes.push({ x: d.x, y: d.y, w: (wo * share) / (1 - share) / dep.length });
+    }
     const wsum = homes.reduce((p, h) => p + h.w, 0);
     let w = 0;
     for (let k = 0; k < K; k++) w += host.mix[k];

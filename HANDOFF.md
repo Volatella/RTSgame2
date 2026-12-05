@@ -2,17 +2,20 @@
 
 ## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
 
-**Summary of the night for the user (0.10.38 → 0.10.87):**
+**Summary of the night for the user (0.10.38 → 0.10.88):**
 - War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
 - A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
 - Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69); wounded veterans heal back as veterans (0.10.70); from 300 veterans they gather as the Guard, an army of their own that the generals send to the fight most short of soldiers, marked on the map by a gold pennant (0.10.73–74); battles name the Guards that fought in them (0.10.79).
 - Fronts that bend: breakthroughs where one side far outnumbers the other, with arrows (0.10.54–56); flanking marches by foot soldiers, with curved arrows (0.10.63); both also on the minimap (0.10.65).
 - The wild grows back: forest slowly retakes open land no kingdom holds (0.10.77).
+- Reinforcements: a quarter of recruits appear at waystations near the fronts (0.10.88).
 - Fixes: soldiers no longer get stuck in lakes (0.10.42).
 - Speed: late game on seed 12345 from about 22 to about 17.5 ms per tick, with the same results (0.10.52, 0.10.53, 0.10.61, 0.10.62, 0.10.72).
 - Tried and taken out: winter quarters (0.10.58–59: no winter lull); pulling back cut-off soldiers and sealing an enemy's breach (never shipped). Both written up below.
 - Riders ride out (0.10.82): spare riders leave home to raid, flank and ride down invaders; raids keep their town and avoid fronts; cavalry live off the land when cut off. Raid parties (0.10.83): a raid is a band split off the riders that rides as a block, burns the town's fields, carries off people (0.10.84) and comes home; raids are in the chronicle and year review (0.10.85); a party facing a strong guard turns for a weaker town nearby (0.10.86); a 🐎 badge on parties and fires round the raided town (0.10.87).
 - For the user to decide: all three kingdoms sit at the 10,000-soldier cap (`spawning.maxSoldiers`) from about minute 15 and none falls by minute 30 (seed 777), so wars grind on in the same places (a 'Fifth Battle of Duntor'); a higher cap or a cap that grows with land would let a winner pull ahead. Courts that move back and forth (courtMoveMargin); how strong breakthroughs and flanks should be (flow.pri.breakthrough 78, footFlank 65).
+
+0.10.88: armies.ts `recruit`: supplied waystations of the side join the recruit homes, sharing `depots.recruitShare` (0.25) of the weight evenly. Seed 12345: only Redmarch raises waystations (2 at minute 8, 3 at 12). Late ms/tick 19.2 (hash c6515680). 30-minute health check (seed 777, on 0.10.87) clean to minute 21 at 19–21 ms/tick.
 
 0.10.87: view.ts `drawRaidSmoke` (after the army badges): 🐎 badge right of each raid party's label; while it is at its town (raidAt set, not raidHome), three `drawFire`s 4 tiles round the town. Browser (no GPU) on seed 12345 at minute 10: 21 fps, sim 19.2 ms.
 
@@ -605,7 +608,7 @@ Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type tha
    - the archer-range sum in armies.ts could use the same trick if a radius-R tot sum is ever needed elsewhere;
    - think in a Web Worker so drawing never waits.
    - (0.10.79 session) Measured on seed 12345 late: melee + arrows about 1.45 ms per tick, artillery about 1.0 ms (each crew tile scans 17 × 17 tiles for its target). Skipping crews with under 0.5 enemies in range (boxSum) kept the hash but gained nothing: crews stand near the fronts. A sliding-window max with the same first-found tie-break would be the real fix. Per-row occupied spans in moveArmy: same hash, ~2% (not shipped).
-2. **Logistics:** bridges (0.10.31, burning 0.10.33) and waystations (0.10.41) are done. Next: should the AI march armies along roads (the march cost already favours roads)? Should waystations also send recruits forward?
+2. **Logistics:** bridges (0.10.31, burning 0.10.33) and waystations (0.10.41) are done. Next: should the AI march armies along roads (the march cost already favours roads)? Waystations send a quarter of recruits forward (0.10.88).
 3. **Fronts that bend** (PLAN Phase 9 leftovers): breakthroughs are in (0.10.54); next, flanking marches by the foot soldiers (riders already turn flanks). Pulling back cut-off soldiers was tried after 0.10.62 and dropped: on seed 12345 the soldiers out of supply (up to ~900 at minute 13) are mostly a campaign marching through enemy land, and a 'Falling back' need at the nearest supplied tile was already full of soldiers standing there (have 1,500 of 500 wanted), so it pulled no one back. Free flow cannot single out the soldiers in a pocket; it would need per-tile flow targets (a second field for out-of-supply tiles).
 4. **Plague or famine** as per-tile or per-town rules (ask the user first: it is a new punishing mechanic).
 5. **Heraldry and an art pass**, only when the user asks for art.
