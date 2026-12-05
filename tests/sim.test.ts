@@ -306,3 +306,48 @@ describe('simulation', () => {
   });
 });
 
+
+describe('grid helpers', () => {
+  it('boxSum gives the same sums with a bounding box as without', async () => {
+    const { boxSum } = await import('../src/sim/grid');
+    const size = 64;
+    const src = new Float32Array(size * size);
+    // A few scattered patches, as armies would leave.
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    for (let n = 0; n < 200; n++) {
+      const x = 10 + Math.floor(rnd() * 30);
+      const y = 20 + Math.floor(rnd() * 25);
+      src[y * size + x] += rnd() * 40;
+    }
+    for (const r of [1, 3, 4]) {
+      const a = new Float32Array(size * size);
+      const b = new Float32Array(size * size);
+      boxSum(src, a, size, r);
+      // A looser box (as the union of army boxes would be) must give the same result.
+      boxSum(src, b, size, r, [5, 15, 50, 55]);
+      expect(Array.from(b)).toEqual(Array.from(a));
+      // An empty box: all zero.
+      boxSum(new Float32Array(size * size), b, size, r, [size, size, -1, -1]);
+      expect(b.every((v) => v === 0)).toBe(true);
+    }
+  });
+
+  it('the hit list notes each tile once and resets', async () => {
+    const { hit, hitCount, hitList, resetHits } = await import('../src/sim/hits');
+    const N = 100;
+    resetHits(N);
+    resetHits(N);
+    hit(1, 5);
+    hit(1, 5);
+    hit(1, 7);
+    hit(2, 5);
+    expect(hitCount[1]).toBe(2);
+    expect(Array.from(hitList(1).subarray(0, 2))).toEqual([5, 7]);
+    expect(hitCount[2]).toBe(1);
+    resetHits(N);
+    expect(hitCount[1]).toBe(0);
+    hit(1, 5);
+    expect(hitCount[1]).toBe(1);
+  });
+});
