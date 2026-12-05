@@ -613,9 +613,13 @@
     "//civilianSafeRadius": "Civilians take no job (building, settling, hauling) with more than hostileMin enemies or wild within this many tiles.",
     "civilianSafeRadius": 8,
     "haulShare": 0.15,
+    "//guardKeep": "The Guard keeps to the fight it was sent to (a need within guardKeep tiles of the last one) unless another lacks guardSwitch times as many soldiers (or times the Guard's size, whichever is more).",
+    "guardMinPri": 60,
+    "guardKeep": 16,
+    "guardSwitch": 3,
     "pri": {
       "goalAttack": 95, "goalDefend": 90, "relief": 85, "plug": 80, "invaded": 75, "siegeHold": 70, "front": 60, "breakthrough": 78, "footFlank": 65, "reserve": 40,
-      "offense": 45, "offenseWeak": 25, "campaign": 85, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "raid": 60, "flank": 55,
+      "offense": 45, "offenseWeak": 25, "campaign": 85, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "eliteFight": 90, "eliteHome": 10, "raid": 60, "flank": 55,
       "site": 90, "craft": 60, "settle": 50, "settleUnfounded": 75, "haul": 30, "home": 15
     }
   },
@@ -672,6 +676,8 @@
     "//veterans": "Veterans are never recruited: each second of real fighting (a tile in contact taking losses), promotePerSecond of the swordsmen and spearmen who live through it there become veterans (more hp and damage). The chronicle tells when a kingdom first has veteransNews of them.",
     "promotePerSecond": 0.08,
     "veteransNews": 500,
+    "//guard": "Once a kingdom has guardFrom veterans, they gather in the Guard, an army of their own (each second the soldiers' veterans join it). The generals send the Guard to the fighting need (priority at least flow.guardMinPri) with the most soldiers missing, at flow.pri.eliteFight; else it waits at home (pri.eliteHome).",
+    "guardFrom": 300,
     "maxMix": 5
   },
   "wounded": {

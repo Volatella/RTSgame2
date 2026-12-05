@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.73: the Guard
+- Once a kingdom has 300 veterans, they gather as the Guard: an army of their own (shown in the side panel). The generals send the Guard to the fight that is most short of soldiers and keep it there, so the best soldiers end up where the fighting is hardest. If you place an Attack or Hold marker that needs soldiers, the Guard goes there first.
+
 ## v0.10.72: faster route finding
 - The routes armies and the wounded follow are worked out with a quicker method that gives exactly the same routes, so late games run faster (same game, same results).
 

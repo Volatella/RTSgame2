@@ -788,6 +788,8 @@ function updateHud(): void {
   }
   const riders = state.armies.find((a) => a.side === me && a.riders);
   if (riders) html += `<div class="army"><span><span class="swatch" style="background:${armyColor(riders)}"></span>Riders<br><span class="muted">cavalry: raids, flanks, chasing invaders</span></span><b>${fmt(riders.count)}</b></div>`;
+  const guardArmy = state.armies.find((a) => a.side === me && a.elite);
+  if (guardArmy && guardArmy.count >= 1) html += `<div class="army"><span><span class="swatch" style="background:#e8c860"></span>The Guard<br><span class="muted">★ veterans: sent where the fighting is hardest</span></span><b>${fmt(guardArmy.count)}</b></div>`;
   if (folk) html += `<div class="army"><span><span class="swatch" style="background:${armyColor(folk)}"></span>Civilians<br><span class="muted">build, farm, settle new land</span></span><b>${fmt(folk.count)}</b></div>`;
   const needs = [...state.sides[me].needs].sort((p, q) => q.pri - p.pri);
   const needRows = (civ: boolean) =>

@@ -179,6 +179,8 @@ export interface Army {
   workB: number;
   /** The riders: a crowd of a side's cavalry with jobs of its own (raids, flanks). */
   riders: boolean;
+  /** The Guard: the kingdom's veterans, sent together to the hardest fight (veterans.ts). */
+  elite?: boolean;
   /** A crowd (Phase 10): the need-cost of the patch each tile is in (UNREACHABLE outside every patch); null for others. */
   zone: Float32Array | null;
   /** Bounding box of tiles holding soldiers (inclusive). Empty when x0 > x1. */
@@ -214,6 +216,8 @@ export interface SideState {
   breakSince?: number;
   /** How many of the wounded on the road are veterans (they heal back as veterans). */
   woundedVets?: number;
+  /** Where the Guard was last sent (it keeps to it, see ai.ts). */
+  guardAt?: { x: number; y: number };
   /** The chronicle has told of this kingdom's first veterans. */
   veterans?: boolean;
   raidArrived: number;
