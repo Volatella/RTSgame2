@@ -2,15 +2,17 @@
 
 ## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
 
-**Summary of the night for the user (0.10.38 → 0.10.71):**
+**Summary of the night for the user (0.10.38 → 0.10.72):**
 - War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
 - A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
 - Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69); wounded veterans heal back as veterans (0.10.70).
 - Fronts that bend: breakthroughs where one side far outnumbers the other, with arrows (0.10.54–56); flanking marches by foot soldiers, with curved arrows (0.10.63); both also on the minimap (0.10.65).
 - Fixes: soldiers no longer get stuck in lakes (0.10.42).
-- Speed: late game on seed 12345 from about 22 to about 17.5 ms per tick, with the same results (0.10.52, 0.10.53, 0.10.61, 0.10.62).
+- Speed: late game on seed 12345 from about 22 to about 17.5 ms per tick, with the same results (0.10.52, 0.10.53, 0.10.61, 0.10.62, 0.10.72).
 - Tried and taken out: winter quarters (0.10.58–59: no winter lull); pulling back cut-off soldiers and sealing an enemy's breach (never shipped). Both written up below.
 - For the user to decide: courts that move back and forth (courtMoveMargin); how strong breakthroughs and flanks should be (flow.pri.breakthrough 78, footFlank 65).
+
+0.10.72: speed. field.ts `buildFieldMany` uses a bucket queue instead of a binary heap: keys go into buckets of width 0.85 × the cheapest step (1 / (fastest terrain × fastest road)), so a tile taken from a bucket only pushes into later buckets and is final when taken; the distances are exactly the same (hash 3b9d5d31 at 12 minutes on seed 12345 before and after). About 290 field builds per 600 late ticks, ~44,000 tiles each. Late game 19.5 → 17.7 ms per tick (same machine, back to back).
 
 0.10.71: main.ts `yearReview` adds each standing kingdom's veterans (★ count, from `counts[KIND.VETERAN]`).
 
