@@ -221,6 +221,7 @@ function frame(now: number): void {
   }
   if (steps === 8) acc = 0;
   panCamera(dt);
+  followCamera(dt, now);
   view.draw(ctx, cam, W, H, dprScale, me, selected, now / 1000);
   drawBox();
   drawMinimap(miniCtx, view, state, cam, W, H, mini.width);
@@ -307,8 +308,55 @@ let mouseX = -1;
 /** When the mouse last moved: the land tooltip shows only after it rests a moment, and not for long. */
 let lastMove = -1e9;
 let mouseY = -1;
+// ---------- Follow the action ----------
+// F or 🎥: the camera glides on its own to where the story is: the battle
+// being fought, the latest big moment, a champion. Any pan stops it.
+let follow = false;
+let followAt = -1e9;
+let followTo: { x: number; y: number; zoom: number; why: string } | null = null;
+function toggleFollow(): void {
+  follow = !follow;
+  followAt = -1e9;
+  toast(follow ? '🎥 Following the action: the camera goes where the story is. Pan or press F to stop.' : '🎥 Camera is yours again.');
+  panelDirty = true;
+}
+function pickFocus(): { x: number; y: number; zoom: number; why: string } | null {
+  const c = state.chronicle;
+  const b = c.battle;
+  const fresh = (tick: number, secs: number) => state.tick - tick < secs * TPS;
+  if (b && fresh(b.last, cfg.follow.battleSeconds)) return { x: b.x, y: b.y, zoom: cfg.follow.battleZoom, why: c.entries[b.entry]?.text ?? 'A battle' };
+  const e = [...c.entries].reverse().find((q) => q.kind !== 'season' && fresh(q.tick, cfg.follow.newsSeconds));
+  if (e) return { x: e.x, y: e.y, zoom: cfg.follow.newsZoom, why: e.text };
+  const hero = state.champions[Math.floor(state.tick / (cfg.follow.everySeconds * TPS)) % Math.max(1, state.champions.length)];
+  if (hero) return { x: hero.x, y: hero.y, zoom: cfg.follow.battleZoom, why: `${championTitle(hero)}: ${hero.doing.toLowerCase()}` };
+  // Nothing much: look at the biggest crowd of soldiers that is facing a foe, else the whole map.
+  return null;
+}
+function followCamera(dt: number, now: number): void {
+  if (!follow) return;
+  if (now - followAt > cfg.follow.everySeconds * 1000) {
+    followAt = now;
+    const f = pickFocus();
+    if (f && (!followTo || Math.hypot(f.x - followTo.x, f.y - followTo.y) > 3 || f.why !== followTo.why)) {
+      followTo = f;
+      toast(`🎥 ${f.why}`, f);
+    } else if (!f && !followTo) followTo = { x: size / 2, y: size / 2, zoom: (Math.min(W, H) / size) * 0.95, why: '' };
+  }
+  if (!followTo) return;
+  // Glide: ease the centre and the zoom toward the focus.
+  const k = 1 - Math.exp(-dt * cfg.follow.glide);
+  cam.x += (followTo.x - cam.x) * k;
+  cam.y += (followTo.y - cam.y) * k;
+  cam.zoom *= Math.exp(Math.log(followTo.zoom / cam.zoom) * k * 0.6);
+}
+
 function panCamera(dt: number): void {
   const sp = (700 * dt) / cam.zoom;
+  if (follow && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some((k) => keys.has(k))) {
+    follow = false;
+    followTo = null;
+    panelDirty = true;
+  }
   if (keys.has('KeyW') || keys.has('ArrowUp')) cam.y -= sp;
   if (keys.has('KeyS') || keys.has('ArrowDown')) cam.y += sp;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) cam.x -= sp;
@@ -512,6 +560,9 @@ window.addEventListener('keydown', (e) => {
     case 'KeyC':
       toggleChronicle();
       break;
+    case 'KeyF':
+      toggleFollow();
+      break;
     case 'Home':
     case 'KeyM':
       showWholeMap();
@@ -585,6 +636,7 @@ function updateHud(): void {
     `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span>` +
     `<span class="btn" data-chron title="The chronicle: big moments and charts of every kingdom (C)">📜 Chronicle</span>` +
     `<span class="btn" data-mute title="Sound on or off">${sound.muted ? '🔇' : '🔊'}</span>` +
+    `<span class="btn${follow ? ' on' : ''}" data-follow title="Follow the action: the camera goes to battles, sieges and champions on its own (F)">🎥${follow ? ' Following' : ''}</span>` +
     `<span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter (turn off in Settings)">${skyIcon(state.tick)}</span>` : ''} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span title="Soldiers in each kingdom (you are ${KINGDOM_NAMES[me]} first)">⚔ ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
     pact +
@@ -864,6 +916,7 @@ function updateChronicle(): void {
 // Mouse down, not click: the bar is redrawn often and a click could land on a new copy.
 topbar.addEventListener('pointerdown', (e) => {
   if ((e.target as HTMLElement).closest('[data-chron]')) toggleChronicle();
+  if ((e.target as HTMLElement).closest('[data-follow]')) toggleFollow();
   if ((e.target as HTMLElement).closest('[data-mute]')) {
     sound.setMuted(!sound.muted);
     panelDirty = true;
