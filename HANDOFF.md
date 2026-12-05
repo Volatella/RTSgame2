@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–22: wars on every landscape, follow camera)
 
+0.10.24: `pri.campaign` 65 → 85. On Highlands, guard posts at partial fill (cost about 134) beat a 106-tile march plus 42. Fight deaths per 2 minutes, seed 12345: Highlands 0 0 0 65 2808 4844 6223; Lakes 0 0 0 1938 8815 …; Steppe and Isle about as before.
+
 0.10.23: view.ts `autumn` canvas (every forest tile in a leaf colour, cleared tiles wiped from it) drawn at `sky.autumnLeaves` × a fade during autumn, under the frost.
 
 0.10.22: main.ts follow camera (`follow`, `pickFocus`, `followCamera`). Every `follow.everySeconds` it picks a focus: `chronicle.battle` if fresh, else the newest non-season chronicle entry within `newsSeconds`, else a champion (rotating). It eases the camera centre and zoom (`glide`) and toasts the caption. Key F and the 🎥 button (`data-follow`) toggle it; WASD or the arrow keys cancel it.
