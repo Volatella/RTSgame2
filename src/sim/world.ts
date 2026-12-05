@@ -10,7 +10,7 @@
 import { bonus, has } from './crafts';
 import { cfg, DT, K, seasonAt, T, TPS } from './config';
 import { nextFloat } from './rng';
-import { lossRatio } from './combat';
+import { lossRatio, totBounds } from './combat';
 import { hit } from './hits';
 import { boxSum } from './grid';
 import { passable, tileOf } from './map';
@@ -34,7 +34,7 @@ export function updateTerritory(s: SimState): void {
     queue = new Int32Array(N);
     depth = new Int16Array(N);
   }
-  for (const side of SIDES) boxSum(s.tot[side], infl[side], size, t.influenceRadius);
+  for (const side of SIDES) boxSum(s.tot[side], infl[side], size, t.influenceRadius, totBounds(s, side));
   const own = s.owner;
   const [i0, i1, i2] = infl;
   for (let i = 0; i < N; i++) {

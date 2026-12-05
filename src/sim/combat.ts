@@ -175,7 +175,19 @@ export function fight(s: SimState): void {
     for (const e of SIDES) {
       if (!s.war[side][e]) continue;
       const t = nearTot[e];
-      for (let i = 0; i < N; i++) n[i] += t[i];
+      // Only the box round that side's soldiers (grown by one) can hold any.
+      const b = totBounds(s, e);
+      if (!b) {
+        for (let i = 0; i < N; i++) n[i] += t[i];
+        continue;
+      }
+      if (b[0] > b[2]) continue;
+      const x0 = Math.max(0, b[0] - 1);
+      const x1 = Math.min(size - 1, b[2] + 1);
+      for (let y = Math.max(0, b[1] - 1); y <= Math.min(size - 1, b[3] + 1); y++) {
+        const row = y * size;
+        for (let i = row + x0; i <= row + x1; i++) n[i] += t[i];
+      }
     }
   }
   nearFoes = near;
@@ -411,7 +423,7 @@ export function fight(s: SimState): void {
   }
 
   // The wild (bandits, undead) and the kingdoms.
-  wildFight(s, dmg);
+  wildFight(s, dmg, nearTot);
   militiaFight(s, dmg);
 
   // Damage to losses.

@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.62: faster fights with the wild
+- Fights with bandits, beasts and the dead now look only round the wild bands instead of the whole map, and reuse the soldier counts the battles already made (late game about 18.8 → 17.5 ms per tick). The game plays out exactly as before.
+
 ## v0.10.61: faster area sums
 - Counting soldiers round each tile no longer scans the whole map to find where the armies are: it uses the armies' own boxes (late game about 20.8 → 19.8 ms per tick). The game plays out exactly as before.
 
