@@ -1653,6 +1653,30 @@ export class View {
         if (L < 8) continue;
         const ux = (fx - sx) / L;
         const uy = (fy - sy) / L;
+        if (n.via) {
+          // A flanking march: a dashed curve bowing out round the end of the line.
+          const bx2 = ox + n.via.x * z;
+          const by2 = oy + n.via.y * z;
+          ctx.strokeStyle = `rgba(${r},${g},${b},0.85)`;
+          ctx.lineWidth = Math.max(2.5, Math.min(6, z * 0.6));
+          ctx.setLineDash([10, 6]);
+          ctx.lineDashOffset = -time * 25;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(bx2, by2, fx, fy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const ang = Math.atan2(fy - by2, fx - bx2);
+          const hl = 8 + ctx.lineWidth * 2;
+          ctx.beginPath();
+          ctx.moveTo(fx, fy);
+          ctx.lineTo(fx - hl * Math.cos(ang - 0.45), fy - hl * Math.sin(ang - 0.45));
+          ctx.lineTo(fx - hl * Math.cos(ang + 0.45), fy - hl * Math.sin(ang + 0.45));
+          ctx.closePath();
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.fill();
+          continue;
+        }
         const w = Math.max(4, Math.min(14, z * 1.2));
         const head = w * 2.2;
         const pulse = 0.55 + 0.25 * Math.sin(time * 4);

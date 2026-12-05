@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.63: flanking marches (ai.ts `think`, auto sides with ≥ `flow.footFlankMinAlive` 4,000): on the busiest front, a 'Turning their flank' need `footFlankOut` (12) tiles to the side with fewer foes and `footFlankBehind` (6) beyond, wanting `footFlankShare` (0.06) of the soldiers at `pri.footFlank` 65. `Need.via` (the point beside the line) makes the view draw a dashed curve through it (`drawBreakthroughs`). Seed 12345, 12 minutes: have 31 of ~550 wanted at pri 58, 49 of ~520 at 72. Untuned. Also: pulling back cut-off soldiers was tried and dropped (see the plan below).
+
 0.10.62: speed. `wildFight(s, dmg, nearTot)`: its box sums take the union of the wild bands' boxes (`wildBox`, grown by one for `q`), and the per-tile soldier count round wild hits uses fight's `nearTot` (sum of the three sides) instead of a full-map boxSum. fight's foe-near sum adds only inside each side's `totBounds` grown by one; territory influence passes `totBounds`. Same hash 5344ccdd; late game about 18.8 → 17.5 ms per tick (seed 12345, Node, quiet machine).
 
 0.10.61: speed. `boxSum` takes optional bounds [x0, y0, x1, y1] and then skips its scan for the occupied rectangle (the scan was about 70% of boxSum's time). `sumArmies` records `totBox` per side (union of army boxes) and `foeBox` (union over warring sides); `totBounds(s, side)` / `foeBounds(s, side)` return them only for the state they were made for (else undefined: boxSum scans as before). Used by fight (own sums, arrows), morale (routing) and armies (archer range). Same hash; late game 20.8 → 19.8 ms per tick on seed 12345.
