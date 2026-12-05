@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.29: what's new
+- **After an update, the game opens with a "What's new" panel** listing every change since the version you last played. The game waits behind it until you press Play (or Enter, or Esc).
+- You can open it again any time from **Settings → 📰 What's new**.
+
 ## v0.10.28: bridges
 - **Kingdoms now bridge their rivers.** Where people keep crossing a river in land their kingdom holds in peace, a wooden bridge grows out from the road on the bank, plank by plank. It only happens where the river is narrow enough.
 - Soldiers and civilians cross a bridge as fast as open ground instead of wading at a crawl, so roads start running over them and the busiest crossings become the main routes to the front. The first bridge at each crossing goes in the chronicle.
