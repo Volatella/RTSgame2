@@ -84,6 +84,18 @@ function hitFoes(s: SimState, side: Side, j: number, per: number): void {
   }
 }
 
+/** How many of the four sides of tile i have foes on them (beyond a few stragglers). */
+function flankSides(foe: Float32Array, size: number, i: number): number {
+  const m = cfg.combat.flankFrom;
+  const x = i % size;
+  let n = 0;
+  if (i >= size && foe[i - size] > m) n++;
+  if (i + size < foe.length && foe[i + size] > m) n++;
+  if (x > 0 && foe[i - 1] > m) n++;
+  if (x < size - 1 && foe[i + 1] > m) n++;
+  return n;
+}
+
 export function fight(s: SimState): void {
   const size = s.map.size;
   const N = size * size;
@@ -289,7 +301,9 @@ export function fight(s: SimState): void {
         const packed = Math.min(1, Math.max(0, (own[i] / capT - c.rockFrom) / (1 - c.rockFrom)));
         const def =
           TERRAIN_DEFENSE[terrain[i]] * (1 - c.entrenchDefense * ent[i]) * (1 - c.rockDefense * packed) * (routing[i] ? routHit : 1) * (hasCover ? fortHit[cover[i]] : 1);
-        const killed = Math.min(t[i], (d[i] * def) / hp);
+        // Flanked: foes pressing from more than one side, or from behind, hit harder.
+        const fl = flankSides(s.foe[side], size, i);
+        const killed = Math.min(t[i], (d[i] * def * (fl > 1 ? 1 + c.flankDamage * (fl - 1) : 1)) / hp);
         lr[i] = killed / t[i];
       }
     }

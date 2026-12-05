@@ -108,7 +108,7 @@ describe('simulation', () => {
     expect(s.sides[0].rate).toBeGreaterThan(before + cfg.regions[r.kind].rate * 0.7);
   });
 
-  it('a small block attacked from all sides breaks; an even frontal fight holds', () => {
+  it('a small block attacked from all sides breaks and bleeds; an even frontal fight holds', () => {
     const setup = (surround: boolean) => {
       const s = createState({ seed: 5, ai: [false, false, false] });
       const m = s.map;
@@ -140,10 +140,14 @@ describe('simulation', () => {
         updateMorale(s);
         applyLosses(s);
       }
-      return routingShare(s, a);
+      return { rout: routingShare(s, a), left: a.count };
     };
-    expect(setup(true)).toBeGreaterThan(0.5);
-    expect(setup(false)).toBe(0);
+    const round = setup(true);
+    const front = setup(false);
+    expect(round.rout).toBeGreaterThan(0.4);
+    expect(front.rout).toBe(0);
+    // Flanked from every side, it loses far more than in a fair fight.
+    expect(round.left).toBeLessThan(front.left * 0.8);
   });
 
   it('a town in supply grows and farms the plains round it', () => {

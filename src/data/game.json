@@ -75,7 +75,10 @@
     "entrenchDefense": 0.4,
     "//rock": "Packed tiles in contact hold like rock: damage taken falls by up to rockDefense as a tile fills from rockFrom of capacity to full.",
     "rockFrom": 0.5,
-    "rockDefense": 0.3
+    "rockDefense": 0.3,
+    "//flank": "A tile with foes (more than flankFrom) on several of its four sides takes flankDamage more per extra side: hit from two sides +35%, surrounded +105%.",
+    "flankFrom": 3,
+    "flankDamage": 0.35
   },
   "morale": {
     "//": "Per tile, per side, 0..1. Drops per second; below breakAt the tile routs (runs home, does not fight) until it recovers to rallyAt.",
@@ -328,6 +331,11 @@
     "attackOdds": 1.25,
     "defendOdds": 1.6,
     "frontReach": 60,
+    "//flanking": "At a front, a share of the bands sent (flankShare) go round the nearer end of the enemy line: to flankMargin tiles past its end and flankDepth tiles behind it, then attack. Where we already hold our own, one spare band goes round if the enemy there is at least flankMinEnemy.",
+    "flankShare": 0.4,
+    "flankMargin": 4,
+    "flankDepth": 3,
+    "flankMinEnemy": 150,
     "giveUpOdds": 1.8,
     "minAttack": 250,
     "heldEnough": 0.85,
