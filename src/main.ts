@@ -35,8 +35,12 @@ if (aiMode === 'none') for (const o of others) startAi[o] = false;
 /** A kingdom's name in its colour. */
 const kname = (sd: Side) => `<b style="color:${SIDE_CSS[sd]}">${KINGDOM_NAMES[sd]}</b>`;
 
-const state = createState({ seed, ai: startAi, rebellion: params.get('rebels') !== 'off' });
+const state = createState({ seed, ai: startAi, rebellion: params.get('rebels') !== 'off', mapKind: params.get('map') });
 const view = new View(state);
+{
+  const k = cfg.mapKinds.find((m) => m.id === state.map.kind);
+  if (k) setTimeout(() => toast(`${k.name}: ${k.blurb}`), 300);
+}
 const size = state.map.size;
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -621,7 +625,8 @@ function updateHud(): void {
     `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my soldiers and civilians</label>` +
     others.map((o) => `<label><input type="checkbox" data-ai="${o}" ${state.sides[o].ai ? 'checked' : ''}> ${KINGDOM_NAMES[o]} plays</label>`).join('') +
     `<label title="Big towns, far from the capital or cut off, may rise up"><input type="checkbox" data-rebels ${state.rebellion ? 'checked' : ''}> Towns may rebel</label>` +
-    `<div class="muted">Seed ${seed} · ${VERSION}</div></details>`;
+    `<div style="margin-top:6px">New game on a new map:<br>${[{ id: 'any', name: 'Any', blurb: 'The seed picks the landscape' }, ...cfg.mapKinds].map((k) => `<button data-newmap="${k.id}" title="${k.blurb}">${k.name}</button>`).join('')}</div>` +
+    `<div class="muted">Landscape: ${state.map.kindName} · seed ${seed} · ${VERSION}</div></details>`;
   panel.innerHTML = html;
   updateHover();
 }
@@ -660,6 +665,14 @@ function updateHover(): void {
 
 panel.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
+  if (t.dataset.newmap !== undefined) {
+    // A new game: a fresh seed, on the landscape picked (or any).
+    params.set('seed', String(Math.floor(Math.random() * 1e6)));
+    if (t.dataset.newmap === 'any') params.delete('map');
+    else params.set('map', t.dataset.newmap);
+    location.search = params.toString();
+    return;
+  }
   if (t.dataset.remove !== undefined) {
     order({ type: 'remove', side: me, id: Number(t.dataset.remove) });
     panelDirty = true;
@@ -715,6 +728,7 @@ panel.addEventListener('change', (e) => {
     queue.push({ type: 'rebellion', side: me, on: t.checked });
     return;
   }
+
   if (t.dataset.ai === undefined) return;
   queue.push({ type: 'control', side: Number(t.dataset.ai) as Side, ai: t.checked });
 });

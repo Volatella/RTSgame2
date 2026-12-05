@@ -1,6 +1,7 @@
 // Runs the simulation without a browser.
 //   npm run headless                 AI v AI match (up to 40 min), a line per minute
 //   npm run headless -- --minutes 10 --seed 7
+//   npm run headless -- --map highlands    one landscape (see mapKinds in game.json)
 //   npm run headless -- --determinism
 //   npm run headless -- --bench --soldiers 50000   two huge armies collide
 import { addArmy, cfg, createState, hashState, resetBounds, step, TPS, UNREACHABLE } from '../src/sim/index';
@@ -11,6 +12,7 @@ const opt = (name: string, def: number) => {
   return k >= 0 ? Number(args[k + 1]) : def;
 };
 const seed = opt('seed', 12345);
+const mapKind = args.includes('--map') ? args[args.indexOf('--map') + 1] : null;
 
 if (args.includes('--determinism')) {
   const run = () => {
@@ -63,7 +65,8 @@ if (args.includes('--bench')) {
 }
 
 const minutes = opt('minutes', 40);
-const s = createState({ seed });
+const s = createState({ seed, mapKind });
+console.log(`seed ${seed}, landscape ${s.map.kindName}`);
 let worst = 0;
 let total = 0;
 const log: string[] = [];

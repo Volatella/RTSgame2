@@ -160,6 +160,21 @@ Built in 0.10.2 (user: "let roads be diagonal"; "people keep flickering in and o
 - Tooltip: shows after the mouse rests 0.8 s and hides after 4 s or on any move.
 - Deaths: at most 2 flashes per tile per tick; 30% of them leave a faint body for 10 s; scars are brown and fainter, and fade faster.
 
+## Varied maps (user request 2026-12-05: "make maps more varied"; built 0.10.12)
+
+- Each map is one of several landscapes:
+  - **Green Isle**: the old map.
+  - **Highlands**: many mountains and hills, narrow passes.
+  - **Deep Forest**: forest and marsh everywhere.
+  - **Lakelands**: inland lakes, wide winding rivers.
+  - **Ragged Shores**: a coast full of bays and headlands.
+  - **Open Steppe**: wide grassland, few woods.
+- The landscape follows from the seed, or is chosen with `?map=<id>` in the address.
+- Each landscape keeps the three-way fairness: the same land seen from each start, with the usual share of asymmetry.
+- Within a landscape, the noise scale varies by seed, so two Highlands maps differ in grain as well as shape.
+- The landscape's name is shown in the settings and announced at the start.
+- All the numbers are in `mapKinds` in game.json.
+
 ## Direction, 2026-12-05 night (user requests, to plan next)
 - "I kinda don't like how everything is built around these formations. Redesign all of it to be more free flowing", "particularly civilians"; "instead of 'settlers' as a class, have it all just be civilians whom are doing all the building"; "stop building the capital directly on spawn".
 - "I want to see each unit". "let roads be diagonal". "have battle artillery", "battle artillery should start having aoe". "make death more visual". "visualize the progression and development of the world more, instead of just having static icons". "add more things that can shift lines".
