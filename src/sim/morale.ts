@@ -13,7 +13,7 @@
 import { cfg, DT, K } from './config';
 import { lossRatio } from './combat';
 import { boxSum } from './grid';
-import { nearFoes, nearTot } from './combat';
+import { nearFoes, nearTot, totBounds } from './combat';
 import { SIDES, type Side, type SimState } from './state';
 
 /** Morale carried (morale x soldiers) and soldiers moved, per side per tile, during movement. */
@@ -102,7 +102,7 @@ export function updateMorale(s: SimState): void {
     const t = s.tot[side];
     const br = s.broken[side];
     for (let i = 0; i < N; i++) routing[i] = br[i] ? t[i] : 0;
-    boxSum(routing, routNear[side], size, 1);
+    boxSum(routing, routNear[side], size, 1, totBounds(s, side));
   }
 
   for (const side of SIDES) {

@@ -11,6 +11,7 @@
 import { cfg, DT, K, KIND, KIND_COST, KIND_SIZE, KIND_SPEED, seasonAt, TERRAIN_SPEED } from './config';
 import { NEIGHBOURS, UNREACHABLE } from './field';
 import { boxSum } from './grid';
+import { foeBounds } from './combat';
 import { beginMoraleMoves, moraleCount, moraleMass, moraleRout } from './morale';
 import { passable, tileOf } from './map';
 import { addArmy, fieldTo, garrisonOf, SIDES, type Army, type ArmyMode, type GoalKind, type ShareLevel, type Side, type SimState, type StructureKind } from './state';
@@ -75,7 +76,7 @@ export function moveArmies(s: SimState): void {
   }
   // Enemies within archer range of each tile (per side: the enemies of that side).
   const R = cfg.kinds.archerHoldRange;
-  for (const side of SIDES) boxSum(s.foe[side], inRange[side], size, R);
+  for (const side of SIDES) boxSum(s.foe[side], inRange[side], size, R, foeBounds(s, side));
 
   beginMoraleMoves(s);
   // Alternate the order armies and tiles are handled each tick, so neither

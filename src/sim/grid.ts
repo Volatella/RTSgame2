@@ -4,14 +4,22 @@ let tmp = new Float32Array(0);
 let col = new Float64Array(0);
 
 /** Sum of `src` over the (2r+1) x (2r+1) square round every tile (clipped at the edges). */
-export function boxSum(src: Float32Array, out: Float32Array, size: number, r: number): void {
+export function boxSum(src: Float32Array, out: Float32Array, size: number, r: number, bounds?: ArrayLike<number>): void {
   if (tmp.length !== src.length) tmp = new Float32Array(src.length);
-  // Only the rectangle holding anything (grown by r) can be non-zero.
+  // Only the rectangle holding anything (grown by r) can be non-zero. A caller
+  // that knows a rectangle holding everything non-zero ([x0, y0, x1, y1]) can
+  // pass it and skip the scan; the sums come out the same.
   let y0 = size;
   let y1 = -1;
   let x0 = size;
   let x1 = -1;
-  for (let y = 0; y < size; y++) {
+  if (bounds && bounds[0] <= bounds[2]) {
+    x0 = bounds[0];
+    y0 = bounds[1];
+    x1 = bounds[2];
+    y1 = bounds[3];
+  }
+  for (let y = 0; y < size && !bounds; y++) {
     const row = y * size;
     let first = -1;
     let last = -1;
