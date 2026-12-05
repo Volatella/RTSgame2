@@ -858,6 +858,46 @@ export class View {
   }
 
   /**
+   * Fire and smoke: flickering flames at the base (when `flames`) and puffs
+   * that rise, swell, drift with the wind and fade. `r` is the size of the
+   * thing burning in pixels, `k` how hard it burns (0..1).
+   */
+  private drawFire(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number, k: number, time: number, seed: number, flames = true): void {
+    const n = cfg.fire.puffs;
+    const rise = r * 4 + 45;
+    for (let q = 0; q < n; q++) {
+      const t = (time * 0.35 + q / n + hash01(seed + q) * 0.3) % 1;
+      const ox = (hash01(seed * 3 + q) - 0.5) * r;
+      const px = sx + ox + t * t * rise * 0.6;
+      const py = sy - t * rise;
+      const pr = (4 + r * 0.35) * (0.6 + t * 2);
+      ctx.fillStyle = `rgba(${Math.round(70 + 90 * t)},${Math.round(66 + 90 * t)},${Math.round(62 + 90 * t)},${(0.55 * k * (1 - t) * Math.min(1, t * 6)).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (!flames) return;
+    const m = Math.max(3, Math.round(3 * k + r / 5));
+    for (let q = 0; q < m; q++) {
+      const fx = sx + (hash01(seed + q * 5) - 0.5) * r * 1.4;
+      const fy = sy + (hash01(seed + q * 9) - 0.5) * r * 0.8;
+      const fl = 0.6 + 0.4 * Math.sin(time * 11 + q * 2.1) * Math.sin(time * 7.3 + q);
+      const h = (6 + r * 0.5) * (0.6 + 0.6 * k) * fl;
+      ctx.fillStyle = `rgba(255,${Math.round(120 + 60 * fl)},40,${(0.85 * Math.min(1, k + 0.3)).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(fx - h * 0.45, fy);
+      ctx.quadraticCurveTo(fx - h * 0.2, fy - h * 0.8, fx, fy - h * 1.3);
+      ctx.quadraticCurveTo(fx + h * 0.2, fy - h * 0.8, fx + h * 0.45, fy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,170,0.8)';
+      ctx.beginPath();
+      ctx.ellipse(fx, fy - h * 0.25, h * 0.15, h * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /**
    * Where a big battle was fought, a small stone stands with the battle's
    * name and toll, like the battle sites on an old map. Within a few tiles,
    * only the bloodiest is shown.
@@ -920,6 +960,13 @@ export class View {
   }
 
   private drawRuins(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number): void {
+    // A razed town smoulders for a while.
+    const smoke = cfg.fire.ruinSmokeSeconds;
+    for (const r of this.s.ruins) {
+      if (r.age >= smoke || r.kind === 'tower' || r.abandoned) continue;
+      const k = 1 - r.age / smoke;
+      this.drawFire(ctx, ox + r.x * z, oy + r.y * z, Math.max(6, z * (1 + r.level)), k, this.s.tick / TPS, r.x * 7 + r.y, k > 0.7);
+    }
     if (z < 3) return;
     const life = cfg.structures.ruins.ruinSeconds;
     for (const r of this.s.ruins) {
@@ -1231,6 +1278,9 @@ export class View {
         ctx.fill();
       }
     }
+    // Fire inside the walls once they crumble.
+    const burn = g.breached ? 1 : Math.max(0, 1 - walls / cfg.fire.siegeBurnBelow);
+    if (burn > 0) this.drawFire(ctx, sx, sy, Math.max(r, 8), burn, time, g.by * 31 + Math.round(sx));
     // Banner: SIEGE, days, walls and food.
     const label = g.breached ? `BREACHED · day ${siegeDays(g)}` : g.starving ? `STARVING · day ${siegeDays(g)}` : `SIEGE · day ${siegeDays(g)}`;
     const by = sy - R - 16;

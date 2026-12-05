@@ -55,6 +55,8 @@ const state = loaded ? loaded.state : createState({ seed, ai: startAi, rebellion
 // ?warp=300: for testing, play the first 300 seconds at once before the game shows (slow: a few seconds per minute).
 if (!loaded && params.has('warp')) for (let i = Number(params.get('warp')) * TPS; i > 0; i--) step(state);
 const view = new View(state);
+// In development, the state is on window.rts for poking at from the browser console.
+if (import.meta.env.DEV) (window as unknown as { rts: typeof state }).rts = state;
 if (loaded) setTimeout(() => toast(`Welcome back: ${loaded.label}.${loaded.version !== VERSION ? ` (Saved with ${loaded.version}; this is ${VERSION}, so some things may differ.)` : ''}`), 400);
 else if (loadSlot) setTimeout(() => toast('That saved game could not be found: a new game has begun.'), 400);
 if (!loaded) {
@@ -79,6 +81,11 @@ const hover = document.getElementById('hover')!;
 
 const home = state.map.bases[me];
 const cam: Camera = { x: home.x + (me === 0 ? 40 : -40), y: home.y, zoom: 4 };
+// ?cam=x,y,zoom: for testing, start the camera there.
+{
+  const c = params.get('cam')?.split(',').map(Number);
+  if (c && c.length === 3 && c.every(Number.isFinite)) [cam.x, cam.y, cam.zoom] = c;
+}
 let W = 0;
 let H = 0;
 let dprScale = 1;

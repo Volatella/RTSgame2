@@ -436,6 +436,12 @@
     "//": "The browser keeps one game you save by hand and an autosave, made every autosaveSeconds of real time while the game runs.",
     "autosaveSeconds": 120
   },
+  "fire": {
+    "//": "View only. A besieged town burns once its walls fall below siegeBurnBelow (fully when breached); a razed town's ruins smoulder for ruinSmokeSeconds. puffs is the smoke puffs per fire.",
+    "siegeBurnBelow": 0.6,
+    "ruinSmokeSeconds": 120,
+    "puffs": 9
+  },
   "sky": {
     "//": "View only. A day lasts daySeconds of game time (startHour: where in the day a game begins, 0 noon, 0.5 midnight). It grows dark once the light falls below nightStarts (0..1), up to nightDark at midnight, with a warm duskGlow around dusk and dawn (duskWidth). After dark finished towns glow lightTiles wide (by level) at lightAlpha. Cloud shadows: a pattern cloudTiles across drifting cloudDrift tiles a second at cloudAlpha. Every weatherSeconds the weather may turn wet, with wetChance per season (Spring, Summer, Autumn, Winter; winter's falls as snow), darkening the land by overcast and showing up to drops raindrops or flakes.",
     "daySeconds": 150,
