@@ -124,6 +124,8 @@ export class View {
   private landImg: ImageData;
   /** Bridge tiles, drawn over the army colours. */
   private bridges: number[] = [];
+  /** Bridges burning (tile, and the time the fire is out). */
+  private burning: { i: number; until: number }[] = [];
   private scarCanvas: HTMLCanvasElement;
   private scarCtx: CanvasRenderingContext2D;
   private scarImg: ImageData;
@@ -514,6 +516,11 @@ export class View {
       for (const i of this.s.cleared) {
         ag.clearRect(i % size, Math.floor(i / size), 1, 1);
         if (this.s.map.terrain[i] === T.BRIDGE && !this.bridges.includes(i)) this.bridges.push(i);
+        else if (this.s.map.terrain[i] !== T.BRIDGE && this.bridges.includes(i)) {
+          // A bridge burnt: it blazes for a while where it stood.
+          this.bridges.splice(this.bridges.indexOf(i), 1);
+          this.burning.push({ i, until: time + 25 });
+        }
       }
       this.s.cleared.length = 0;
     }
@@ -619,6 +626,11 @@ export class View {
       if (st.capSiege) this.drawSiege(ctx, st.capSiege, sx, sy, z, r, time, st.capitalHp / cfg.capital.hp);
     }
 
+    // Burning bridges.
+    if (this.burning.length) {
+      this.burning = this.burning.filter((b) => b.until > time);
+      for (const b of this.burning) this.drawFire(ctx, ox + ((b.i % size) + 0.5) * z, oy + (Math.floor(b.i / size) + 0.5) * z, Math.max(5, z * 0.8), Math.min(1, (b.until - time) / 10), time, b.i);
+    }
     // Old battlefields, then ruins, then forts and towns.
     this.drawMemorials(ctx, ox, oy, z, w, h);
     this.drawRuins(ctx, ox, oy, z);

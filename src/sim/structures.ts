@@ -358,7 +358,10 @@ export function updateLand(s: SimState, supplied: (side: Side, i: number) => boo
   const road = s.road;
   const ter = s.map.terrain;
   const bc = cfg.bridges;
+  // Bridges where soldiers fight may be burnt.
+  const burnOdds = 1 - Math.pow(1 - bc.burnPerSecond, secs);
   for (let i = 0; i < N; i++) {
+    if (ter[i] === T.BRIDGE && SIDES.some((sd) => s.contact[sd][i] > 0) && nextFloat(s.rng) < burnOdds) burnBridge(s, i);
     const v = tr[i];
     if (v <= 0) continue;
     if (v >= rc.roadAt) road[i] = 2;
@@ -422,6 +425,23 @@ function bridgeable(s: SimState, i: number): boolean {
     if (!beside) return true;
   }
   return false;
+}
+
+/** A bridge burns in the fighting and the river is open water again; the first at a crossing is told. */
+function burnBridge(s: SimState, i: number): void {
+  const size = s.map.size;
+  const x = i % size;
+  const y = Math.floor(i / size);
+  s.map.terrain[i] = T.RIVER;
+  s.road[i] = 0;
+  s.traffic[i] = 0;
+  s.cleared.push(i);
+  const R = cfg.bridges.sameCrossing;
+  if (s.tick - (s.bridgeBurnt ?? -1e9) < cfg.bridges.newsGapSeconds * TPS) return;
+  s.bridgeBurnt = s.tick;
+  const place = nearPlace(s, x + 0.5, y + 0.5, R * 8);
+  chronicle(s, 'war', `The bridge ${place ? `near ${place}` : 'in the wilds'} burns in the fighting.`, x + 0.5, y + 0.5);
+  for (const sd of SIDES) s.events.push({ side: sd, text: `The bridge ${place ? `near ${place}` : 'in the wilds'} is burning!`, x: x + 0.5, y: y + 0.5 });
 }
 
 /** Turn a river tile into a bridge; the first one at a crossing goes in the chronicle. */

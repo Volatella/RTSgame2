@@ -338,6 +338,8 @@ export interface SimState {
   /** Distance fields by target tile, shared by armies going to the same place. Derived, not hashed. */
   fields: Map<number, { field: Float32Array; tick: number }>;
   events: GameEvent[];
+  /** Tick the last bridge burnt and was told of (missing in old saves). */
+  bridgeBurnt?: number;
   /** Tiles whose terrain changed (forest cleared), for the view to repaint; the view empties it. */
   cleared: number[];
   /** Places that just fell (morale shocks), for the view to draw; the view empties it. */
