@@ -89,6 +89,37 @@ function goHome(s: SimState, p: Army): void {
   p.doing = 'Riding home from a raid';
 }
 
+/** Turn a party toward the best enemy town within raids.retargetRange whose guard it outnumbers. */
+function retarget(s: SimState, p: Army, cx: number, cy: number): boolean {
+  const rc = cfg.raids;
+  let best: (typeof s.structures)[number] | null = null;
+  let bv = 0;
+  for (const t of s.structures) {
+    if (t.id === p.raid || t.kind !== 'town' || t.progress < 1 || t.rebel || t.side < 0 || !s.war[p.side][t.side]) continue;
+    const d = Math.hypot(t.x - cx, t.y - cy);
+    if (d > rc.retargetRange) continue;
+    let guard = t.militia ?? 0;
+    for (const e of SIDES) if (s.war[p.side][e]) guard += countNear(s, s.tot[e], t, 8);
+    if (guard * rc.fleeOdds > p.count) continue;
+    const v = (t.people + 100) / (1 + guard) / (1 + d / 30);
+    if (v > bv) {
+      bv = v;
+      best = t;
+    }
+  }
+  if (!best) return false;
+  const name = best.name || 'an enemy town';
+  p.raid = best.id;
+  p.raidTries = (p.raidTries ?? 0) + 1;
+  p.x = best.x + 2;
+  p.y = best.y + 2;
+  p.field = fieldTo(s, p.x, p.y);
+  p.doing = `Raiding ${name}`;
+  s.sides[p.side].raidBand = best.id;
+  s.events.push({ side: p.side, text: `Our raiders found their town too well guarded and turn for ${name} instead.`, x: p.x, y: p.y });
+  return true;
+}
+
 /** Once a second: parties arrive, stay, turn back and rejoin the riders. */
 export function updateRaids(s: SimState): void {
   if (s.tick % TPS !== 0) return;
@@ -124,6 +155,8 @@ export function updateRaids(s: SimState): void {
     const lost = !t || t.kind !== 'town' || t.rebel || t.side < 0 || !s.war[side][t.side];
     let foes = 0;
     if (!lost) for (const e of SIDES) if (s.war[side][e]) foes += countNear(s, s.tot[e], { x: cx, y: cy }, 8);
+    // Too well guarded before it got there: a weaker enemy town nearby instead (raids.retargets times a raid).
+    if (!lost && foes > p.count * rc.fleeOdds && p.raidAt! < 0 && (p.raidTries ?? 0) < rc.retargets && retarget(s, p, cx, cy)) continue;
     if (lost || foes > p.count * rc.fleeOdds || s.tick - st.raidSince > rc.maxRideSeconds * TPS) {
       goHome(s, p);
       continue;

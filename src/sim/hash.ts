@@ -44,7 +44,7 @@ export function hashState(s: SimState): string {
     for (const L of a.layers) h = mixBytes(h, L);
     for (const v of a.mix) h = mixU32(h, v);
     h = mixF64(mixF64(h, a.raid ?? -1), (a.raidAt ?? -1) + (a.raidHome ? 0.5 : 0));
-    h = mixF64(h, a.captives ?? 0);
+    h = mixF64(mixF64(h, a.captives ?? 0), a.raidTries ?? 0);
   }
   for (const st of s.sides) {
     h = mixU32(h, st.ai ? 1 : 0);
