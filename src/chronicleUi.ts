@@ -137,7 +137,7 @@ export function battlesWon(s: SimState): number[] {
 
 /** A canvas and a play button; fill with drawTimelapse. */
 export function timelapseHtml(): string {
-  return `<div class="tl"><canvas data-tl width="240" height="240"></canvas><div class="tlside"><button data-tlplay>▶ Play the years</button><div class="tllabel" data-tllabel></div><div class="muted">Who held the land, from the first landing to now. Towns are dots; capitals are bigger.</div></div></div>`;
+  return `<div class="tl"><canvas data-tl width="240" height="240"></canvas><div class="tlside"><button data-tlplay>▶ Play the years</button><div class="tllabel" data-tllabel></div><div class="muted">Who held the land, from the first landing to now. Towns are dots, capitals are bigger, and battles flare up as crosses.</div></div></div>`;
 }
 
 let base: { size: number; img: ImageData } | null = null;
@@ -196,6 +196,26 @@ export function drawTimelapse(root: HTMLElement, s: SimState, sideRgb: readonly 
     g.fill();
     g.lineWidth = 1;
     g.strokeStyle = sd === 255 ? '#666' : `rgb(${sideRgb[sd].map((v) => v * 0.5).join(',')})`;
+    g.stroke();
+  }
+  // Battles fought lately flare up where they were, fading as they grow old.
+  const fresh = cfg.chronicle.timelapseBattleSeconds * TPS;
+  for (const e of s.chronicle.entries) {
+    if (e.kind !== 'battle' || e.tick > snap.tick || snap.tick - e.tick > fresh) continue;
+    const a = 1 - (snap.tick - e.tick) / fresh;
+    const r = Math.min(7, 2.5 + Math.sqrt(e.dead ?? 0) / 12);
+    const x = e.x * k;
+    const y = e.y * k;
+    g.beginPath();
+    g.moveTo(x - r, y - r);
+    g.lineTo(x + r, y + r);
+    g.moveTo(x + r, y - r);
+    g.lineTo(x - r, y + r);
+    g.strokeStyle = `rgba(20,10,5,${(0.3 + 0.5 * a).toFixed(2)})`;
+    g.lineWidth = 4;
+    g.stroke();
+    g.strokeStyle = `rgba(255,${Math.round(220 - 140 * a)},70,${(0.4 + 0.6 * a).toFixed(2)})`;
+    g.lineWidth = 2.2;
     g.stroke();
   }
   const label = root.querySelector<HTMLElement>('[data-tllabel]');

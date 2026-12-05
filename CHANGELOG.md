@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.45: battles in the time-lapse
+- **Battles flare up in the time-lapse** (chronicle and end screen) as crosses where they were fought, bigger for bloodier ones and fading over a season and a half. Press "▶ Play the years" to watch the wars move across the land.
+
 ## v0.10.44: frozen rivers
 - **In winter the rivers and fords freeze.** Armies cross on the ice three times faster than wading, and defenders get no river bonus, so a river is no longer a safe border in winter. The ice breaks in spring.
 - The rivers turn pale and icy on the map as the frost comes in. The winter news tells you, and a new tip explains it.
