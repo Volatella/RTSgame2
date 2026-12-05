@@ -139,7 +139,7 @@ Built in 0.10.8: a town taken, or a town or fort destroyed, shakes the loser's m
 
 Built in 0.10.5: building sites show their work (poles, materials, a crane), and fields change colour with the seasons.
 
-Built in 0.10.4 (more line-shifting, a visibly developing world): seasons change marching speed, attrition and recruiting (winter is hard on armies far from home, autumn brings recruits), and towns fell the forest round them into open land. Since 0.10.44 rivers and fords also freeze in winter (quicker to cross, no defence bonus). Since 0.10.58 the AI generals go into winter quarters: in winter their attacks and campaigns want only `flow.winterQuarters` (0.35) of the usual soldiers, so wars ebb in winter and flare up in spring.
+Built in 0.10.4 (more line-shifting, a visibly developing world): seasons change marching speed, attrition and recruiting (winter is hard on armies far from home, autumn brings recruits), and towns fell the forest round them into open land. Since 0.10.44 rivers and fords also freeze in winter (quicker to cross, no defence bonus).
 
 Built in 0.10.3 (user: "better visuals for towns", "total death counter"): cavalry form a third crowd per kingdom, the riders, with needs of their own: invaders, raids on rich weakly guarded towns, and the ends of fronts. Civilians avoid jobs near enemy soldiers. Towns are drawn with houses, streets, walls by level and a distinct look per building; zoomed out, they're house clusters. The top bar counts everyone fallen.
 

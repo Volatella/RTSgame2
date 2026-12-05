@@ -14,7 +14,7 @@
 
 import { temper } from './rulers';
 import { chronicle, nearPlace } from './chronicle';
-import { cfg, K, KIND, seasonAt, TPS } from './config';
+import { cfg, K, KIND, TPS } from './config';
 import { buildFieldMany, UNREACHABLE } from './field';
 import { passable, tileOf } from './map';
 import { KINGDOM_NAMES, SIDES, type Army, type Side, type SimState } from './state';
@@ -266,8 +266,6 @@ function think(s: SimState, side: Side): void {
     for (const q of spots) add(q.x, q.y, want, pr.reserve, 'In reserve', false);
   }
   if (auto) {
-    // Winter quarters: in winter the generals keep most soldiers home, so wars ebb and flare up again in spring.
-    const wq = seasonAt(s.tick) === 3 ? f.winterQuarters : 1;
     // When it can, take the nearest enemy places (fewer and lower priority when weaker).
     let foesAlive = 0;
     for (const o of SIDES) if (s.war[side][o]) foesAlive = Math.max(foesAlive, s.sides[o].alive);
@@ -279,11 +277,11 @@ function think(s: SimState, side: Side): void {
       .filter((q) => q.d < UNREACHABLE)
       .sort((a, b) => a.d - b.d)
       .slice(0, strong ? f.offenseTargets : 1);
-    for (const { p } of targets) add(p.x, p.y, (f.offenseNeed + countNear(s, foe, p, 8) * 2) * wq, strong ? pr.offense : pr.offenseWeak, `Attacking ${p.name}`, false);
+    for (const { p } of targets) add(p.x, p.y, f.offenseNeed + countNear(s, foe, p, 8) * 2, strong ? pr.offense : pr.offenseWeak, `Attacking ${p.name}`, false);
     // A kingdom at its cap has soldiers idling at home: a big share marches on the nearest enemy place.
     if (targets.length && st.alive >= st.cap * f.campaignAtCap * tm.attack) {
       const p = targets[0].p;
-      add(p.x, p.y, st.alive * f.campaignShare * tm.campaign * wq, pr.campaign, `Marching on ${p.name}`, false);
+      add(p.x, p.y, st.alive * f.campaignShare * tm.campaign, pr.campaign, `Marching on ${p.name}`, false);
     }
     // Provinces near us not yet ours.
     const near = (m: { tx: number; ty: number }) => Math.min(...homes.map((h) => dist(h, { x: m.tx, y: m.ty })));
@@ -301,11 +299,6 @@ function think(s: SimState, side: Side): void {
       .sort((a, b) => b.r.lost[side] - a.r.lost[side])
       .slice(0, cl.reclaimTargets);
     for (const { m } of lost) add(m.tx, m.ty, cl.reclaimNeed, pr.reclaim, `Winning back ${m.name || 'our land'}`, false);
-  }
-  // Winter quarters: most of the soldiers come home to the towns until spring.
-  if (auto && seasonAt(s.tick) === 3) {
-    const wqWant = (st.alive * f.winterHomeShare) / homes.length;
-    for (const p of homes) add(p.x, p.y, wqWant, pr.winter, 'In winter quarters', false);
   }
   // Guarding our places: whoever is not needed elsewhere.
   const guard = (st.alive * f.guardShare * tm.guard) / homes.length;

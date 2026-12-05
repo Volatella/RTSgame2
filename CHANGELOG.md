@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.59: winter quarters taken out
+- Winter quarters (0.10.58) is gone. Test games showed no winter lull: winter stayed the deadliest season, because most winter deaths come from cold and hunger far from home, not from attacks. The generals fight through the winter again, as before.
+
 ## v0.10.58: winter quarters
 - In winter the generals of the computer kingdoms (and yours, if they play for you) send only about a third as many soldiers on attacks and campaigns. Wars ebb in winter and flare up again in spring. The winter and spring news say so.
 
