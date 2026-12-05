@@ -484,7 +484,10 @@
     "battleRadius": 15,
     "battleGapSeconds": 30,
     "greatBattleDeaths": 1000,
-    "nearRadius": 30
+    "nearRadius": 30,
+    "//memorial": "Battles where at least memorialDeaths fell leave a named memorial on the map (zoomed out a little); within memorialSpacing tiles only the bigger one is shown.",
+    "memorialDeaths": 300,
+    "memorialSpacing": 10
   },
   "kingdom": {
     "secondsPerSeason": 60,

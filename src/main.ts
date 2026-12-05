@@ -52,6 +52,8 @@ if (aiMode === 'none') for (const o of others) startAi[o] = false;
 const kname = (sd: Side) => `<b style="color:${SIDE_CSS[sd]}">${KINGDOM_NAMES[sd]}</b>`;
 
 const state = loaded ? loaded.state : createState({ seed, ai: startAi, rebellion: params.get('rebels') !== 'off', mapKind: params.get('map') });
+// ?warp=300: for testing, play the first 300 seconds at once before the game shows (slow: a few seconds per minute).
+if (!loaded && params.has('warp')) for (let i = Number(params.get('warp')) * TPS; i > 0; i--) step(state);
 const view = new View(state);
 if (loaded) setTimeout(() => toast(`Welcome back: ${loaded.label}.${loaded.version !== VERSION ? ` (Saved with ${loaded.version}; this is ${VERSION}, so some things may differ.)` : ''}`), 400);
 else if (loadSlot) setTimeout(() => toast('That saved game could not be found: a new game has begun.'), 400);

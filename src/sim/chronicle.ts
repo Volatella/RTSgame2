@@ -16,6 +16,9 @@ export interface ChronicleEntry {
   y: number;
   /** The kingdom it is mostly about (its colour in the list), or -1. */
   side: Side | -1;
+  /** Battles only: its name ("The Second Battle of Ashford") and how many fell, for the memorials on the map. */
+  name?: string;
+  dead?: number;
 }
 
 export interface HistorySample {
@@ -120,17 +123,31 @@ export function updateChronicle(s: SimState): void {
     cur.dead += dead;
     cur.last = s.tick;
     const e = c.entries[cur.entry];
-    e.text = battleText(cur.dead, cur.place);
+    e.dead = cur.dead;
+    e.text = battleText(cur.dead, e.name ?? '');
     return;
   }
   const place = nearPlace(s, x, y);
   // Who fought: the two sides with most soldiers on that tile.
   const top = SIDES.reduce((p: Side, q: Side) => (s.tot[q][bi] > s.tot[p][bi] ? q : p), 0 as Side);
-  chronicle(s, 'battle', battleText(dead, place), x, y, top);
+  const name = battleName(c, place);
+  chronicle(s, 'battle', battleText(dead, name), x, y, top);
+  const e = c.entries[c.entries.length - 1];
+  e.name = name;
+  e.dead = dead;
   c.battle = { entry: c.entries.length - 1, x, y, dead, last: s.tick, place };
 }
 
-function battleText(dead: number, place: string): string {
-  const big = cfg.chronicle.greatBattleDeaths;
-  return `${dead >= big ? 'A great battle' : 'A battle'} ${place ? `near ${place}` : 'in the wilds'}: ${fmt(dead)} fell.`;
+const ORDINALS = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seventh ', 'Eighth ', 'Ninth ', 'Tenth '];
+
+/** "The Battle of Ashford", "The Second Battle of Ashford", or "A battle in the wilds". */
+function battleName(c: Chronicle, place: string): string {
+  if (!place) return '';
+  const before = c.entries.filter((e) => e.kind === 'battle' && e.name?.endsWith(`Battle of ${place}`)).length;
+  return `The ${ORDINALS[before] ?? `${before + 1}th `}Battle of ${place}`;
+}
+
+function battleText(dead: number, name: string): string {
+  const great = dead >= cfg.chronicle.greatBattleDeaths ? ', one of the great battles of the age' : '';
+  return name ? `${name}: ${fmt(dead)} fell${great}.` : `A battle in the wilds: ${fmt(dead)} fell${great}.`;
 }
