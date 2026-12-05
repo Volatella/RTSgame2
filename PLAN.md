@@ -243,7 +243,7 @@ Later user requests (2026-12-04 night), to place in the list above when their tu
 - **Supply lines matter** (with point 7): cut-off bands weaken fast; raids on roads and depots hurt.
 - **Entrenched battlefields grow defences**: where a front stays put, both sides dig trenches and palisades and bring up artillery (catapults) over time.
 - **Elite veterans**: most soldiers are levies; now and then veterans of many fights form an elite band (better hp and damage) that the generals use for the most important missions. Built in 0.10.69 in a first form: veterans are a seventh layer; swordsmen and spearmen in melee are promoted a little each second they live through; generals do not yet single them out. 0.10.73: from 300 veterans they form the Guard, their own crowd, which the generals send to the fight most short of soldiers.
-- **The map changes with events**: trampled and burned ground, felled forests round towns, scorched farmland, ruins.
+- **The map changes with events**: trampled and burned ground, felled forests round towns, scorched farmland, ruins. Forest regrowth on land no kingdom holds: 0.10.77.
 - **More to see**: clearer pictures of what is happening (fights, sieges, supply, building).
 - **Flesh out the simulation** generally.
 

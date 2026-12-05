@@ -401,6 +401,19 @@ export function updateLandscape(s: SimState): void {
       break;
     }
   }
+  // The wild takes back empty land: open ground nobody holds, with no road,
+  // grows over from the forest beside it.
+  for (let tries = 0; tries < k.regrowTries; tries++) {
+    const x = 1 + Math.floor(nextFloat(s.rng) * (size - 2));
+    const y = 1 + Math.floor(nextFloat(s.rng) * (size - 2));
+    const i = y * size + x;
+    if (m.terrain[i] !== T.PLAINS || s.owner[i] !== -1 || s.road[i] > 0) continue;
+    let woods = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (m.terrain[i + dy * size + dx] === T.FOREST) woods++;
+    if (woods < k.regrowNeighbours) continue;
+    m.terrain[i] = T.FOREST;
+    s.cleared.push(i);
+  }
 }
 
 /**
