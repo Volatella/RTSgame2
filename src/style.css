@@ -88,3 +88,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font: 
 #report .rbar span { display: block; height: 100%; }
 #report .rheld { margin-top: 6px; }
 @keyframes rin { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.lbar { display: flex; height: 4px; margin: 2px 0 1px 18px; border-radius: 2px; overflow: hidden; max-width: 240px; background: rgba(255,255,255,0.06); }
+.lbar span { display: block; height: 100%; }
+#greatb .ce { padding: 2px 4px; border-radius: 3px; cursor: pointer; }
+#greatb .ce:hover { background: #2a2a2a; }
+#greatb .lbar { margin-left: 14px; }

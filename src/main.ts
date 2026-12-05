@@ -19,7 +19,7 @@ import { skyIcon, weather } from './render/sky';
 import { cueFor, Sound } from './sound';
 import { loadGame, saveGame, saveInfo, type Slot } from './save';
 import { championTitle } from './sim/champions';
-import { chartsHtml, drawCharts, drawTimelapse, entriesHtml, playTimelapse, summaryLine, timelapseHtml, timelapsePlaying } from './chronicleUi';
+import { chartsHtml, drawCharts, drawTimelapse, entriesHtml, greatBattlesHtml, playTimelapse, summaryLine, timelapseHtml, timelapsePlaying } from './chronicleUi';
 import type { ChronicleEntry } from './sim/chronicle';
 import pkg from '../package.json';
 import { showNews } from './news';
@@ -980,7 +980,7 @@ function toggleChronicle(): void {
   if (!chronBox.hidden) {
     chronBox.innerHTML =
       `<div class="cbox"><div class="chead"><h2>📜 The Chronicle</h2><span class="muted">${calendar(state.tick)} · ${state.map.kindName}</span><button id="chronx">Close (C)</button></div>` +
-      `<div class="cbody"><div>${chartsHtml()}<div class="muted" style="margin-top:6px">${SIDES.map((sd) => kname(sd)).join(' · ')}</div><div id="heroes" style="margin-top:8px"></div>${timelapseHtml()}</div><div class="clist" id="clist"></div></div></div>`;
+      `<div class="cbody"><div>${chartsHtml()}<div class="muted" style="margin-top:6px">${SIDES.map((sd) => kname(sd)).join(' · ')}</div><div id="heroes" style="margin-top:8px"></div>${timelapseHtml()}<div id="greatb" style="margin-top:8px"></div></div><div class="clist" id="clist"></div></div></div>`;
     document.getElementById('chronx')!.onclick = toggleChronicle;
     chronAt = 0;
     updateChronicle();
@@ -996,6 +996,8 @@ function updateChronicle(): void {
     heroes.innerHTML = state.champions.length
       ? `<b>⭐ Living champions</b><br>${state.champions.map((c) => `<span style="color:${SIDE_CSS[c.side]}">${championTitle(c)}</span> <span class="muted">${c.battles} battle${c.battles === 1 ? '' : 's'}, ${c.doing.toLowerCase()}</span>`).join('<br>')}`
       : '<span class="muted">⭐ No champions live. They rise in great battles.</span>';
+  const gb = document.getElementById('greatb');
+  if (gb) gb.innerHTML = greatBattlesHtml(state, SIDE_CSS, calendar);
   const list = document.getElementById('clist');
   if (list && list.dataset.n !== String(state.chronicle.entries.length) + state.chronicle.entries.at(-1)?.text) {
     list.dataset.n = String(state.chronicle.entries.length) + state.chronicle.entries.at(-1)?.text;

@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.40: chronicleUi `greatBattlesHtml` (top 5 by dead, in `#greatb` below the time-lapse) and `lossBar` (thin bar split by `losses`, also on finished battle rows).
+
 0.10.39: battle reports. `applyLosses` also adds fight deaths per kingdom to `chronicle.fightBy` (not hashed); the running battle keeps `by` (deaths per side), and `endBattle` (when the gap passes or a new battle starts elsewhere) writes `losses`, `held` (the owner of the battle tile) and `endedAt` on the entry and adds "X held the field." main.ts `battleReports()` shows a card (`#report`, `cfg.chronicle.reportSeconds`) for battles with at least memorialDeaths dead whose `endedAt` is this tick. To test it in a dev build, set those three fields on a battle entry with `endedAt = rts.tick + 2`.
 
 0.10.38: new chronicle kind `'bridge'` (🌉) for `buildBridge`; old saves keep their bridge entries as 'town'.
