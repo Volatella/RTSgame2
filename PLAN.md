@@ -107,7 +107,17 @@ Built in 0.8.4 (user, 2026-12-05: "It should take a lot longer to build a capita
 - **Settlers spread out**: idle worker bands often go to open, fertile land 12–30 tiles from the kingdom's places and stay there 40 s (70% of the time before founding, 30% after); their footfall grows hamlets, which trade and grow.
 - **Replenishment from towns**: recruits join a band where it stands only within 15 tiles (travel) of the capital or a town; from 15 to 60 a falling share does, halved beyond the border, none out of supply; the rest set out from the nearest town and march to the band.
 
-Then, as Phase 9, the war game (user, 2026-12-05): formations as autonomous abstract units ("make each formation have its own autonomy"); more interesting fronts (lines that bend, salients, flanks, breakthroughs, not "two groups of squares bouncing"); a more realistic and fleshed-out war (supply, siege, reserves); transport to the fronts improving over time (Direction 7); de jure and de facto borders.
+## Phase 9: the war game (started 0.9.0)
+
+Built in 0.9.0:
+- **Supply lines**: supply is measured as travel distance along roads from the capital, towns and finished forts (forts act as depots: recruits march out of them and the wounded heal there). Beyond 20 tiles soldiers hit softer, down to 40% less at 70.
+- **Raids**: generals send one cavalry-heavy band at a time (every 90 s at most) to an enemy town within 140 tiles that is guarded by fewer soldiers than the band; it burns the fields there (any foe soldiers standing on a farm burn it, adding a little blight) and rides home after 45 s or when it meets 1.5× its number. Both sides are told.
+- **Fixes the user found** ("units stuck in capital"; "when units break and flee they don't return and are constantly trying to go into town"): runners no longer panic each other and are not drained by lack of supply, so they recover once away from the enemy (0.12 a second) and rally at once within 6 tiles of the capital; at the soldier ceiling no new bands are made and bands too small to work alone join the nearest proper band instead of waiting at home forever; at most 2 bands per kingdom go round a flank at once, and flankers that arrive and find no one are released.
+- **Look** (user: "keep the visual style cohesive", "roads look weird"): roads are one thin line through the middle of the road, widths in tiles; town buildings are small flat letter tags (F farmstead, I inn, M mill, $ market, S smithy) instead of emoji some fonts can't draw; labels never draw on top of each other (later ones are skipped).
+
+Still to build in Phase 9: formations with their own will (each band picks its own way to attack, hold or withdraw within its orders), fronts that bend (salients, breakthroughs, reserves held back), sieges (siege camps, engines, starving a cut-off town), then transport to the fronts over time (roads, bridges), de jure and de facto borders.
+
+Then, after Phase 9 (user, 2026-12-05): formations as autonomous abstract units ("make each formation have its own autonomy"); more interesting fronts (lines that bend, salients, flanks, breakthroughs, not "two groups of squares bouncing"); a more realistic and fleshed-out war (supply, siege, reserves); transport to the fronts improving over time (Direction 7); de jure and de facto borders.
 
 ## Later: de jure and de facto borders
 

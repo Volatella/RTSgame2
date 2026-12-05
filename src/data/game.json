@@ -92,6 +92,9 @@
     "entrenchCalm": 0.5,
     "recover": 0.1,
     "recoverUnsupplied": 0.3,
+    "//rout": "Routing soldiers away from the enemy recover routRecover a second (no panic from other runners, no supply drain) and rally at once within rallyHome of their capital.",
+    "routRecover": 0.12,
+    "rallyHome": 6,
     "routSpeed": 1.4,
     "routDamageTaken": 1.5
   },
@@ -181,17 +184,32 @@
     }
   },
   "townBuildings": {
-    "//": "Built in order as a town grows (minPeople), with work from workers within reach tiles (workPerWorker each a second) and the townsfolk (workPerPerson). Each multiplies the town's room for people, growth, income and recruit cap.",
+    "//": "Built in order as a town grows (minPeople), with work from workers within reach tiles (workPerWorker each a second) and the townsfolk (workPerPerson). Each (shown as a small coloured letter tag after the town's name) multiplies the town's room for people, growth, income and recruit cap.",
     "reach": 4,
     "workPerWorker": 0.05,
     "workPerPerson": 0.008,
     "list": [
-      { "name": "farmstead", "symbol": "🌾", "minPeople": 80, "work": 60, "room": 1.25, "growth": 1, "income": 1, "cap": 1 },
-      { "name": "inn", "symbol": "🍺", "minPeople": 250, "work": 120, "room": 1, "growth": 1.15, "income": 1.15, "cap": 1 },
-      { "name": "mill", "symbol": "⚙", "minPeople": 500, "work": 200, "room": 1.2, "growth": 1.2, "income": 1, "cap": 1 },
-      { "name": "market", "symbol": "⚖", "minPeople": 900, "work": 320, "room": 1, "growth": 1, "income": 1.3, "cap": 1 },
-      { "name": "smithy", "symbol": "⚔", "minPeople": 1400, "work": 450, "room": 1, "growth": 1, "income": 1, "cap": 1.25 }
+      { "name": "farmstead", "symbol": "F", "colour": "#8fb35a", "minPeople": 80, "work": 60, "room": 1.25, "growth": 1, "income": 1, "cap": 1 },
+      { "name": "inn", "symbol": "I", "colour": "#c98a3c", "minPeople": 250, "work": 120, "room": 1, "growth": 1.15, "income": 1.15, "cap": 1 },
+      { "name": "mill", "symbol": "M", "colour": "#7fa6c9", "minPeople": 500, "work": 200, "room": 1.2, "growth": 1.2, "income": 1, "cap": 1 },
+      { "name": "market", "symbol": "$", "colour": "#d9b84a", "minPeople": 900, "work": 320, "room": 1, "growth": 1, "income": 1.3, "cap": 1 },
+      { "name": "smithy", "symbol": "S", "colour": "#9a9a9a", "minPeople": 1400, "work": 450, "room": 1, "growth": 1, "income": 1, "cap": 1.25 }
     ]
+  },
+  "supply": {
+    "//": "Supply runs from the capital, towns and finished forts (depots), measured as travel distance along roads (the healing field). Beyond `near` soldiers hit softer, down to `penalty` less at `far` and beyond.",
+    "near": 20,
+    "far": 70,
+    "penalty": 0.4
+  },
+  "raids": {
+    "//": "Farms with more than burnFrom foes of the farmer on them burn (adding blight). Generals send a cavalry band raiding (every everySeconds at most, if they have spare bands) to an enemy town at most maxDistance from their land with few soldiers near it, to burn its farms; it comes home after staySeconds or if it meets more than fleeOdds times its number.",
+    "burnFrom": 3,
+    "burnBlight": 0.05,
+    "everySeconds": 90,
+    "maxDistance": 140,
+    "staySeconds": 45,
+    "fleeOdds": 1.5
   },
   "replenish": {
     "//": "Recruits come from the capital and towns. A band within `near` (travel distance) of one is refilled where it stands; from near to far, a falling share is; the rest set out from the nearest town and must march. Beyond the kingdom's border only `beyondBorder` of that share joins in place; out of supply none does.",
@@ -370,6 +388,7 @@
     "frontReach": 60,
     "//flanking": "At a front, a share of the bands sent (flankShare) go round the nearer end of the enemy line: to flankMargin tiles past its end and flankDepth tiles behind it, then attack. Where we already hold our own, one spare band goes round if the enemy there is at least flankMinEnemy.",
     "flankShare": 0.4,
+    "maxFlankers": 2,
     "flankMargin": 4,
     "flankDepth": 3,
     "flankMinEnemy": 150,

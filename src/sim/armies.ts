@@ -563,7 +563,7 @@ export function recruit(s: SimState): void {
     // border), the more of its recruits must walk out from the nearest town.
     const rp = cfg.replenish;
     const homes: { x: number; y: number }[] = [b];
-    for (const t of s.structures) if (t.side === side && t.kind === 'town' && t.progress >= 1 && !t.rebel) homes.push(t);
+    for (const t of s.structures) if (t.side === side && (t.kind === 'town' || t.kind === 'fort') && t.progress >= 1 && !t.rebel) homes.push(t);
     const heal = s.healField[side];
     const give = (a: Army, pts: number) => {
       let w = 0;

@@ -10,7 +10,7 @@
 import { armyCentre, armyPace, zoneRadius } from '../sim/armies';
 import { routingShare } from '../sim/morale';
 import { maxHp } from '../sim/structures';
-import { buildingSymbols } from '../sim/crafts';
+import { BUILDINGS, has } from '../sim/crafts';
 import { deaths } from '../sim/combat';
 import { cfg, K, KIND, KINDS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
@@ -116,6 +116,8 @@ export class View {
   private lastLandTick = -1;
   private lastFxTick = -1;
   private roadAge = 0;
+  /** Screen boxes of labels drawn this frame (x, y, w, h), so labels never pile up. */
+  private labelBoxes: number[] = [];
   private roadPaths: [Path2D, Path2D] | null = null;
   private arrows: Arrow[] = [];
   private flashes: Flash[] = [];
@@ -415,6 +417,7 @@ export class View {
     const vx1 = Math.min(size - 1, Math.ceil((w - ox) / z) + 1);
     const vy1 = Math.min(size - 1, Math.ceil((h - oy) / z) + 1);
     this.updateEffects(time, vx0, vy0, vx1, vy1, dots);
+    this.labelBoxes.length = 0;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#1b1d1a';
@@ -592,67 +595,84 @@ export class View {
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,0.85)';
       const line = `${kindCfg(wb.kind).name}: ${wb.doing}`;
-      ctx.strokeText(line, sx, sy + bh / 2 + 9);
-      ctx.fillStyle = '#e8dcb8';
-      ctx.fillText(line, sx, sy + bh / 2 + 9);
+      const lw = ctx.measureText(line).width;
+      if (this.claim(sx - lw / 2, sy + bh / 2 + 3, lw, 12)) {
+        ctx.strokeText(line, sx, sy + bh / 2 + 9);
+        ctx.fillStyle = '#e8dcb8';
+        ctx.fillText(line, sx, sy + bh / 2 + 9);
+      }
     }
   }
 
   /** Rubble where something stood: grey stones, fading with age. */
-  /** Roads as joined lines: a dark verge, then the surface; paved roads wider and paler. */
+  /** Reserve a screen box for a label; false if it would overlap one already drawn. */
+  private claim(x: number, y: number, w: number, h: number): boolean {
+    const L = this.labelBoxes;
+    for (let k = 0; k < L.length; k += 4) if (x < L[k] + L[k + 2] && L[k] < x + w && y < L[k + 1] + L[k + 3] && L[k + 1] < y + h) return false;
+    L.push(x, y, w, h);
+    return true;
+  }
+
+  /**
+   * Roads as one smooth line through the middle: wide roads are thinned first
+   * (in every 2 x 2 block of road the lower-right tile is dropped), then each
+   * kept tile joins its kept neighbours. Widths are in tiles, so roads keep
+   * their look at every zoom; paved roads are wider and paler.
+   */
   private drawRoads(ctx: CanvasRenderingContext2D, z: number): void {
     const s = this.s;
     const size = s.map.size;
     const road = s.road;
     if (++this.roadAge >= 30 || !this.roadPaths) {
       this.roadAge = 0;
-      const tracks = new Path2D();
-      const paved = new Path2D();
-      for (let y = 0; y < size; y++) {
+      const keep = new Uint8Array(size * size);
+      for (let y = 0; y < size; y++)
         for (let x = 0; x < size; x++) {
           const i = y * size + x;
-          const r = road[i];
-          if (r === 0) continue;
-          let joined = false;
-          const link = (nx: number, ny: number) => {
-            if (nx < 0 || ny < 0 || nx >= size || ny >= size) return;
-            const rj = road[ny * size + nx];
-            if (rj === 0) return;
-            const p = r === 2 && rj === 2 ? paved : tracks;
-            p.moveTo(x + 0.5, y + 0.5);
-            p.lineTo(nx + 0.5, ny + 0.5);
-            joined = true;
-          };
-          const e = x + 1 < size && road[i + 1] > 0;
-          const sth = y + 1 < size && road[i + size] > 0;
-          const w = x > 0 && road[i - 1] > 0;
-          link(x + 1, y);
-          link(x, y + 1);
-          // Diagonals only where no corner already joins them.
-          if (!e && !sth) link(x + 1, y + 1);
-          if (!w && !sth) link(x - 1, y + 1);
-          if (!joined && !(x > 0 && road[i - 1]) && !(y > 0 && road[i - size]) && !(x > 0 && y > 0 && road[i - size - 1]) && !(x + 1 < size && y > 0 && road[i - size + 1])) {
-            (r === 2 ? paved : tracks).moveTo(x + 0.3, y + 0.5);
-            (r === 2 ? paved : tracks).lineTo(x + 0.7, y + 0.5);
-          }
+          if (!road[i]) continue;
+          if (x > 0 && y > 0 && road[i - 1] && road[i - size] && road[i - size - 1]) continue;
+          keep[i] = road[i];
         }
-      }
+      const tracks = new Path2D();
+      const paved = new Path2D();
+      const seg = (r: number, x: number, y: number, nx: number, ny: number) => {
+        const p = r === 2 ? paved : tracks;
+        p.moveTo(x + 0.5, y + 0.5);
+        p.lineTo(nx + 0.5, ny + 0.5);
+      };
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) {
+          const i = y * size + x;
+          const r = keep[i];
+          if (!r) continue;
+          const e = x + 1 < size ? keep[i + 1] : 0;
+          const so = y + 1 < size ? keep[i + size] : 0;
+          const w = x > 0 ? keep[i - 1] : 0;
+          let joined = false;
+          if (e) (seg(Math.min(r, e), x, y, x + 1, y), (joined = true));
+          if (so) (seg(Math.min(r, so), x, y, x, y + 1), (joined = true));
+          // Diagonals only where no straight step already joins them.
+          if (y + 1 < size && x + 1 < size && !e && !so && keep[i + size + 1]) (seg(Math.min(r, keep[i + size + 1]), x, y, x + 1, y + 1), (joined = true));
+          if (y + 1 < size && x > 0 && !w && !so && keep[i + size - 1]) (seg(Math.min(r, keep[i + size - 1]), x, y, x - 1, y + 1), (joined = true));
+          if (!joined) seg(r, x - 0.15, y, x + 0.15, y);
+        }
       this.roadPaths = [tracks, paved];
     }
     const [tracks, paved] = this.roadPaths;
     const px = 1 / z;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(40,28,14,0.75)';
-    ctx.lineWidth = Math.max(0.55, 3.2 * px);
+    // A faint darker verge, then the surface.
+    ctx.strokeStyle = 'rgba(70,50,26,0.45)';
+    ctx.lineWidth = Math.max(0.42, 2.2 * px);
     ctx.stroke(tracks);
-    ctx.lineWidth = Math.max(0.8, 4.5 * px);
+    ctx.lineWidth = Math.max(0.6, 3 * px);
     ctx.stroke(paved);
-    ctx.strokeStyle = '#c9a466';
-    ctx.lineWidth = Math.max(0.3, 1.6 * px);
+    ctx.strokeStyle = 'rgb(186,150,96)';
+    ctx.lineWidth = Math.max(0.26, 1.2 * px);
     ctx.stroke(tracks);
-    ctx.strokeStyle = '#ece0c4';
-    ctx.lineWidth = Math.max(0.5, 2.6 * px);
+    ctx.strokeStyle = 'rgb(214,198,164)';
+    ctx.lineWidth = Math.max(0.42, 1.8 * px);
     ctx.stroke(paved);
   }
 
@@ -804,15 +824,33 @@ export class View {
     if (done && st.kind !== 'tower') {
       // Name (once it has one), then level (forts) or people (towns) under the icon.
       const count = st.kind === 'fort' ? ['I', 'II', 'III'][st.level - 1] : st.people >= 1000 ? `${(st.people / 1000).toFixed(1)}k` : `${Math.round(st.people)}`;
-      const sym = st.kind === 'town' ? buildingSymbols(st) : '';
-      const label0 = st.rebel ? `${st.bandits ? 'Bandit' : 'Free'} ${st.name || 'town'} · ${count}` : st.name ? `${st.name} · ${count}` : count;
-      const label = sym ? `${label0} ${sym}` : label0;
+      const label = st.rebel ? `${st.bandits ? 'Bandit' : 'Free'} ${st.name || 'town'} · ${count}` : st.name ? `${st.name} · ${count}` : count;
       ctx.font = 'bold 10px sans-serif';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      ctx.strokeText(label, sx, sy + r + 8);
-      ctx.fillStyle = st.rebel ? '#f2e08a' : '#f6efd8';
-      ctx.fillText(label, sx, sy + r + 8);
+      const tw = ctx.measureText(label).width;
+      const tags = st.kind === 'town' ? BUILDINGS.filter((_, k) => has(st, k)) : [];
+      const full = tw + tags.length * 12 + (tags.length ? 3 : 0);
+      const ly = sy + r + 8;
+      if (this.claim(sx - full / 2, ly - 6, full, 12)) {
+        const lx = sx - full / 2 + tw / 2;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.strokeText(label, lx, ly);
+        ctx.fillStyle = st.rebel ? '#f2e08a' : '#f6efd8';
+        ctx.fillText(label, lx, ly);
+        // Town buildings: small flat tags with a letter, in the label's style.
+        let tx = sx - full / 2 + tw + 3;
+        ctx.font = 'bold 8px sans-serif';
+        for (const bd of tags) {
+          ctx.fillStyle = 'rgba(0,0,0,0.85)';
+          ctx.fillRect(tx - 0.5, ly - 5.5, 11, 11);
+          ctx.fillStyle = bd.colour;
+          ctx.fillRect(tx + 0.5, ly - 4.5, 9, 9);
+          ctx.fillStyle = '#111';
+          ctx.fillText(bd.symbol, tx + 5, ly + 0.5);
+          tx += 12;
+        }
+        ctx.font = 'bold 10px sans-serif';
+      }
     }
     if (!done) {
       // Building: a progress ring.
@@ -948,6 +986,8 @@ export class View {
       line = mine ? 'Breaking! Running home' : 'Breaking!';
       colour = '#ffb0a0';
     }
+    if (line) ctx.font = '11px sans-serif';
+    if (line && !this.claim(sx - ctx.measureText(line).width / 2, by + bh + 2, ctx.measureText(line).width, 12)) line = '';
     if (line) {
       ctx.font = '11px sans-serif';
       ctx.lineWidth = 3;

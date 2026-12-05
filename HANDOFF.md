@@ -1,6 +1,21 @@
 # Handoff
 
-## Where things stand (v0.8.4, capitals come late, troops come from towns)
+## Where things stand (Phase 9: v0.9.0, supply lines, raids, and fixes)
+
+0.9.0:
+- Supply: `cfg.supply` scales melee damage by `healField` distance (combat.ts). Forts are added to the heal field and to the recruit homes.
+- Raids: `cfg.raids`; ai.ts step 5b (before regions), task RAID (−14); SideState `raidBand`, `raidSince`, `raidArrived`. structures.ts `updateLand` burns farms under foes.
+- Morale fix: routers get `routRecover`, no self-panic and no supply drain, and rally within `rallyHome` of the capital.
+- At the soldier cap: no new bands; small bands merge into the nearest proper band.
+- `maxFlankers` 2; flankers are released when they arrive.
+- View: `drawRoads` thins the road mask and draws one line; `claim()` keeps labels apart; building tags come from `townBuildings.list[].symbol/colour`.
+- Tests: the combat tests fill `healField` with 0 (full supply). 13 pass.
+- Seed 12345, 14 minutes: 15.6 ms per tick. Browser at 4×: 40–46 fps when paused, sim 17–19 ms.
+- The user wants a prompt to continue every 5 minutes. Recurring tasks can't run more often than hourly, so chain one-time `send_later` reminders 5 minutes apart. The hourly trigger trig_01KvUxiD9CdUqXvT9Z8pZp4t still runs.
+
+Next: the rest of Phase 9 (PLAN.md): formations with their own will, fronts that bend, sieges. Then transport and borders.
+
+## v0.8.4 (capitals come late, troops come from towns)
 
 0.8.4:
 - world.ts `updateCourt`: founding needs a town with `kingdom.foundPeople` and building `foundBuilding` (the market).

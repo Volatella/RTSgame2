@@ -172,6 +172,10 @@ export interface SideState {
   capitalHp: number;
   /** False while the side is still a camp of settlers; the first finished town becomes the capital. */
   founded: boolean;
+  /** Raiding: the band out raiding (-1 none), when the last raid set out, when it arrived (-1 not yet). */
+  raidBand: number;
+  raidSince: number;
+  raidArrived: number;
   /** People living at the capital (it was a town once); the court moves to a town much bigger than this. */
   courtPeople: number;
   /** The capital's name (the town it was). */
@@ -306,6 +310,9 @@ export function createState(opts: NewGameOptions): SimState {
     ai,
     capitalHp: cfg.capital.hp * cfg.kingdom.campHp,
     founded: false,
+    raidBand: -1,
+    raidSince: -1e9,
+    raidArrived: -1,
     courtPeople: 0,
     courtName: '',
     rate: 0,

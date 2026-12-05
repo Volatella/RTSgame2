@@ -77,6 +77,7 @@ describe('simulation', () => {
     }
     resetBounds(a);
     resetBounds(b);
+    for (const L of s.healField) L.fill(0);
     for (let t = 0; t < 5 * TPS; t++) {
       sumArmies(s);
       fight(s);
@@ -132,6 +133,8 @@ describe('simulation', () => {
       // Everyone in supply, so only the fight matters.
       s.supplied[0].fill(1);
       s.supplied[1].fill(1);
+      s.healField[0].fill(0);
+      s.healField[1].fill(0);
       resetBounds(a);
       resetBounds(b);
       for (let t = 0; t < 10 * TPS; t++) {
