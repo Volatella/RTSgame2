@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.38: bridges in the chronicle
+- Bridges get their own 🌉 mark in the chronicle, so you can pick them out among the towns. Click one to fly there.
+
 ## v0.10.37: the end screen tells the story
 - **When a game ends, the time-lapse plays on the end screen** beside the chronicle, so you watch the whole history of the land once more. Press "▶ Play the years" to see it again.
 

@@ -462,7 +462,7 @@ function buildBridge(s: SimState, i: number, side: Side): void {
   s.cleared.push(i);
   if (old) return;
   const place = nearPlace(s, x + 0.5, y + 0.5);
-  chronicle(s, 'town', `${KINGDOM_NAMES[side]} bridges the river ${place ? `near ${place}` : 'in the wilds'}.`, x + 0.5, y + 0.5, side);
+  chronicle(s, 'bridge', `${KINGDOM_NAMES[side]} bridges the river ${place ? `near ${place}` : 'in the wilds'}.`, x + 0.5, y + 0.5, side);
   s.events.push({ side, text: `Our people have bridged the river ${place ? `near ${place}` : 'in the wilds'}: soldiers cross there quickly now.`, x: x + 0.5, y: y + 0.5 });
 }
 
