@@ -35,6 +35,23 @@ export const KIND_SIZE = Float64Array.from(KINDS.map((k) => k.size));
 export const KIND_HP = Float64Array.from(KINDS.map((k) => k.hp));
 export const KIND_COST = Float64Array.from(KINDS.map((k) => k.cost));
 
+const BASE_SPEED = Float32Array.from(TERRAIN_SPEED);
+const BASE_DEFENSE = Float32Array.from(TERRAIN_DEFENSE);
+
+/**
+ * Winter freezes the rivers and fords: armies cross on the ice, quicker,
+ * and a river is no longer a moat. Set at the start of every tick from the
+ * tick alone, so every run (and every state in one process) agrees.
+ */
+export function setSeasonTerrain(tick: number): void {
+  const ice = seasonAt(tick) === 3;
+  const c = cfg.kingdom.ice;
+  for (const t of [T.RIVER, T.FORD]) {
+    TERRAIN_SPEED[t] = ice ? Math.max(BASE_SPEED[t], c.speed) : BASE_SPEED[t];
+    TERRAIN_DEFENSE[t] = ice ? c.defense : BASE_DEFENSE[t];
+  }
+}
+
 /** The season (0 spring, 1 summer, 2 autumn, 3 winter) at a tick. */
 export function seasonAt(tick: number): number {
   const k = cfg.kingdom;

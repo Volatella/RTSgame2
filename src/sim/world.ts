@@ -375,7 +375,7 @@ export function updateLandscape(s: SimState): void {
   const perSeason = k.secondsPerSeason * TPS;
   if (s.tick > 0 && s.tick % perSeason === 0) {
     const season = seasonAt(s.tick);
-    const text = season === 3 ? 'Winter has come: armies march slower, and soldiers far from home freeze and starve.' : season === 0 ? 'Spring: the snow melts and the roads open again.' : season === 2 ? 'Autumn: the harvest is in, and more recruits come to the banners.' : '';
+    const text = season === 3 ? 'Winter has come: armies march slower, and soldiers far from home freeze and starve. The rivers freeze: armies can cross on the ice.' : season === 0 ? 'Spring: the snow melts, the ice breaks and the roads open again.' : season === 2 ? 'Autumn: the harvest is in, and more recruits come to the banners.' : '';
     if (season === 3) chronicle(s, 'season', `Winter of year ${1 + Math.floor(s.tick / perSeason / k.seasons.length)} comes.`, s.map.size / 2, s.map.size / 2);
     if (text) for (const sd of SIDES) s.events.push({ side: sd, text, x: s.map.bases[sd].x, y: s.map.bases[sd].y });
   }
