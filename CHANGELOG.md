@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.54: breakthroughs
+- Where a kingdom's soldiers far outnumber the enemy at a stretch of front (3 to 1, at least 300 of them), its generals send half of them on past the line toward the enemy's nearest place. Fronts bulge into salients instead of only pushing back and forth. You get news when your soldiers break through, or when the enemy breaks through yours.
+
 ## v0.10.53: faster battles
 - The battle code now remembers which tiles took damage each tick and only clears and checks those, instead of the whole map (about 1 ms per tick saved late on). The game plays out exactly as before.
 

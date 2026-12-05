@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.54: breakthroughs (ai.ts `think`). Front cells with own soldiers ≥ `flow.breakMin` (300) and ≥ `breakOdds` (3) × hostiles are candidates; the best `breakFronts` (1) by odds gets a 'Breaking through' need `breakDepth` (10) tiles beyond, toward the nearest enemy place (else away from home), wanting `breakShare` (0.5) of own soldiers there at `pri.breakthrough` 65. News every `breakNewsSeconds` (`SideState.breakSince`, not hashed). Seed 12345: 9 breakthroughs in 15 minutes; seed 777: 0. Untuned.
+
 0.10.53: speed. New `src/sim/hits.ts`: `hit(side, j)` records tiles where a side took damage (melee, `hitFoes`, capital towers, militia, wild fights) or a cut-off loss (`cutOffLosses`). `fight` clears `dmg` and `lossRatio` only on last tick's hit tiles and runs the loss pass over the hit list instead of K × N. Any new writer to `dmg` or `lossRatio` must call `hit`. Same hash 0baa2f6a; about 1 ms per tick saved late on (noisy machine: 21–23 ms).
 
 0.10.52: speed. combat.ts `fight` box-sums each side's own `tot` once into exported `nearTot`, then adds the warring sides' sums into `near` (box sums are linear; same hash 0baa2f6a at 12 minutes on seed 12345). morale.ts copies `nearTot` instead of its own boxSum. Late game 21.8 → 20.7 ms per tick.
@@ -525,6 +527,6 @@ Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type tha
    - the archer-range sum in armies.ts could use the same trick if a radius-R tot sum is ever needed elsewhere;
    - think in a Web Worker so drawing never waits.
 2. **Logistics:** bridges (0.10.31, burning 0.10.33) and waystations (0.10.41) are done. Next: should the AI march armies along roads (the march cost already favours roads)? Should waystations also send recruits forward?
-3. **Fronts that bend** (PLAN Phase 9 leftovers): salients, breakthroughs, flanking marches by the generals.
+3. **Fronts that bend** (PLAN Phase 9 leftovers): breakthroughs are in (0.10.54); next, flanking marches by the foot soldiers (riders already turn flanks) and pulling back from a salient that gets cut off.
 4. **Plague or famine** as per-tile or per-town rules (ask the user first: it is a new punishing mechanic).
 5. **Heraldry and an art pass**, only when the user asks for art.
