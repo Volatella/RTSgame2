@@ -577,7 +577,7 @@
     "offenseTargets": 2,
     "offenseNeed": 300,
     "//campaign": "A kingdom with at least campaignAtCap of its soldier cap has idle soldiers: campaignShare of them march on the nearest enemy place (pri.campaign).",
-    "campaignAtCap": 0.9,
+    "campaignAtCap": 0.9, "//winterQuarters": "In winter the AI generals' attacks and campaigns want only this share of the soldiers they would in other seasons (winter quarters).", "winterQuarters": 0.35,
     "campaignShare": 0.45,
     "//soldierOverfull": "A soldiers' need costs up to this many times fullCost more once overfull (civilians: 1.5), so idle soldiers leave crowded posts for far needs.",
     "soldierOverfull": 3,
