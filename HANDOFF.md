@@ -1,6 +1,21 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.3, riders, towns, death count)
+## Where things stand (Phase 10: v0.10.4, seasons, cleared forests)
+
+0.10.4:
+- `config.ts seasonAt(tick)` gives the season.
+- `cfg.kingdom.seasonMove`, `seasonAttrition` and `seasonRecruit` are per-season multipliers, applied in:
+  - armies.ts `moveArmies` (the `step`);
+  - `recruit` (`st.rate`);
+  - world.ts `cutOffLosses`.
+- world.ts `updateLandscape`:
+  - sends the season news;
+  - every `clearEverySeconds`, each finished town turns one forest tile within `clearRadius + clearPerLevel × level` to plains, using `s.rng`;
+  - changed tiles go into `s.cleared`.
+- view.ts drains `s.cleared` through terrainImage.ts `repaintTiles` (per-tile `paintTile`, with stumps). Winter draws a frost overlay that fades in and out over 6 s.
+- Fixed: wounded.ts gave healed soldiers to the riders crowd. They now go to the soldiers' crowd.
+- Seed 12345: 13.9 ms per tick over 9 minutes.
+
 
 0.10.3:
 - The riders crowd: `Army.riders`, found with `ai.ts ridersOf`. Recruited cavalry go into it. Its needs:

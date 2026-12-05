@@ -33,3 +33,9 @@ export const KIND_SPEED = Float64Array.from(KINDS.map((k) => k.speed));
 export const KIND_SIZE = Float64Array.from(KINDS.map((k) => k.size));
 export const KIND_HP = Float64Array.from(KINDS.map((k) => k.hp));
 export const KIND_COST = Float64Array.from(KINDS.map((k) => k.cost));
+
+/** The season (0 spring, 1 summer, 2 autumn, 3 winter) at a tick. */
+export function seasonAt(tick: number): number {
+  const k = cfg.kingdom;
+  return Math.floor(tick / TPS / k.secondsPerSeason) % k.seasons.length;
+}

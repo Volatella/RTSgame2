@@ -2,6 +2,16 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.4: seasons, cleared forests
+- **Seasons matter.** The calendar in the top bar now changes the war:
+  - **Winter**: armies march 30% slower, soldiers far from home waste away 2.5 times as fast, recruits come 25% slower, and the land frosts over.
+  - **Spring**: the roads are still muddy (10% slower).
+  - **Autumn**: the harvest brings 15% more recruits.
+  - You're told when winter comes and goes.
+  - So a winter campaign deep in enemy land is costly, and lines tend to fall back towards home over the winter.
+- **Towns clear the forest.** Each town fells the woods round it, more as it grows. The trees give way to open land with a few stumps, so you can watch the wilderness shrink round settled land.
+- **Fix:** healed soldiers now rejoin the main army, not the cavalry crowd.
+
 ## v0.10.3: riders, towns you can see grow, a death count
 - **Riders.** Each kingdom's cavalry now moves as its own crowd with its own jobs:
   - riding down enemies that cross its border;
