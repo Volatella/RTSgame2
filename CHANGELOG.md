@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.76: the Guard in the fighting
+- The Guard's line in the side panel shows how many of its veterans are fighting right now.
+
 ## v0.10.75: notes
 - HANDOFF.md: checks that the Guard really fights at the front (it is in contact several times as often as ordinary soldiers), even when the side panel shows 0 there. No change to the game.
 

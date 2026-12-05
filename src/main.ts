@@ -789,7 +789,19 @@ function updateHud(): void {
   const riders = state.armies.find((a) => a.side === me && a.riders);
   if (riders) html += `<div class="army"><span><span class="swatch" style="background:${armyColor(riders)}"></span>Riders<br><span class="muted">cavalry: raids, flanks, chasing invaders</span></span><b>${fmt(riders.count)}</b></div>`;
   const guardArmy = state.armies.find((a) => a.side === me && a.elite);
-  if (guardArmy && guardArmy.count >= 1) html += `<div class="army"><span><span class="swatch" style="background:#e8c860"></span>The Guard<br><span class="muted">★ veterans: sent where the fighting is hardest</span></span><b>${fmt(guardArmy.count)}</b></div>`;
+  if (guardArmy && guardArmy.count >= 1) {
+    // How many of the Guard stand in the fighting now (tiles in contact with the enemy).
+    let fighting = 0;
+    const L = guardArmy.layers[KIND.VETERAN];
+    const con = state.contact[me];
+    const size = state.map.size;
+    for (let y = guardArmy.y0; y <= guardArmy.y1; y++)
+      for (let x = guardArmy.x0; x <= guardArmy.x1; x++) {
+        const i = y * size + x;
+        if (L[i] > 0 && con[i] > 0) fighting += L[i];
+      }
+    html += `<div class="army"><span><span class="swatch" style="background:#e8c860"></span>The Guard<br><span class="muted">★ veterans: sent where the fighting is hardest${fighting >= 1 ? ` · <span style="color:#ffb0a0">${fmt(fighting)} fighting</span>` : ''}</span></span><b>${fmt(guardArmy.count)}</b></div>`;
+  }
   if (folk) html += `<div class="army"><span><span class="swatch" style="background:${armyColor(folk)}"></span>Civilians<br><span class="muted">build, farm, settle new land</span></span><b>${fmt(folk.count)}</b></div>`;
   const needs = [...state.sides[me].needs].sort((p, q) => q.pri - p.pri);
   const needRows = (civ: boolean) =>
