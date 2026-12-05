@@ -13,10 +13,11 @@
 // fights, watchtowers on the border, and pick what to recruit.
 
 import { temper } from './rulers';
+import { chronicle, nearPlace } from './chronicle';
 import { cfg, K, KIND, TPS } from './config';
 import { buildFieldMany, UNREACHABLE } from './field';
 import { passable, tileOf } from './map';
-import { SIDES, type Army, type Side, type SimState } from './state';
+import { KINGDOM_NAMES, SIDES, type Army, type Side, type SimState } from './state';
 import { addStructure } from './structures';
 import { nextBuilding } from './crafts';
 import { nextFloat } from './rng';
@@ -242,6 +243,8 @@ function think(s: SimState, side: Side): void {
       if (s.tick - (st.breakSince ?? -1e9) > f.breakNewsSeconds * TPS) {
         st.breakSince = s.tick;
         s.events.push({ side, text: `Our soldiers break through the enemy line and push on!`, x: tx, y: ty });
+        const near = nearPlace(s, tx, ty);
+        chronicle(s, 'push', `${KINGDOM_NAMES[side]} broke through the enemy line${near ? ` near ${near}` : ''}.`, tx, ty, side);
         const victim = s.owner[tileOf(s.map, { x: tx, y: ty })];
         if (victim >= 0 && victim !== side && s.war[side][victim]) s.events.push({ side: victim as Side, text: `The enemy has broken through our line!`, x: tx, y: ty });
       }

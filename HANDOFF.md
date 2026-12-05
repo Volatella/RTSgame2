@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.57: ChronicleKind 'push' (icon ➹), written with the breakthrough news (at most every `breakNewsSeconds` per side).
+
 0.10.56: `flow.pri.breakthrough` 65 → 78 (below plug 80, campaign/relief 85). Seed 12345, 12 minutes, sampled every 2 s: breakthrough needs had 8 of 323 wanted soldiers on average at 65, 52 of 470 at 78.
 
 0.10.55: `Need.from` marks a breakthrough's start; view `drawBreakthroughs` draws a broad arrow per side (before the capitals). Seed 12345 at 410 s: Redmarch breaks through at Roston, but the need sat at 0 soldiers while 'Marching on Roston' (pri 85) took them; to look at: whether breakthroughs should borrow from a campaign there.

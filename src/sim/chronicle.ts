@@ -6,7 +6,7 @@
 import { cfg, TPS } from './config';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState } from './state';
 
-export type ChronicleKind = 'kingdom' | 'town' | 'war' | 'battle' | 'peace' | 'wild' | 'season' | 'hero' | 'bridge';
+export type ChronicleKind = 'kingdom' | 'town' | 'war' | 'battle' | 'peace' | 'wild' | 'season' | 'hero' | 'bridge' | 'push';
 
 export interface ChronicleEntry {
   tick: number;
