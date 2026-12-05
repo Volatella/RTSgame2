@@ -11,3 +11,5 @@ export * from './structures';
 export * from './wounded';
 export * from './wild';
 export * from './diplomacy';
+export * from './militia';
+export * from './crafts';

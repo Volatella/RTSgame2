@@ -57,6 +57,14 @@ export interface Structure {
   name: string;
   /** Seconds it has been of no use; abandoned when this grows long. */
   idle?: number;
+  /** Towns: people under arms defending it now, and hostiles near it (refreshed each second). */
+  militia?: number;
+  /** Towns: buildings done (bit per cfg.townBuildings.list entry) and work toward the next. */
+  built?: number;
+  craft?: number;
+  threat?: number;
+  /** Tick the town last called its people to arms. */
+  alarm?: number;
 }
 
 export type WildKind = 'bandit' | 'undead' | 'monster';

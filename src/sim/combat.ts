@@ -17,6 +17,7 @@ import { boxSum } from './grid';
 import { kindLayers, SIDES, type Side, type SimState } from './state';
 import { fortCover } from './structures';
 import { wildFight } from './wild';
+import { militiaFight } from './militia';
 
 let near: Float32Array[] = [];
 let inRange = new Float32Array(0);
@@ -265,6 +266,7 @@ export function fight(s: SimState): void {
 
   // The wild (bandits, undead) and the kingdoms.
   wildFight(s, dmg);
+  militiaFight(s, dmg);
 
   // Damage to losses.
   for (const side of SIDES) {

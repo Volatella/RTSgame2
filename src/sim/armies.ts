@@ -302,7 +302,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
           const ny = y + NEIGHBOURS[q][1];
           if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
           const j = ny * size + nx;
-          if (F[j] >= UNREACHABLE || F[j] > d + 1 || enemy[j] > c.blockingEnemy) continue;
+          if (F[j] >= UNREACHABLE || F[j] > d + c.spreadSlack || enemy[j] > c.blockingEnemy) continue;
           if (q >= 4 && (F[y * size + nx] >= UNREACHABLE || F[ny * size + x] >= UNREACHABLE)) continue;
           if (occ[j] >= occ[i] * 0.75 || occ[j] >= capHere) continue;
           const amt = Math.min(rem * 0.5, ((occ[i] - occ[j]) * 0.25) / room, (capHere - occ[j]) / room);

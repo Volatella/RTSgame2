@@ -82,7 +82,7 @@ User (2026-12-04): "let's have it be a three way between three factions, with te
 
 Built in 0.7.0: Redmarch (red), Bluevale (blue) and Duskmoor (purple) on a round island with three-way symmetry, three rivers running out from the middle between them. `s.war[a][b]` says who fights whom; a per-tile "foe" layer (all soldiers at war with a side) drives combat, morale, movement and the generals. Alliance: power = soldiers + land × 2; it forms when the strongest has 1.6× either other (checked every 10 s from minute 4), and lapses after at least 3 minutes once it is under 1.15× the stronger ally, or after 15 minutes. A kingdom with no town and no soldiers falls; its places go free. Generals attack the alliance's target, else the weakest kingdom they are at war with.
 
-## Next phase (Phase 8): a living kingdom (user requests, 2026-12-05)
+## Phase 8: a living kingdom (user requests, 2026-12-05; 0.8.0 built items 1–6 in a first form)
 
 "This should feel like a god game, kingdom simulator, war simulator map game." In build order:
 1. **Busy civilians**: workers do visible jobs: they lay out farms (fields drawn round towns), fell wood, quarry, carry goods along roads, and build inns, mills and markets in towns. (User: "make civilians more active, have them do tasks, build farms and such"; "inns should exist too".) Buildings inside towns are town upgrades (a small set: farmstead, mill, inn, market, smithy), each a cheap per-town flag with a small effect (inns: travellers heal and move faster along roads; mills: more food; market: more trade).
@@ -91,6 +91,12 @@ Built in 0.7.0: Redmarch (red), Bluevale (blue) and Duskmoor (purple) on a round
 4. **Roads more visible**: tracks, roads and paved roads drawn as clear lines, joined between neighbours, brighter with level.
 5. **Wider fronts**: where many soldiers pile up behind a front line, they spread sideways along it, so a big army makes a long front rather than a deep clump. (User: "if there are a lot of units clumped up behind a frontline, they should spread out longer to have a bigger frontline".)
 6. **More responsive**: orders and changes show quickly (generals think more often, bands react within a second, the view eases less). (User: "make the simulation feel more responsive".)
+
+Built in 0.8.0: town buildings (farmstead 🌾, inn 🍺, mill ⚙, market ⚖, smithy ⚔, built in order as a town grows by visiting workers and townsfolk, each a small multiplier on room, growth, income or recruit cap); town militias (a number per town, raised from its people when 5+ hostiles are within 5 tiles, fighting everything in reach, going home after); interior threats met first (weight ×3 inside our land; wild groups from 15); roads drawn as joined lines; soldiers held up behind a front spread up to 2.5 tiles of distance sideways; generals think every 2 s (was 3). Map (user: "don't have the map perfectly even", "make any point of the river crossable"): each corner of the island is 35% its own noise; rivers are wadeable everywhere (speed 0.25, bad ground to fight on), fords are faster. Soldier ceiling 10,000 per kingdom (three kingdoms cost more).
+
+Still to come in Phase 8 (0.8.1 onward):
+7. **Wardens, not armies, hunt the wild** (user: "instead of having armies run back to fight bandits and undead, have more specialized units go after them"). Each kingdom keeps a few small warden bands (fast, strong against the wild: 3× damage to bandits and undead) that answer wild threats; field armies stay at the fronts.
+8. **War corrupts the land** (user: "allow war to corrupt the land over time"). Deaths leave blight per tile that spreads a little and fades very slowly; blighted land grows no farms, slows towns, darkens on the map, and where it is deep the dead rise.
 
 Then, as Phase 9, the war game (user, 2026-12-05): formations as autonomous abstract units ("make each formation have its own autonomy"); more interesting fronts (lines that bend, salients, flanks, breakthroughs, not "two groups of squares bouncing"); a more realistic and fleshed-out war (supply, siege, reserves); transport to the fronts improving over time (Direction 7); de jure and de facto borders.
 

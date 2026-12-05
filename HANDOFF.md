@@ -1,6 +1,24 @@
 # Handoff
 
-## Where things stand (Phase 7: v0.7.0, three kingdoms)
+## Where things stand (Phase 8: v0.8.0, a living kingdom)
+
+0.8.0:
+- New `src/sim/crafts.ts`: town buildings as a bitmask on the town (`Structure.built`, `craft`; `cfg.townBuildings`). `bonus(st, key)` is used by town growth (structures.ts) and income (world.ts). AI civilians go to "build" the next one (task `BUILD - town.id`).
+- New `src/sim/militia.ts`: `Structure.militia`, `threat`, `alarm`. `updateMilitia` runs once a second; `militiaFight` runs inside `fight`, adding to `dmg` and hitting wild layers directly.
+- ai.ts: interior threats are weighted ×`interiorWeight`, with `wildThreatSoldiers` 15.
+- armies.ts: `spreadSlack`.
+- view.ts: `drawRoads` builds Path2D lines, cached and rebuilt every 30 frames; the militia ring; building symbols in labels.
+- Map: `asymmetry` 0.35 in `sym()`; `T.RIVER` = 7 (speed 0.25).
+- `maxSoldiers` 10,000.
+- Seed 12345, 14 minutes: an alliance formed (0+1 against 2), 11 town buildings went up, 19.6 ms per tick.
+- Browser (headless Chromium, no GPU, 4× speed): sim 27–30 ms and 4 fps before the soldier cut. The sim can't keep up at 4×. Speed is the top known problem.
+
+Next:
+- Phase 8 items 7–8 (PLAN.md): warden bands that hunt the wild, and war blighting the land.
+- Speed: get the tick under 12 ms with three kingdoms. Idea: move far bands every other tick.
+- Then Phase 9, the war game.
+
+## v0.7.0 (three kingdoms)
 
 0.7.0: `Side = 0|1|2`, with `SIDES`, `NSIDES` and `KINGDOM_NAMES` in state.ts. Every per-side array has length 3. `s.war[a][b]`; `s.foe[side]` (the sum of soldiers at war with that side, built in `sumArmies`) replaces `1 - side` everywhere: combat (damage shared among foes on a tile by `hitFoes`), morale, movement, AI, wild, wounded, settle.
 - Three-way island map: map.ts `turn`, `sym`, provinces in rotated triples.

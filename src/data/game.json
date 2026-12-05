@@ -13,7 +13,8 @@
       { "name": "marsh", "speed": 0.4, "attack": 0.85, "defense": 1.25, "color": [92, 112, 88] },
       { "name": "mountain", "speed": 0, "attack": 1.0, "defense": 1.0, "color": [112, 104, 100] },
       { "name": "water", "speed": 0, "attack": 1.0, "defense": 1.0, "color": [52, 92, 140] },
-      { "name": "ford", "speed": 0.45, "attack": 0.8, "defense": 1.3, "color": [92, 132, 160] }
+      { "name": "ford", "speed": 0.45, "attack": 0.8, "defense": 1.3, "color": [92, 132, 160] },
+      { "name": "river", "speed": 0.25, "attack": 0.7, "defense": 1.5, "color": [64, 108, 156] }
     ]
   },
   "mapgen": {
@@ -32,6 +33,7 @@
     "fordsAt": [0.3, 0.5, 0.7, 0.88],
     "baseClearRadius": 9,
     "provinceTriples": 27,
+    "asymmetry": 0.35,
     "provinceMinSpacing": 17,
     "provinceWobble": 7
   },
@@ -63,6 +65,7 @@
     "cohesionMax": 1.9,
     "//flow": "Water and rock: away from the enemy (beyond bow range) soldiers march loose, filling tiles only to flowFill of capacity, spreading wide over every downhill tile and with cohesion pull scaled by flowCohesion.",
     "flowFill": 0.5,
+    "spreadSlack": 2.5,
     "flowCohesion": 0.45
   },
   "combat": {
@@ -93,7 +96,7 @@
     "//": "Soldiers per second. A node pays only while it is in supply.",
     "baseRate": 14,
     "baseCap": 20000,
-    "maxSoldiers": 15000,
+    "maxSoldiers": 10000,
     "startingGarrison": 1500,
     "shareWeights": [0, 1, 2]
   },
@@ -173,6 +176,33 @@
       "ratePer1000People": 4,
       "capPerPerson": 1
     }
+  },
+  "townBuildings": {
+    "//": "Built in order as a town grows (minPeople), with work from workers within reach tiles (workPerWorker each a second) and the townsfolk (workPerPerson). Each multiplies the town's room for people, growth, income and recruit cap.",
+    "reach": 4,
+    "workPerWorker": 0.05,
+    "workPerPerson": 0.008,
+    "list": [
+      { "name": "farmstead", "symbol": "🌾", "minPeople": 80, "work": 60, "room": 1.25, "growth": 1, "income": 1, "cap": 1 },
+      { "name": "inn", "symbol": "🍺", "minPeople": 250, "work": 120, "room": 1, "growth": 1.15, "income": 1.15, "cap": 1 },
+      { "name": "mill", "symbol": "⚙", "minPeople": 500, "work": 200, "room": 1.2, "growth": 1.2, "income": 1, "cap": 1 },
+      { "name": "market", "symbol": "⚖", "minPeople": 900, "work": 320, "room": 1, "growth": 1, "income": 1.3, "cap": 1 },
+      { "name": "smithy", "symbol": "⚔", "minPeople": 1400, "work": 450, "room": 1, "growth": 1, "income": 1, "cap": 1.25 }
+    ]
+  },
+  "militia": {
+    "//": "When more than threatFrom hostiles are within reach tiles of a town, its people take up arms: perHostile per hostile, at most maxShare of its people and max in all, raisePerSecond of its people a second. Militia hit with dps each and have hp each; exposure scales what reaches them. With no threat they go home (disbandPerSecond).",
+    "reach": 5,
+    "threatFrom": 5,
+    "perHostile": 1.2,
+    "maxShare": 0.25,
+    "max": 600,
+    "raisePerSecond": 0.04,
+    "disbandPerSecond": 0.1,
+    "dps": 0.6,
+    "hp": 8,
+    "exposure": 0.5,
+    "alarmSeconds": 90
   },
   "roads": {
     "//": "Traffic is soldier-steps through a tile; it fades by fadePerSecond. Above trackAt a track forms, above roadAt a road. Roads never vanish.",
@@ -285,12 +315,15 @@
     "holdOdds": 1.0
   },
   "ai": {
-    "thinkEveryTicks": 30,
+    "thinkEveryTicks": 20,
     "armies": 3,
     "maxArmies": 6,
     "soldiersPerExtraArmy": 8000,
     "threatRadius": 35,
     "threatSoldiers": 80,
+    "//interior": "Bandits, the dead and enemy bands inside our own land are met first: wild groups from wildThreatSoldiers, and threats inside our land count interiorWeight times their size when choosing what to meet first.",
+    "wildThreatSoldiers": 15,
+    "interiorWeight": 3,
     "nearRadius": 12,
     "attackOdds": 1.25,
     "defendOdds": 1.6,

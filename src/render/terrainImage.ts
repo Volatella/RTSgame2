@@ -30,7 +30,7 @@ export function drawTerrain(m: MapData): HTMLCanvasElement {
       const t = m.terrain[ty * size + tx];
       const base = colors[t];
       // Light from the top left.
-      const wet = t === T.WATER || t === T.FORD;
+      const wet = t === T.WATER || t === T.FORD || t === T.RIVER;
       const shade = wet ? 1 : Math.min(1.25, Math.max(0.75, 1 + (h(tx - 1, ty - 1) - h(tx + 1, ty + 1)) * 2.2 + (h(tx, ty) - 0.5) * 0.25));
       for (let py = 0; py < px; py++) {
         for (let pxx = 0; pxx < px; pxx++) {
@@ -40,7 +40,7 @@ export function drawTerrain(m: MapData): HTMLCanvasElement {
           let k = shade * (0.94 + n * 0.12);
           if (t === T.FOREST && hash(X >> 1, Y >> 1) > 0.55) k *= 0.72;
           if (t === T.MOUNTAIN) k *= 0.9 + hash(X >> 1, Y) * 0.25;
-          if (t === T.WATER || t === T.FORD) k = 0.95 + 0.1 * Math.sin((X + Y * 0.3) * 0.5) * n;
+          if (t === T.WATER || t === T.FORD || t === T.RIVER) k = 0.95 + 0.1 * Math.sin((X + Y * 0.3) * 0.5) * n;
           if (t === T.MARSH && n > 0.8) k *= 0.8;
           const o = (Y * W + X) * 4;
           d[o] = Math.min(255, base[0] * k);

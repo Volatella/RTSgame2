@@ -107,7 +107,9 @@ export function generateMap(seed: number, size = cfg.sim.mapSize): MapData {
       const q = turn({ x, y }, k);
       v += f(Math.min(size - 1, Math.max(0, q.x)), Math.min(size - 1, Math.max(0, q.y)));
     }
-    return v / 3;
+    // Mostly the same round each start, but not quite: each corner of the island has its own character.
+    const raw = f(Math.min(size - 1, Math.max(0, x)), Math.min(size - 1, Math.max(0, y)));
+    return (v / 3) * (1 - g.asymmetry) + raw * g.asymmetry;
   };
   const stretch = (v: number) => Math.min(1, Math.max(0, (v - 0.5) * 3.2 + 0.5));
   const coast = fbm(rng, size, g.noiseScale * 0.6);
@@ -154,7 +156,7 @@ export function generateMap(seed: number, size = cfg.sim.mapSize): MapData {
         const side = r * Math.sin(th - phi) - g.riverAmplitude * Math.sin(r * fr + ph) * Math.min(1, (r - g.riverStart) / 20);
         if (Math.abs(side) > g.riverHalfWidth) continue;
         const ford = g.fordsAt.some((f) => Math.abs(r - f * R) <= g.fordHalfLength);
-        terrain[i] = ford ? T.FORD : T.WATER;
+        terrain[i] = ford ? T.FORD : T.RIVER;
         height[i] = Math.min(height[i], 0.2);
       }
     }
