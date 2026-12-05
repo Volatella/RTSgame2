@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.34: `yearReview()` in main.ts toasts a summary at each year boundary from the chronicle entries and samples (view only).
+
 0.10.33: `burnBridge` in structures.ts: a bridge tile with contact (any side) burns back to river with `bridges.burnPerSecond` odds; road and traffic are reset there. News is at most once per `newsGapSeconds` (`s.bridgeBurnt`). The view keeps `burning` (tile, until) and draws fire there. Seed 12345 Isle: 5 burnings by minute 13.
 
 0.10.32: `drawMinimap` adds crosses for battles with at least `memorialDeaths` dead and a pulsing ring at `chronicle.battle` while it is live.

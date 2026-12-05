@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.34: the year in review
+- **As each year ends, a note sums it up:** how many battles were fought, how many towns were taken or burnt (or "a year of peace"), and how much land each kingdom gained or lost.
+
 ## v0.10.33: bridges burn
 - **Bridges can burn in battle.** Where soldiers fight on a bridge, it may catch fire and fall into the river, so the crossing closes until people build it again in peace. Fronts that hold a river can now cut off the enemy's way across.
 - A burning bridge blazes on the map for a while, and the news and the chronicle tell of it.

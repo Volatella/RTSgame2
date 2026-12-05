@@ -258,7 +258,26 @@ const lastFoeHeld = state.regions.map((r) => foeHeld(r));
 let lastCapitalAlert = -1e9;
 let lastCapHp = state.sides[me].capitalHp;
 const breaking = new Set<number>();
+/** As a year ends, a short account of it: battles fought, towns taken, how each kingdom's land changed. */
+function yearReview(): void {
+  const k = cfg.kingdom;
+  const year = k.secondsPerSeason * k.seasons.length * TPS;
+  if (state.tick === 0 || state.tick % year !== 0) return;
+  const from = state.tick - year;
+  const n = Math.round(state.tick / year);
+  const ev = state.chronicle.entries.filter((e) => e.tick >= from);
+  const battles = ev.filter((e) => e.kind === 'battle').length;
+  const taken = ev.filter((e) => e.kind === 'war' && /takes|burnt/.test(e.text)).length;
+  const samples = state.chronicle.samples;
+  const then = samples.find((p) => p.tick >= from);
+  const now = samples.at(-1);
+  const land = then && now ? SIDES.filter((sd) => !state.sides[sd].fallen).map((sd) => { const d = now.land[sd] - then.land[sd]; return `${KINGDOM_NAMES[sd]} ${d >= 0 ? '+' : ''}${d}`; }).join(', ') : '';
+  const war = battles || taken ? `${battles} battle${battles === 1 ? '' : 's'}, ${taken} town${taken === 1 ? '' : 's'} taken or burnt` : 'a year of peace';
+  toast(`📜 Year ${n} is over: ${war}.${land ? ` Land: ${land} tiles.` : ''}`);
+}
+
 function afterTick(): void {
+  yearReview();
   for (const e of state.events)
     if (e.side === me) {
       toast(e.text, e);
