@@ -2,6 +2,13 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.15: the living sky
+- **Day and night.** A day lasts two and a half minutes of game time. Dusk glows orange, then night falls and **towns and capitals light their lamps**: warm, flickering glows that grow with the town.
+- **Cloud shadows** drift slowly across the land.
+- **Weather by season:** rain showers in spring and autumn (some in summer), snow in winter. The land grows gloomier while it rains.
+- The top bar shows a ☀ / 🌆 / 🌙 for the time of day, and 🌧 or 🌨 for the weather.
+- It changes nothing in the game itself. Turn it off in Settings under "Day, night and weather"; the game remembers your choice.
+
 ## v0.10.14: the chronicle
 - **📜 Chronicle** (button at the right of the top bar, or press **C**). It has two parts:
   - **The big moments of your world, dated by year and season:** kingdoms founded, courts moving, sieges laid and lifted, towns taken or burnt, great battles (with how many fell), alliances made and broken, rebellions, defections, bandits, the dead rising, each winter. Click a line to look at the place.
