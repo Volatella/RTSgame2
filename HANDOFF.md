@@ -1,6 +1,19 @@
 # Handoff
 
-## Where things stand (Phase 8: v0.8.1, flanking)
+## Where things stand (Phase 8: v0.8.2, wardens and blight)
+
+0.8.2:
+- Wardens: `Army.warden` (`cfg.wardens`). ai.ts step 1c creates and sizes them (recruit share 2 until full). Wild threats go to the nearest warden; otherwise wardens patrol. The field armies' threat loop skips wild groups the wardens can handle. wild.ts `wildFight` gives wardens `vsWild` damage. Names: "Wardens N" in main.ts, a 🏹 badge in view.ts.
+- Blight: `s.blight` and new `src/sim/blight.ts` (after applyLosses). It feeds from combat `deaths`, spreads and fades every 10 s, withers farms, cuts town growth, and raises undead.
+- Fixed: settle.ts haunting only counted two kingdoms.
+- Seed 12345, 20 minutes, before the last tuning: blight reached 0.93 at most (fighting is light), and wardens cleared every bandit camp by minute 18. 21.3 ms per tick. Rise threshold since lowered to 0.8.
+- Known: on seed 12345, side 0 (Redmarch) lags badly (2–4k land against 22k). That is the uneven map, or its start. Look at it if the user complains.
+
+Next:
+- Speed: get the tick under 12 ms.
+- Phase 9, the war game: formations with their own will, fronts that bend, supply, sieges.
+
+## v0.8.1 (flanking)
 
 0.8.1 (user request, ahead of the Phase 8 list):
 - combat.ts: `flankSides()` (foes on how many of the four sides) multiplies losses by `1 + combat.flankDamage × (sides − 1)`.

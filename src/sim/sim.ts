@@ -11,6 +11,7 @@ import { sumWild, updateWild } from './wild';
 import { updateStructures } from './structures';
 import { updateSettlement } from './settle';
 import { updateMilitia } from './militia';
+import { updateBlight } from './blight';
 import { updateCrafts } from './crafts';
 import { updateDiplomacy } from './diplomacy';
 import type { SimState } from './state';
@@ -32,6 +33,7 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   cutOffLosses(s);
   updateMorale(s);
   applyLosses(s);
+  updateBlight(s);
   updateWounded(s);
   updateWild(s);
   sumWild(s);

@@ -157,7 +157,7 @@ function haunt(s: SimState): void {
   if (s.wilds.length >= cfg.wild.maxBands) return;
   for (const r of s.ruins) {
     if (!r.abandoned || r.age < c.hauntAfterSeconds) continue;
-    if (soldiersAt(s, 0, r.x, r.y, c.hauntQuiet) + soldiersAt(s, 1, r.x, r.y, c.hauntQuiet) > 1) continue;
+    if (SIDES.reduce((p: number, sd) => p + soldiersAt(s, sd, r.x, r.y, c.hauntQuiet), 0) > 1) continue;
     if (s.structures.some((t) => Math.hypot(t.x - r.x, t.y - r.y) < c.hauntQuiet)) continue;
     if (s.wilds.some((w) => w.homeX === r.x && w.homeY === r.y)) continue;
     if (nextFloat(s.rng) >= c.hauntChance) continue;

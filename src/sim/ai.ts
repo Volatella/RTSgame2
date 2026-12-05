@@ -133,7 +133,7 @@ function think(s: SimState, side: Side): void {
 
   // 1. Enough bands: many small ones.
   const want = Math.min(b.max, cfg.army.maxArmiesPerSide, b.min + Math.floor(st.alive / b.soldiersPerBand));
-  const soldiers = () => s.armies.filter((a) => a.side === side && !a.garrison && !a.civilian);
+  const soldiers = () => s.armies.filter((a) => a.side === side && !a.garrison && !a.civilian && !a.warden);
   let field = soldiers();
   for (let k = field.length; k < want; k++) applyCommand(s, { type: 'flag', side, x: home.x, y: home.y });
   field = soldiers();
@@ -152,9 +152,18 @@ function think(s: SimState, side: Side): void {
     applyCommand(s, { type: 'flag', side, x: t.x, y: t.y, civilian: true });
   }
   crew = s.armies.filter((a) => a.side === side && a.civilian);
-  for (const id of Object.keys(task)) if (!field.some((a) => a.id === Number(id)) && !crew.some((a) => a.id === Number(id))) delete task[Number(id)];
+  // 1c. Wardens: a couple of small quick bands for the bandits and the dead.
+  const wc = cfg.wardens;
+  let wardens = s.armies.filter((a) => a.side === side && a.warden);
+  if (st.founded) for (let k = wardens.length; k < wc.bands; k++) applyCommand(s, { type: 'flag', side, x: home.x, y: home.y, warden: true });
+  wardens = s.armies.filter((a) => a.side === side && a.warden);
+  for (const a of wardens) {
+    const level = a.count >= wc.size ? 0 : 2;
+    if (a.share !== level) applyCommand(s, { type: 'share', side, army: a.id, level });
+  }
+  for (const id of Object.keys(task)) if (!field.some((a) => a.id === Number(id)) && !crew.some((a) => a.id === Number(id)) && !wardens.some((a) => a.id === Number(id))) delete task[Number(id)];
   const centre = new Map<number, P>();
-  for (const a of [...field, ...crew]) centre.set(a.id, armyCentre(s, a));
+  for (const a of [...field, ...crew, ...wardens]) centre.set(a.id, armyCentre(s, a));
   const at = (a: Army) => centre.get(a.id)!;
 
   // 0. Hand-led bands: left alone until a while after they arrive.
@@ -221,8 +230,34 @@ function think(s: SimState, side: Side): void {
   // Threats inside our own land come first, then the biggest.
   const weight = (k: number) => threats[k].n * (inside.has(k) ? c.interiorWeight : 1);
   const order = threats.map((_, k) => k).sort((p, q) => weight(q) - weight(p));
+  // The wild is the wardens' work: the nearest wardens go; the field armies only
+  // help against a group far bigger than all the wardens.
+  const wardenTotal = wardens.reduce((p, a) => p + a.count, 0);
+  const idleWardens = new Set(wardens.filter((a) => !a.manual));
+  for (const k of order) {
+    if (!wildThreat.has(k)) continue;
+    const t = threats[k];
+    const ward = [...idleWardens].sort((p, q) => dist(at(p), t) - dist(at(q), t))[0];
+    if (ward) {
+      idleWardens.delete(ward);
+      task[ward.id] = DEFEND;
+      ward.doing = undead.get(k) ? 'Wardens putting down the dead' : 'Wardens hunting bandits';
+      send(s, ward, t.x, t.y);
+    }
+  }
+  for (const a of idleWardens) {
+    // Patrol: ride from town to town (and home), picking the next when there.
+    const stops: P[] = [home, ...towns];
+    const here = at(a);
+    if (task[a.id] === IDLE && a.count > 0 && Math.hypot(a.x - here.x, a.y - here.y) > 4) continue;
+    const to = stops[Math.floor(nextFloat(s.rng) * stops.length)];
+    task[a.id] = IDLE;
+    a.doing = 'Wardens on patrol';
+    send(s, a, to.x, to.y);
+  }
   for (const k of order) {
     const t = threats[k];
+    if (wildThreat.has(k) && wardens.length && t.n <= wardenTotal * wc.helpAbove) continue;
     const need = t.n * (wildThreat.has(k) ? c.attackOdds : c.defendOdds);
     let got = 0;
     for (const a of [...free].sort((p, q) => dist(at(p), t) - dist(at(q), t))) {

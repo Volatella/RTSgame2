@@ -142,6 +142,8 @@ export interface Army {
   doing: string;
   /** A band of workers (civilians): builds, does not fight. */
   civilian: boolean;
+  /** Wardens: a small, quick band that hunts bandits and the dead so the field armies can stay at the fronts. */
+  warden: boolean;
   /** Paving a road between two places (structure ids, 0 = the capital): it leaves much more traffic behind. */
   paving: boolean;
   workA: number;
@@ -278,6 +280,8 @@ export interface SimState {
   footfall: Float32Array[];
   /** Wild fighters per tile, all bands together. Rebuilt every tick. */
   wildTot: Float32Array;
+  /** Blight per tile: war's corruption of the land (see blight.ts). */
+  blight: Float32Array;
   /** Option: big towns may rebel. */
   rebellion: boolean;
   /** Distance fields by target tile, shared by armies going to the same place. Derived, not hashed. */
@@ -359,6 +363,7 @@ export function createState(opts: NewGameOptions): SimState {
     ruins: [],
     footfall: per(() => new Float32Array(N)),
     wildTot: new Float32Array(N),
+    blight: new Float32Array(N),
     rebellion: opts.rebellion ?? true,
     fields: new Map(),
     events: [],
@@ -396,6 +401,7 @@ export function addArmy(s: SimState, side: Side, x: number, y: number, garrison 
     mix: [...cfg.kinds.defaultMix],
     manual: false,
     civilian: false,
+    warden: false,
     paving: false,
     workA: -1,
     workB: -1,

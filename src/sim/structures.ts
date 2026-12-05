@@ -282,7 +282,7 @@ export function updateLand(s: SimState, supplied: (side: Side, i: number) => boo
             farms++;
             continue;
           }
-          if (planted < want && farm[i] < 0 && own[i] === st.side && s.map.terrain[i] === T.PLAINS && s.road[i] === 0) {
+          if (planted < want && farm[i] < 0 && s.blight[i] <= cfg.blight.farmBelow && own[i] === st.side && s.map.terrain[i] === T.PLAINS && s.road[i] === 0) {
             farm[i] = st.side;
             farms++;
             planted++;
@@ -291,7 +291,7 @@ export function updateLand(s: SimState, supplied: (side: Side, i: number) => boo
     // People grow toward the room the farms give, while the town is in supply.
     const room = (tc.baseRoom + farms * tc.roomPerFarm) * bonus(st, 'room');
     const i = tileOf(s.map, st);
-    if (supplied(st.side, i)) st.people += tc.growthPerSecond * bonus(st, 'growth') * st.people * (1 - st.people / room) * secs;
+    if (supplied(st.side, i)) st.people += tc.growthPerSecond * bonus(st, 'growth') * Math.max(0, 1 - s.blight[i] * cfg.blight.townHit) * st.people * (1 - st.people / room) * secs;
     st.people = Math.max(0, st.people);
     const before = st.level;
     st.level = st.people >= tc.levelAtPeople[1] ? 3 : st.people >= tc.levelAtPeople[0] ? 2 : 1;

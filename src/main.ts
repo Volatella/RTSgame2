@@ -233,7 +233,7 @@ function afterTick(): void {
       const r = routingShare(state, a);
       if (r > 0.3 && !breaking.has(a.id)) {
         breaking.add(a.id);
-        toast(`${a.garrison ? 'The garrison' : `Army ${a.label}`} is breaking and running home!`, armyCentre(state, a));
+        toast(`${a.garrison ? 'The garrison' : `${a.warden ? 'Wardens' : 'Army'} ${a.label}`} is breaking and running home!`, armyCentre(state, a));
       } else if (r < 0.1) breaking.delete(a.id);
     }
   for (const id of [...selected]) if (!state.armies.some((a) => a.id === id)) selected.delete(id);
@@ -578,7 +578,7 @@ function updateHud(): void {
   const sel = list[0];
   let html = '';
   if (sel && list.length === 1) {
-    html += `<h3>${sel.garrison ? 'Garrison' : `Army ${sel.label}`}: ${fmt(sel.count)} soldiers</h3>`;
+    html += `<h3>${sel.garrison ? 'Garrison' : sel.warden ? `Wardens ${sel.label}` : `Army ${sel.label}`}: ${fmt(sel.count)} soldiers</h3>`;
     html += `<div>${sel.manual ? '✋ ' : ''}${sel.doing}</div>`;
     const r = routingShare(state, sel);
     if (r > 0.05) html += `<div style="color:#ffb0a0">${Math.round(r * 100)}% are running</div>`;
@@ -598,7 +598,7 @@ function updateHud(): void {
   }
   html += `<div style="margin-top:6px">`;
   for (const a of myArmies().sort((p, q) => (p.garrison ? -1 : q.garrison ? 1 : p.label - q.label))) {
-    const name = a.garrison ? 'Garrison' : `${a.manual ? '✋ ' : ''}Army ${a.label}`;
+    const name = a.garrison ? 'Garrison' : `${a.manual ? '✋ ' : ''}${a.warden ? 'Wardens' : 'Army'} ${a.label}`;
     html += `<div class="army ${selected.has(a.id) ? 'sel' : ''}" data-id="${a.id}"><span><span class="swatch" style="background:${armyColor(a)}"></span>${name}<br><span class="muted">${a.doing}</span></span><b>${fmt(a.count)}</b></div>`;
   }
   html += `</div>`;
