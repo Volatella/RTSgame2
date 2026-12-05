@@ -19,6 +19,7 @@ import { kindLayers, SIDES, type Side, type SimState } from './state';
 import { fortCover } from './structures';
 import { wildFight } from './wild';
 import { militiaFight } from './militia';
+import { hit, hitCount, hitList, resetHits } from './hits';
 
 /** Foes within one tile of each tile, per side (built in fight; morale reads it too). */
 export let nearFoes: Float32Array[] = [];
@@ -86,6 +87,7 @@ function hitFoes(s: SimState, side: Side, j: number, per: number): void {
     if (!s.war[side][e] || s.tot[e][j] <= 0) continue;
     const out = dmg[e];
     const tk = s.totK[e];
+    hit(e, j);
     for (let d = 0; d < K; d++) {
       const b = tk[d][j];
       if (b > 0) out[d][j] += per * b;
@@ -108,7 +110,8 @@ function flankSides(foe: Float32Array, size: number, i: number): number {
 export function fight(s: SimState): void {
   const size = s.map.size;
   const N = size * size;
-  if (inRange.length !== N) {
+  const fresh = inRange.length !== N;
+  if (fresh) {
     near = SIDES.map(() => new Float32Array(N));
     inRange = new Float32Array(N);
     dmg = SIDES.map(() => kindLayers(N));
@@ -133,11 +136,27 @@ export function fight(s: SimState): void {
     }
   }
   nearFoes = near;
-  for (const side of SIDES)
-    for (let k = 0; k < K; k++) {
-      dmg[side][k].fill(0);
-      lossRatio[side][k].fill(0);
+  // Clear last tick's damage and losses on the tiles that took any.
+  if (fresh) {
+    for (const side of SIDES)
+      for (let k = 0; k < K; k++) {
+        dmg[side][k].fill(0);
+        lossRatio[side][k].fill(0);
+      }
+  } else
+    for (const side of SIDES) {
+      const l = hitList(side);
+      const n = hitCount[side];
+      for (let k = 0; k < K; k++) {
+        const d = dmg[side][k];
+        const lr = lossRatio[side][k];
+        for (let q = 0; q < n; q++) {
+          d[l[q]] = 0;
+          lr[l[q]] = 0;
+        }
+      }
     }
+  resetHits(N);
 
   // How long each side has been in contact on each tile (for charges).
   for (const side of SIDES) {
@@ -197,6 +216,7 @@ export function fight(s: SimState): void {
               if (!war[e] || s.tot[e][j] <= 0) continue;
               const out = dmg[e];
               const theirsK = s.totK[e];
+              hit(e, j);
               for (let d = 0; d < K; d++) {
                 const b = theirsK[d][j];
                 if (b > 0) out[d][j] += (hitD[d] * b) / en;
@@ -322,6 +342,7 @@ export function fight(s: SimState): void {
         for (let x = Math.max(0, Math.floor(st.x - R)); x <= Math.min(size - 1, Math.floor(st.x + R)); x++) {
           const j = y * size + x;
           if (enemy[j] <= 0) continue;
+          hit(e, j);
           for (let d = 0; d < K; d++) dmg[e][d][j] += per * s.totK[e][d][j];
         }
     }
@@ -368,7 +389,10 @@ export function fight(s: SimState): void {
       const t = s.totK[side][k];
       const lr = lossRatio[side][k];
       const hp = KIND_HP[k];
-      for (let i = 0; i < N; i++) {
+      const hl = hitList(side);
+      const hn = hitCount[side];
+      for (let q = 0; q < hn; q++) {
+        const i = hl[q];
         if (d[i] <= 0 || t[i] <= 0) continue;
         // Rock: a packed tile holds together and takes less.
         const packed = Math.min(1, Math.max(0, (own[i] / capT - c.rockFrom) / (1 - c.rockFrom)));

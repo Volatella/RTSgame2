@@ -11,6 +11,7 @@ import { bonus, has } from './crafts';
 import { cfg, DT, K, seasonAt, T, TPS } from './config';
 import { nextFloat } from './rng';
 import { lossRatio } from './combat';
+import { hit } from './hits';
 import { boxSum } from './grid';
 import { passable, tileOf } from './map';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState, type Structure } from './state';
@@ -239,6 +240,7 @@ export function cutOffLosses(s: SimState): void {
       let loss = heal[i] > sc.near ? att * Math.min(1, (heal[i] - sc.near) / (sc.far - sc.near)) : 0;
       if (!sup[i]) loss = 1 - (1 - loss) * (1 - k);
       if (loss <= 0) continue;
+      hit(side, i);
       for (let u = 0; u < K; u++) lrs[u][i] = 1 - (1 - lrs[u][i]) * (1 - loss);
     }
   }
