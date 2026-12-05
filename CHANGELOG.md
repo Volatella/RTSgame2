@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.48: champions' graves
+- **Where a champion falls, a grave stands**: a small cross on a mound in their kingdom's colour, with their name when you zoom in, beside the stones of the great battles.
+
 ## v0.10.47: news log
 - **Press L (or 📰 in the top bar) for the news log**: the last 80 messages, newest first, with their dates. Click one to fly to where it happened. Handy when a message vanished before you could read it.
 

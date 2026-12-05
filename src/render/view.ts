@@ -642,6 +642,7 @@ export class View {
     }
     // Old battlefields, then ruins, then waystations, then forts and towns.
     this.drawMemorials(ctx, ox, oy, z, w, h);
+    this.drawGraves(ctx, ox, oy, z, w, h);
     this.drawDepots(ctx, ox, oy, z, time);
     this.drawRuins(ctx, ox, oy, z);
     for (const st of s.structures) {
@@ -952,6 +953,37 @@ export class View {
     g.putImageData(img, 0, 0);
     this.ice = c;
     return c;
+  }
+
+  /** Champions' graves: a small cross on a mound in their kingdom's colour, and their name close up. */
+  private drawGraves(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number, w: number, h: number): void {
+    if (z < 2) return;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = 'italic 10px serif';
+    for (const e of this.s.chronicle.entries) {
+      if (!e.grave) continue;
+      const sx = ox + e.x * z;
+      const sy = oy + e.y * z;
+      if (sx < -40 || sy < -40 || sx > w + 40 || sy > h + 40) continue;
+      const r = Math.max(4, Math.min(9, z * 0.6));
+      ctx.fillStyle = 'rgba(60,50,40,0.85)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + r * 0.7, r, r * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = e.side >= 0 ? SIDE_CSS[e.side] : '#ddd';
+      ctx.strokeStyle = 'rgba(20,15,10,0.9)';
+      ctx.lineWidth = 1;
+      ctx.fillRect(sx - r * 0.12, sy - r, r * 0.24, r * 1.6);
+      ctx.fillRect(sx - r * 0.45, sy - r * 0.6, r * 0.9, r * 0.22);
+      ctx.strokeRect(sx - r * 0.12, sy - r, r * 0.24, r * 1.6);
+      if (z >= 3.5) {
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillText(e.grave, sx + 1, sy + r * 1.2 + 1);
+        ctx.fillStyle = '#f2e6c8';
+        ctx.fillText(e.grave, sx, sy + r * 1.2);
+      }
+    }
   }
 
   /** Waystations: a small tent in the kingdom's colour by the road; smoke where one was burnt. */

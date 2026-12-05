@@ -23,6 +23,8 @@ export interface ChronicleEntry {
   losses?: number[];
   held?: Side | -1;
   endedAt?: number;
+  /** A champion's death: their name, for a grave on the map. */
+  grave?: string;
 }
 
 export interface HistorySample {
