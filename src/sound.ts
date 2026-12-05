@@ -157,6 +157,9 @@ export class Sound {
 export function cueFor(text: string): Cue | null {
   if (/champion/i.test(text)) return /fallen/.test(text) ? 'drum' : 'fanfare';
   if (/siege of .* has begun|lay siege/.test(text)) return 'horn';
+  if (/break through|broken through/.test(text)) return 'horn';
+  if (/is crowned|Long live/.test(text)) return 'fanfare';
+  if (/is dead\./.test(text)) return 'drum';
   if (/has fallen|was taken|destroyed|burnt|rebelled|gone over|Bandits have taken/.test(text)) return 'drum';
   if (/founded a kingdom|named a|grown into|come back to us|took a free town|You took/.test(text)) return 'bell';
   if (/raiding|den in|line is breaking|risen|rise/.test(text)) return 'alarm';

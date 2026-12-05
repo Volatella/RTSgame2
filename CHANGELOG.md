@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.66: sounds for breakthroughs and crowns
+- A horn sounds when your soldiers break through, or the enemy breaks through yours; a fanfare when your new ruler is crowned. (Sound starts after your first click; 🔊 mutes it.)
+
 ## v0.10.65: arrows on the minimap
 - Breakthroughs and flanking marches also show on the minimap as small arrows in the kingdom's colour, so you can spot them without zooming in.
 
