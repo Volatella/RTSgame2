@@ -26,9 +26,10 @@ const DX = Int32Array.from(NEIGHBOURS.map((v) => v[0]));
 const DY = Int32Array.from(NEIGHBOURS.map((v) => v[1]));
 const LEN = Float64Array.from(NEIGHBOURS.map((v) => v[2]));
 
-// Shared scratch heap, grown on demand.
-let heapIdx = new Int32Array(1024);
-let heapKey = new Float64Array(1024);
+// Shared scratch bucket queue (see buildFieldMany), grown on demand.
+let qNode = new Int32Array(1 << 16);
+let qNext = new Int32Array(1 << 16);
+let qHead = new Int32Array(1 << 12).fill(-1);
 
 /** `road` (optional): tracks and roads make tiles quicker to cross, so routes follow them. */
 export function buildField(m: MapData, goalX: number, goalY: number, out?: Float32Array, road?: Uint8Array): Float32Array {
@@ -46,45 +47,44 @@ export function buildFieldMany(m: MapData, goals: ReadonlyArray<{ x: number; y: 
   const dist = out ?? new Float32Array(N);
   dist.fill(UNREACHABLE);
   const done = new Uint8Array(N);
+  // A bucket queue instead of a heap: tile keys are cut into buckets of width W,
+  // smaller than the cheapest step (a step on the best road), so a tile taken
+  // from bucket b can only push its neighbours into later buckets. Every tile
+  // in a bucket is therefore final when it is taken, in any order, and the
+  // distances come out exactly as with a heap.
+  let fastest = 0;
+  for (let t = 0; t < TERRAIN_SPEED.length; t++) fastest = Math.max(fastest, TERRAIN_SPEED[t]);
+  if (road) {
+    let r = 0;
+    for (let k = 0; k < ROAD_SPEED.length; k++) r = Math.max(r, ROAD_SPEED[k]);
+    fastest *= r;
+  }
+  const W = (0.85 * LEN[0]) / Math.max(1e-6, fastest);
   let n = 0;
-
+  let lo = Infinity;
+  let hi = -1;
   const push = (i: number, k: number) => {
-    if (n >= heapIdx.length) {
-      const ni = new Int32Array(heapIdx.length * 2);
-      ni.set(heapIdx);
-      heapIdx = ni;
-      const nk = new Float64Array(heapKey.length * 2);
-      nk.set(heapKey);
-      heapKey = nk;
+    if (n >= qNode.length) {
+      const nn = new Int32Array(qNode.length * 2);
+      nn.set(qNode);
+      qNode = nn;
+      const nx = new Int32Array(qNext.length * 2);
+      nx.set(qNext);
+      qNext = nx;
     }
-    let c = n++;
-    while (c > 0) {
-      const p = (c - 1) >> 1;
-      if (heapKey[p] <= k) break;
-      heapIdx[c] = heapIdx[p];
-      heapKey[c] = heapKey[p];
-      c = p;
+    const b = Math.floor(k / W);
+    if (b >= qHead.length) {
+      let len = qHead.length;
+      while (len <= b) len *= 2;
+      const nh = new Int32Array(len).fill(-1);
+      nh.set(qHead);
+      qHead = nh;
     }
-    heapIdx[c] = i;
-    heapKey[c] = k;
-  };
-  const pop = (): number => {
-    const top = heapIdx[0];
-    const li = heapIdx[--n];
-    const lk = heapKey[n];
-    let c = 0;
-    for (;;) {
-      let s = 2 * c + 1;
-      if (s >= n) break;
-      if (s + 1 < n && heapKey[s + 1] < heapKey[s]) s++;
-      if (heapKey[s] >= lk) break;
-      heapIdx[c] = heapIdx[s];
-      heapKey[c] = heapKey[s];
-      c = s;
-    }
-    heapIdx[c] = li;
-    heapKey[c] = lk;
-    return top;
+    qNode[n] = i;
+    qNext[n] = qHead[b];
+    qHead[b] = n++;
+    if (b < lo) lo = b;
+    if (b > hi) hi = b;
   };
 
   // Start from the passable tile nearest each goal.
@@ -126,26 +126,31 @@ export function buildFieldMany(m: MapData, goals: ReadonlyArray<{ x: number; y: 
 
   const speed = TERRAIN_SPEED;
   const ter = m.terrain;
-  while (n > 0) {
-    const i = pop();
-    if (done[i]) continue;
-    done[i] = 1;
-    const x = i % size;
-    const y = (i - x) / size;
-    const di = dist[i];
-    for (let k = 0; k < 8; k++) {
-      const nx = x + DX[k];
-      const ny = y + DY[k];
-      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
-      const j = ny * size + nx;
-      if (done[j]) continue;
-      const sp = speed[ter[j]] * (road ? ROAD_SPEED[road[j]] : 1);
-      if (sp <= 0) continue;
-      if (k >= 4 && (speed[ter[y * size + nx]] <= 0 || speed[ter[ny * size + x]] <= 0)) continue;
-      const nd = di + LEN[k] / sp;
-      if (nd < dist[j]) {
-        dist[j] = nd;
-        push(j, nd);
+  for (let bk = lo; bk <= hi; bk++) {
+    for (;;) {
+      const e = qHead[bk];
+      if (e < 0) break;
+      qHead[bk] = qNext[e];
+      const i = qNode[e];
+      if (done[i]) continue;
+      done[i] = 1;
+      const x = i % size;
+      const y = (i - x) / size;
+      const di = dist[i];
+      for (let k = 0; k < 8; k++) {
+        const nx = x + DX[k];
+        const ny = y + DY[k];
+        if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+        const j = ny * size + nx;
+        if (done[j]) continue;
+        const sp = speed[ter[j]] * (road ? ROAD_SPEED[road[j]] : 1);
+        if (sp <= 0) continue;
+        if (k >= 4 && (speed[ter[y * size + nx]] <= 0 || speed[ter[ny * size + x]] <= 0)) continue;
+        const nd = di + LEN[k] / sp;
+        if (nd < dist[j]) {
+          dist[j] = nd;
+          push(j, nd);
+        }
       }
     }
   }

@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.72: faster route finding
+- The routes armies and the wounded follow are worked out with a quicker method that gives exactly the same routes, so late games run faster (same game, same results).
+
 ## v0.10.71: veterans in the year's review
 - The message at the end of each year also counts each kingdom's veterans (★).
 
