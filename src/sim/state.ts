@@ -7,6 +7,7 @@
 // not grow with the head count.
 
 import type { Depot } from './depots';
+import type { Ruler } from './rulers';
 import { cfg, K, KIND } from './config';
 import { buildField } from './field';
 import { generateMap, tileOf, type MapData } from './map';
@@ -244,6 +245,9 @@ export interface SideState {
   healed: number;
   /** People on the road from a fallen town (missing in old saves). */
   fleeing?: number;
+  /** The King or Queen, once the kingdom is founded, and those before. */
+  ruler?: Ruler;
+  pastRulers?: Ruler[];
   spawned: number;
   lost: number;
   nextLabel: number;

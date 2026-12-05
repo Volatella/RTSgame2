@@ -12,6 +12,7 @@
 // shares itself out by itself. The generals also start forts behind long
 // fights, watchtowers on the border, and pick what to recruit.
 
+import { temper } from './rulers';
 import { cfg, K, KIND, TPS } from './config';
 import { buildFieldMany, UNREACHABLE } from './field';
 import { passable, tileOf } from './map';
@@ -109,6 +110,8 @@ function think(s: SimState, side: Side): void {
   const host = hostOf(s, side);
   const folk = folkOf(s, side);
   const auto = st.ai;
+  // The ruler's temperament leans the generals.
+  const tm = temper(s, side);
   if (soldierBuf.length !== N) soldierBuf = new Float32Array(N);
   // Soldiers only (the totals count civilians too).
   const mineAll = s.tot[side];
@@ -219,14 +222,14 @@ function think(s: SimState, side: Side): void {
       const q = { x: p.x + ((h.x - p.x) / d) * back, y: p.y + ((h.y - p.y) / d) * back };
       if (spots.every((o) => dist(o, q) >= f.reserveMin)) spots.push(q);
     }
-    const want = (st.alive * f.reserveShare) / Math.max(1, spots.length);
+    const want = (st.alive * f.reserveShare * tm.reserve) / Math.max(1, spots.length);
     for (const q of spots) add(q.x, q.y, want, pr.reserve, 'In reserve', false);
   }
   if (auto) {
     // When it can, take the nearest enemy places (fewer and lower priority when weaker).
     let foesAlive = 0;
     for (const o of SIDES) if (s.war[side][o]) foesAlive = Math.max(foesAlive, s.sides[o].alive);
-    const strong = st.alive > foesAlive * f.attackStrength;
+    const strong = st.alive > foesAlive * f.attackStrength * tm.attack;
     const targets = places(s)
       .filter((p) => s.war[side][p.side])
       // Nearest by the way soldiers walk from the capital (mountains and rivers count), not as the crow flies.
@@ -236,9 +239,9 @@ function think(s: SimState, side: Side): void {
       .slice(0, strong ? f.offenseTargets : 1);
     for (const { p } of targets) add(p.x, p.y, f.offenseNeed + countNear(s, foe, p, 8) * 2, strong ? pr.offense : pr.offenseWeak, `Attacking ${p.name}`, false);
     // A kingdom at its cap has soldiers idling at home: a big share marches on the nearest enemy place.
-    if (targets.length && st.alive >= st.cap * f.campaignAtCap) {
+    if (targets.length && st.alive >= st.cap * f.campaignAtCap * tm.attack) {
       const p = targets[0].p;
-      add(p.x, p.y, st.alive * f.campaignShare, pr.campaign, `Marching on ${p.name}`, false);
+      add(p.x, p.y, st.alive * f.campaignShare * tm.campaign, pr.campaign, `Marching on ${p.name}`, false);
     }
     // Provinces near us not yet ours.
     const near = (m: { tx: number; ty: number }) => Math.min(...homes.map((h) => dist(h, { x: m.tx, y: m.ty })));
@@ -247,7 +250,7 @@ function think(s: SimState, side: Side): void {
       .filter(({ r, m }) => r.held[side] < cfg.ai.heldEnough && near(m) < f.expandReach)
       .sort((a, b) => near(a.m) - near(b.m))
       .slice(0, f.expandTargets);
-    for (const { m } of prov) add(m.tx, m.ty, f.expandNeed, pr.expand, `Taking ${m.name || 'a province'}`, false);
+    for (const { m } of prov) add(m.tx, m.ty, f.expandNeed * tm.expand, pr.expand, `Taking ${m.name || 'a province'}`, false);
     // Our old land that another kingdom holds now: win it back.
     const cl = cfg.claims;
     const lost = s.regions
@@ -258,7 +261,7 @@ function think(s: SimState, side: Side): void {
     for (const { m } of lost) add(m.tx, m.ty, cl.reclaimNeed, pr.reclaim, `Winning back ${m.name || 'our land'}`, false);
   }
   // Guarding our places: whoever is not needed elsewhere.
-  const guard = (st.alive * f.guardShare) / homes.length;
+  const guard = (st.alive * f.guardShare * tm.guard) / homes.length;
   for (const p of homes) add(p.x, p.y, guard, pr.guard, 'Guarding home', false);
 
   // --- Civilians ---

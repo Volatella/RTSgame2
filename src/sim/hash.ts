@@ -48,6 +48,7 @@ export function hashState(s: SimState): string {
     h = mixU32(h, st.ai ? 1 : 0);
     for (const v of [st.capitalHp, st.spawned, st.lost, st.courtPeople, st.founded ? 1 : 0, st.fallen ? 1 : 0, st.raidBand, st.raidSince, st.raidArrived]) h = mixF64(h, v);
     h = mixSiege(h, st.capSiege);
+    if (st.ruler) h = mixU32(mixU32(h, st.ruler.reign), st.ruler.dies);
   }
   for (const r of s.regions) for (const v of r.held) h = mixF64(h, v);
   h = mixBytes(h, s.owner);

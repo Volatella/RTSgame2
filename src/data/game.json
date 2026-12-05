@@ -679,6 +679,17 @@
     "healFieldSeconds": 10,
     "moveEveryTicks": 2
   },
+  "rulers": {
+    "//": "Each kingdom's ruler reigns minYears to maxYears (game years), then an heir takes the throne. A temperament multiplies the generals' settings (flow.attackStrength and campaignAtCap by attack; guardShare by guard; reserveShare by reserve; campaignShare by campaign; expandNeed by expand).",
+    "minYears": 3,
+    "maxYears": 7,
+    "tempers": {
+      "bold": { "attack": 0.85, "guard": 0.8, "reserve": 0.85, "campaign": 1.15, "expand": 1 },
+      "cautious": { "attack": 1.2, "guard": 1.3, "reserve": 1.3, "campaign": 0.85, "expand": 1 },
+      "builder": { "attack": 1.05, "guard": 1, "reserve": 1, "campaign": 0.85, "expand": 1.4 },
+      "just": { "attack": 1, "guard": 1, "reserve": 1, "campaign": 1, "expand": 1 }
+    }
+  },
   "ui": {
     "//": "The news log (L) keeps the last newsLogSize messages.",
     "newsLogSize": 80
