@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.23: autumn leaves
+- **The forests turn red and gold in autumn,** fading in as the season comes and giving way to winter's frost. It's strongest on the Deep Forest landscape.
+
 ## v0.10.22: follow the action
 - **🎥 Follow the action** (button at the left of the top bar, or press **F**). The camera glides on its own to wherever the story is:
   - the battle being fought now;

@@ -452,7 +452,9 @@
     "weatherSeconds": 35,
     "wetChance": [0.4, 0.2, 0.45, 0.55],
     "overcast": 0.12,
-    "drops": 320
+    "drops": 320,
+    "//autumnLeaves": "How strongly the forests turn red and gold in autumn (0 off, 1 full).",
+    "autumnLeaves": 0.35
   },
   "champions": {
     "//": "Named heroes, single markers. When a battle (see chronicle) has cost riseDeaths lives, the side with most soldiers there may (riseChance) raise a champion, at most perSide living at once. A champion walks at speed tiles a second toward the fiercest fight (own soldiers facing at least fightAt foes) within searchRadius, else its biggest crowd of soldiers. Own soldiers within auraRadius gain auraMorale morale a second. Each second near foes it may fall: riskPerFoe per foe within 2 tiles, divided by (1 + friends × guardPerFriend) and (1 + battles × renownGuard), at most maxRisk; its fall shakes morale like losing a place of level fallShockLevel. Titles after knightAfter and legendAfter battles.",
