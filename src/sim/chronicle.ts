@@ -19,6 +19,10 @@ export interface ChronicleEntry {
   /** Battles only: its name ("The Second Battle of Ashford") and how many fell, for the memorials on the map. */
   name?: string;
   dead?: number;
+  /** Battles only, once over: soldiers each kingdom lost in it, who held the ground, and when it ended. */
+  losses?: number[];
+  held?: Side | -1;
+  endedAt?: number;
 }
 
 export interface HistorySample {
@@ -33,10 +37,13 @@ export interface Chronicle {
   entries: ChronicleEntry[];
   samples: HistorySample[];
   /** The battle being fought now, if any: grows its entry while the fighting goes on. */
-  battle: { entry: number; x: number; y: number; dead: number; last: number; place: string; hero?: boolean } | null;
+  battle: { entry: number; x: number; y: number; dead: number; last: number; place: string; hero?: boolean; by?: number[] } | null;
   lostAt: number;
   /** Soldiers killed in fights so far (not hunger, cold or being cut off). */
   fightDead: number;
+  /** The same, by kingdom (missing in old saves), and where it stood at the last look. */
+  fightBy?: number[];
+  lostAtBy?: number[];
   /** Who held the land, now and then, for the time-lapse (missing in old saves). */
   maps?: MapSnap[];
 }
@@ -104,8 +111,12 @@ export function updateChronicle(s: SimState): void {
   if (s.tick % (k.battleSeconds * TPS) !== 0 || s.tick === 0) return;
   const dead = c.fightDead - c.lostAt;
   c.lostAt = c.fightDead;
+  const fb = (c.fightBy ??= SIDES.map(() => 0));
+  const la = (c.lostAtBy ??= SIDES.map(() => 0));
+  const deadBy = SIDES.map((sd) => fb[sd] - la[sd]);
+  c.lostAtBy = fb.slice();
   const b = c.battle;
-  if (b && s.tick - b.last > k.battleGapSeconds * TPS) c.battle = null;
+  if (b && s.tick - b.last > k.battleGapSeconds * TPS) endBattle(s);
   if (dead < k.battleDeaths) return;
   // Where is the fighting fiercest? The tile where most soldiers face a foe.
   const size = s.map.size;
@@ -132,11 +143,13 @@ export function updateChronicle(s: SimState): void {
     // The same battle goes on: it grows in the record.
     cur.dead += dead;
     cur.last = s.tick;
+    cur.by = (cur.by ?? SIDES.map(() => 0)).map((v, sd) => v + deadBy[sd]);
     const e = c.entries[cur.entry];
     e.dead = cur.dead;
     e.text = battleText(cur.dead, e.name ?? '');
     return;
   }
+  if (cur) endBattle(s);
   const place = nearPlace(s, x, y);
   // Who fought: the two sides with most soldiers on that tile.
   const top = SIDES.reduce((p: Side, q: Side) => (s.tot[q][bi] > s.tot[p][bi] ? q : p), 0 as Side);
@@ -145,7 +158,22 @@ export function updateChronicle(s: SimState): void {
   const e = c.entries[c.entries.length - 1];
   e.name = name;
   e.dead = dead;
-  c.battle = { entry: c.entries.length - 1, x, y, dead, last: s.tick, place };
+  c.battle = { entry: c.entries.length - 1, x, y, dead, last: s.tick, place, by: deadBy };
+}
+
+/** The battle is over: write down what each kingdom lost and who holds the ground. */
+function endBattle(s: SimState): void {
+  const c = s.chronicle;
+  const b = c.battle;
+  c.battle = null;
+  const e = b && c.entries[b.entry];
+  if (!b || !e || e.kind !== 'battle') return;
+  const size = s.map.size;
+  const i = Math.min(size - 1, Math.floor(b.y)) * size + Math.min(size - 1, Math.floor(b.x));
+  e.losses = (b.by ?? SIDES.map(() => 0)).map((v) => Math.round(v));
+  e.held = s.owner[i] as Side | -1;
+  e.endedAt = s.tick;
+  if (e.held >= 0 && e.losses.some((v) => v > 0)) e.text = e.text.replace(/\.$/, `. ${KINGDOM_NAMES[e.held]} held the field.`);
 }
 
 const ORDINALS = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seventh ', 'Eighth ', 'Ninth ', 'Tenth '];
