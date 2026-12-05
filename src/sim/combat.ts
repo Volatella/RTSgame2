@@ -22,6 +22,8 @@ import { militiaFight } from './militia';
 
 /** Foes within one tile of each tile, per side (built in fight; morale reads it too). */
 export let nearFoes: Float32Array[] = [];
+/** Soldiers of each side within one tile, made by fight() each tick (morale reuses it). */
+export let nearTot: Float32Array[] = [];
 let near: Float32Array[] = [];
 let inRange = new Float32Array(0);
 let dmg: Float32Array[][] = [];
@@ -118,7 +120,18 @@ export function fight(s: SimState): void {
   const terrain = s.map.terrain;
   const chargeTicks = cfg.kinds.chargeSeconds * TPS;
   // Foes within one tile of each tile, for each side.
-  for (const side of SIDES) boxSum(s.foe[side], near[side], size, 1);
+  // Box sums are linear: sum each side's own soldiers once, then add up the enemies'.
+  if (nearTot.length !== 3 || nearTot[0].length !== N) nearTot = SIDES.map(() => new Float32Array(N));
+  for (const side of SIDES) boxSum(s.tot[side], nearTot[side], size, 1);
+  for (const side of SIDES) {
+    const n = near[side];
+    n.fill(0);
+    for (const e of SIDES) {
+      if (!s.war[side][e]) continue;
+      const t = nearTot[e];
+      for (let i = 0; i < N; i++) n[i] += t[i];
+    }
+  }
   nearFoes = near;
   for (const side of SIDES)
     for (let k = 0; k < K; k++) {

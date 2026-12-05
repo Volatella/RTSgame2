@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.52: speed. combat.ts `fight` box-sums each side's own `tot` once into exported `nearTot`, then adds the warring sides' sums into `near` (box sums are linear; same hash 0baa2f6a at 12 minutes on seed 12345). morale.ts copies `nearTot` instead of its own boxSum. Late game 21.8 → 20.7 ms per tick.
+
 0.10.51: view draws `👑 rulerTitle` under each court at z≥2.
 
 0.10.50: the chronicle's heroes block lists rulers (`rulerTitle`, since, number before).
@@ -517,7 +519,8 @@ Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type tha
 ## Next session: ambitious plan
 1. **Speed.** Late game is about 21–26 ms per tick (seed 12345, Node), so 4× speed cannot keep up. Profile shares: `fight` 21%, `moveArmy` 17%, `boxSum` 17% (spread over combat, morale, armies, wild), `buildFieldMany` 12%. Restricting the damage pass to army boxes gave nothing (the boxes cover most of the map late on). Better ideas:
    - keep per-row "anything here" masks and skip empty rows in fight and morale;
-   - share the radius-1 sums between fight and morale (boxSum is linear: the foe sum is the sum of enemy tot sums);
+   - (done in 0.10.52: fight and morale share the radius-1 sums);
+   - the archer-range sum in armies.ts could use the same trick if a radius-R tot sum is ever needed elsewhere;
    - think in a Web Worker so drawing never waits.
 2. **Logistics:** bridges (0.10.31, burning 0.10.33) and waystations (0.10.41) are done. Next: should the AI march armies along roads (the march cost already favours roads)? Should waystations also send recruits forward?
 3. **Fronts that bend** (PLAN Phase 9 leftovers): salients, breakthroughs, flanking marches by the generals.
