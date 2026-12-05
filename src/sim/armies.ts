@@ -12,7 +12,7 @@ import { cfg, DT, K, KIND, KIND_COST, KIND_SIZE, KIND_SPEED, seasonAt, TERRAIN_S
 import { NEIGHBOURS, UNREACHABLE } from './field';
 import { boxSum } from './grid';
 import { beginMoraleMoves, moraleCount, moraleMass, moraleRout } from './morale';
-import { tileOf } from './map';
+import { passable, tileOf } from './map';
 import { addArmy, fieldTo, garrisonOf, SIDES, type Army, type ArmyMode, type GoalKind, type ShareLevel, type Side, type SimState, type StructureKind } from './state';
 import { addStructure } from './structures';
 
@@ -429,6 +429,7 @@ export function refreshArmy(s: SimState, a: Army, grow: number): void {
   // Stragglers catch up once a second per band (bands take turns).
   const straggler = !a.zone && (s.tick + a.id) % 10 === 0 ? cfg.army.straggler : 0;
   const zone = a.zone ? -1 : zoneRadius(a);
+  const terrain = s.map.terrain;
   const xa = Math.max(0, a.x0 - grow);
   const xb = Math.min(size - 1, a.x1 + grow);
   const ya = Math.max(0, a.y0 - grow);
@@ -457,6 +458,33 @@ export function refreshArmy(s: SimState, a: Army, grow: number): void {
           if (v < dust) {
             L[i] = 0;
             continue;
+          }
+          if (TERRAIN_SPEED[terrain[i]] <= 0) {
+            // Somehow in the water (pushed in at a crowded shore): wade out to the first dry tile beside it.
+            let j = -1;
+            for (let n = 0; n < 8 && j < 0; n++) {
+              const nx = x + NEIGHBOURS[n][0];
+              const ny = y + NEIGHBOURS[n][1];
+              if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+              const q = ny * size + nx;
+              if (TERRAIN_SPEED[terrain[q]] > 0) j = q;
+            }
+            if (j >= 0) {
+              L[i] = 0;
+              L[j] += v;
+              const jx = j % size;
+              const jy = (j - jx) / size;
+              // Count it now unless the scan will still reach that tile.
+              if (j < i || jx < xa || jx > xb || jy > yb) {
+                count += v;
+                if (F[j] <= zone) arrived += v;
+                if (jx < x0) x0 = jx;
+                if (jx > x1) x1 = jx;
+                if (jy < y0) y0 = jy;
+                if (jy > y1) y1 = jy;
+              }
+              continue;
+            }
           }
           if (v < straggler && F[i] > zone && F[i] < UNREACHABLE) {
             // A few stragglers left behind: they catch up with the band (one
@@ -591,10 +619,14 @@ export function recruit(s: SimState): void {
       const into = k === KIND.CAVALRY && riders ? riders : host;
       for (const h of homes) {
         const m = (n * h.w) / wsum;
+        // Spread over the dry tiles round the home: recruits dropped in a lake could never march out.
+        let dry = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (passable(s.map, tileOf(s.map, { x: h.x + dx, y: h.y + dy }))) dry++;
         for (let dy = -1; dy <= 1; dy++)
           for (let dx = -1; dx <= 1; dx++) {
             const i = tileOf(s.map, { x: h.x + dx, y: h.y + dy });
-            into.layers[k][i] += m / 9;
+            if (dry > 0 && !passable(s.map, i)) continue;
+            into.layers[k][i] += m / (dry || 9);
             include(into, i % size, Math.floor(i / size));
           }
       }
@@ -620,7 +652,9 @@ function spawnWorkers(s: SimState, side: Side): void {
   if (!folk) return;
   const size = s.map.size;
   const add = (x: number, y: number, n: number) => {
-    const i = tileOf(s.map, { x, y });
+    let i = tileOf(s.map, { x, y });
+    // Not into the water: then on the home tile itself.
+    if (!passable(s.map, i)) i = tileOf(s.map, { x, y: y - 1 });
     folk.layers[KIND.WORKER][i] += n;
     include(folk, i % size, Math.floor(i / size));
     folk.counts[KIND.WORKER] += n;
