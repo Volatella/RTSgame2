@@ -516,6 +516,14 @@
     "campAlpha": 0.5,
     "campEverySeconds": 2
   },
+  "weather": {
+    "//": "Rain and snow (see sky: when and how hard) in the sim, the same for every kingdom: in a full downpour soldiers march at rainMove of their pace and arrows and catapults hit at rainRanged; snow likewise (on top of winter's own slower marching). Lighter rain or snow scales between 1 and these. A downpour or snowstorm reaching newsAt makes the news.",
+    "rainMove": 0.85,
+    "rainRanged": 0.6,
+    "snowMove": 0.85,
+    "snowRanged": 0.8,
+    "newsAt": 0.8
+  },
   "champions": {
     "//": "Named heroes, single markers. When a battle (see chronicle) has cost riseDeaths lives, the side with most soldiers there may (riseChance) raise a champion, at most perSide living at once. A champion walks at speed tiles a second toward the fiercest fight (own soldiers facing at least fightAt foes) within searchRadius, else its biggest crowd of soldiers. Own soldiers within auraRadius gain auraMorale morale a second. Each second near foes it may fall: riskPerFoe per foe within 2 tiles, divided by (1 + friends × guardPerFriend) and (1 + battles × renownGuard), at most maxRisk; its fall shakes morale like losing a place of level fallShockLevel. Titles after knightAfter and legendAfter battles.",
     "riseDeaths": 300,

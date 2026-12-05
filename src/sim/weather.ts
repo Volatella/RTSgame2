@@ -1,0 +1,54 @@
+// The weather: rain and snow by season, a pure function of the clock (so it
+// needs no state and no random draws). The sky draws it; the sim lets it
+// slow marching and dull arrows and catapults, the same for every kingdom.
+
+import { cfg, seasonAt, TPS } from './config';
+import { SIDES, type SimState } from './state';
+
+/** A small, fixed hash of an integer to 0..1. */
+export function hash01(n: number): number {
+  let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+/** Rain or snow now: 0 dry, up to 1 a downpour. The weather changes every few tens of seconds. */
+export function weather(tick: number): { rain: number; snow: number } {
+  const k = cfg.sky;
+  const secs = tick / TPS;
+  const win = Math.floor(secs / k.weatherSeconds);
+  const into = (secs % k.weatherSeconds) / k.weatherSeconds;
+  const season = seasonAt(tick);
+  // Fades in and out over the window.
+  const shape = Math.sin(into * Math.PI);
+  const roll = hash01(win * 7 + 3);
+  const strength = (0.5 + 0.5 * hash01(win * 13 + 1)) * Math.min(1, shape * 2.2);
+  const wet = roll < k.wetChance[season];
+  if (!wet) return { rain: 0, snow: 0 };
+  return season === 3 ? { rain: 0, snow: strength } : { rain: strength, snow: 0 };
+}
+
+/** How the weather now scales marching speed and missile damage (1 in fair weather). */
+export function weatherEffect(tick: number): { move: number; ranged: number } {
+  const w = cfg.weather;
+  const { rain, snow } = weather(tick);
+  return {
+    move: 1 - (1 - w.rainMove) * rain - (1 - w.snowMove) * snow,
+    ranged: 1 - (1 - w.rainRanged) * rain - (1 - w.snowRanged) * snow,
+  };
+}
+
+/** Once a second: news when a downpour or a snowstorm sets in. */
+export function updateWeatherNews(s: SimState): void {
+  if (s.tick % TPS !== 0 || s.tick < TPS) return;
+  const at = cfg.weather.newsAt;
+  const now = weather(s.tick);
+  const was = weather(s.tick - TPS);
+  const x = s.map.size / 2;
+  if (now.rain >= at && was.rain < at)
+    for (const side of SIDES) s.events.push({ side, text: 'Heavy rain sweeps the land: bowstrings slacken and the roads turn to mud.', x, y: x });
+  if (now.snow >= at && was.snow < at)
+    for (const side of SIDES) s.events.push({ side, text: 'A snowstorm blows in: marching is slow and arrows fly short.', x, y: x });
+}

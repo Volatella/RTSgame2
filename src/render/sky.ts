@@ -2,19 +2,13 @@
 // shadows, rain and snow by season. View only: it reads the sim's clock
 // (so it stops when the game is paused) and never touches the state.
 
-import { cfg, seasonAt, T, TPS } from '../sim/config';
+import { cfg, T, TPS } from '../sim/config';
 import { SIDES, type SimState } from '../sim/state';
+import { hash01, weather } from '../sim/weather';
 
 const sky = () => cfg.sky;
 
-/** A small, fixed hash of an integer to 0..1. */
-function hash(n: number): number {
-  let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
-  h ^= h >>> 13;
-  h = Math.imul(h, 0xc2b2ae35);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
+const hash = hash01;
 
 /** 0 at full day, 1 at deepest night; and how much dusk or dawn glow there is (0..1). */
 export function daylight(tick: number): { dark: number; dusk: number } {
@@ -26,21 +20,7 @@ export function daylight(tick: number): { dark: number; dusk: number } {
   return { dark: dark * dark * (3 - 2 * dark), dusk };
 }
 
-/** Rain or snow now: 0 dry, up to 1 a downpour. The weather changes every few tens of seconds. */
-export function weather(tick: number): { rain: number; snow: number } {
-  const k = sky();
-  const secs = tick / TPS;
-  const win = Math.floor(secs / k.weatherSeconds);
-  const into = (secs % k.weatherSeconds) / k.weatherSeconds;
-  const season = seasonAt(tick);
-  // Fades in and out over the window.
-  const shape = Math.sin(into * Math.PI);
-  const roll = hash(win * 7 + 3);
-  const strength = (0.5 + 0.5 * hash(win * 13 + 1)) * Math.min(1, shape * 2.2);
-  const wet = roll < k.wetChance[season];
-  if (!wet) return { rain: 0, snow: 0 };
-  return season === 3 ? { rain: 0, snow: strength } : { rain: strength, snow: 0 };
-}
+export { weather };
 
 export class Sky {
   private clouds: HTMLCanvasElement;
