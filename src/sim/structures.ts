@@ -381,47 +381,45 @@ const AXES = [
 ] as const;
 
 /**
- * A bridge goes on from a road or a bridge already there (so it grows out
- * from a bank, tile by tile), and only where the river is narrow: dry land on
- * both sides, along some line through the tile, within maxSpan tiles.
+ * A bridge is a line across a narrow river: along some line through the tile
+ * there is dry land on both banks within maxSpan tiles, the tile carries on
+ * from a bridge or a road on that line (so it grows out from a bank, tile by
+ * tile), and no bridge already runs right beside it.
  */
 function bridgeable(s: SimState, i: number): boolean {
   const size = s.map.size;
   const ter = s.map.terrain;
   const x = i % size;
   const y = Math.floor(i / size);
-  let joined = false;
-  for (let dy = -1; dy <= 1 && !joined; dy++)
-    for (let dx = -1; dx <= 1; dx++) {
-      const nx = x + dx;
-      const ny = y + dy;
-      if ((dx || dy) && nx >= 0 && ny >= 0 && nx < size && ny < size) {
-        const j = ny * size + nx;
-        if (ter[j] === T.BRIDGE || (s.road[j] > 0 && !wet(ter[j]))) {
-          joined = true;
-          break;
-        }
-      }
-    }
-  if (!joined) return false;
+  const at = (xx: number, yy: number) => (xx >= 0 && yy >= 0 && xx < size && yy < size ? yy * size + xx : -1);
   const span = cfg.bridges.maxSpan;
   for (const [ax, ay] of AXES) {
     let n = 1;
     let banks = 0;
     for (const dir of [1, -1]) {
       for (let k = 1; k <= span; k++) {
-        const nx = x + ax * k * dir;
-        const ny = y + ay * k * dir;
-        if (nx < 0 || ny < 0 || nx >= size || ny >= size) break;
-        const tt = ter[ny * size + nx];
-        if (!wet(tt)) {
-          if (tt !== T.MOUNTAIN) banks++;
+        const j = at(x + ax * k * dir, y + ay * k * dir);
+        if (j < 0) break;
+        if (!wet(ter[j])) {
+          if (ter[j] !== T.MOUNTAIN) banks++;
           break;
         }
         n++;
       }
     }
-    if (banks === 2 && n <= span) return true;
+    if (banks !== 2 || n > span) continue;
+    let joined = false;
+    for (const dir of [1, -1]) {
+      const j = at(x + ax * dir, y + ay * dir);
+      if (j >= 0 && (ter[j] === T.BRIDGE || (s.road[j] > 0 && !wet(ter[j])))) joined = true;
+    }
+    if (!joined) continue;
+    let beside = false;
+    for (const dir of [1, -1]) {
+      const j = at(x - ay * dir, y + ax * dir);
+      if (j >= 0 && ter[j] === T.BRIDGE) beside = true;
+    }
+    if (!beside) return true;
   }
   return false;
 }
