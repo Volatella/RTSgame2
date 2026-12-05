@@ -23,6 +23,7 @@ import { nextBuilding } from './crafts';
 import { nextFloat } from './rng';
 import { places, siegeOf } from './siege';
 import { eliteOf } from './veterans';
+import { countNear, raidOf, startRaid } from './raidparty';
 
 interface P {
   x: number;
@@ -96,20 +97,6 @@ function dist(p: P, q: P): number {
 }
 
 /** Sum of a layer within r tiles of p. */
-function countNear(s: SimState, L: Float32Array, p: P, r: number): number {
-  const size = s.map.size;
-  const R = Math.ceil(r);
-  const cx = Math.floor(p.x);
-  const cy = Math.floor(p.y);
-  let n = 0;
-  for (let y = Math.max(0, cy - R); y <= Math.min(size - 1, cy + R); y++)
-    for (let x = Math.max(0, cx - R); x <= Math.min(size - 1, cx + R); x++) {
-      if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) continue;
-      n += L[y * size + x];
-    }
-  return n;
-}
-
 let soldierBuf = new Float32Array(0);
 
 function think(s: SimState, side: Side): void {
@@ -377,30 +364,26 @@ function think(s: SimState, side: Side): void {
   if (riders && rn >= 1) {
     for (const n of [...needs]) if (!n.civ && n.label === 'Driving out invaders') radd(n.x, n.y, n.want * 0.5, pr.ridersInvaded, 'Riding down invaders');
     if (auto) {
-      // A raid: the richest enemy town the riders outnumber its guard at.
-      let best: { x: number; y: number; name: string; side: Side; id: number } | null = null;
-      let bv = 0;
-      for (const t of s.structures) {
-        if (t.kind !== 'town' || t.progress < 1 || t.rebel || t.side < 0 || !s.war[side][t.side]) continue;
-        const d = Math.min(...homes.map((h) => dist(h, t)));
-        if (d > rc.maxDistance) continue;
-        const guard = countNear(s, foe, t, 8) + (t.militia ?? 0);
-        if (guard * rc.fleeOdds > rn) continue;
-        // Riders cannot get through a battle line: only towns whose way from the capital passes no front.
-        if (fronts.some((p) => segDist(p, home, t) < rc.frontMargin)) continue;
-        const v = (t.people + 100) / (1 + guard) / (1 + d / 30);
-        if (v > bv) {
-          bv = v;
-          best = { x: t.x + 2, y: t.y + 2, name: t.name || 'an enemy town', side: t.side as Side, id: t.id };
+      // A raid: the richest enemy town the riders outnumber its guard at. The riders near the
+      // capital split off as a raid party that marches as a block (raidparty.ts); one at a time.
+      if (!raidOf(s, side) && s.tick - st.raidSince > rc.everySeconds * TPS) {
+        let best: { x: number; y: number; name: string; side: Side; id: number } | null = null;
+        let bv = 0;
+        for (const t of s.structures) {
+          if (t.kind !== 'town' || t.progress < 1 || t.rebel || t.side < 0 || !s.war[side][t.side]) continue;
+          const d = Math.min(...homes.map((h) => dist(h, t)));
+          if (d > rc.maxDistance) continue;
+          const guard = countNear(s, foe, t, 8) + (t.militia ?? 0);
+          if (guard * rc.fleeOdds > rn * rc.share) continue;
+          // Riders cannot get through a battle line: only towns whose way from the capital passes no front.
+          if (fronts.some((p) => segDist(p, home, t) < rc.frontMargin)) continue;
+          const v = (t.people + 100) / (1 + guard) / (1 + d / 30);
+          if (v > bv) {
+            bv = v;
+            best = { x: t.x + 2, y: t.y + 2, name: t.name || 'an enemy town', side: t.side as Side, id: t.id };
+          }
         }
-      }
-      // A raid once begun is kept for commitSeconds (while the town stands and the war lasts), so the riders get there.
-      const cur = s.structures.find((t) => t.id === st.raidBand);
-      if (cur && cur.kind === 'town' && !cur.rebel && cur.side >= 0 && s.war[side][cur.side] && s.tick - st.raidSince < rc.commitSeconds * TPS)
-        best = { x: cur.x + 2, y: cur.y + 2, name: cur.name || 'an enemy town', side: cur.side as Side, id: cur.id };
-      if (best) {
-        radd(best.x, best.y, Math.min(rn * rc.share, f.raidNeed), pr.raid, `Raiding ${best.name}`);
-        if (st.raidBand !== best.id) {
+        if (best && riders && startRaid(s, side, riders, best.id, best.x, best.y, best.name, Math.min(rn * rc.share, f.raidNeed))) {
           st.raidBand = best.id;
           st.raidSince = s.tick;
           s.events.push({ side, text: `Riders set out to raid ${best.name}.`, x: best.x, y: best.y });

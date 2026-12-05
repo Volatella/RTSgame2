@@ -181,6 +181,11 @@ export interface Army {
   riders: boolean;
   /** The Guard: the kingdom's veterans, sent together to the hardest fight (veterans.ts). */
   elite?: boolean;
+  /** A raid party (raidparty.ts): the id of the enemy town it rides for; it marches as a block, then rides home and rejoins the riders. */
+  raid?: number;
+  /** A raid party: the tick it reached its town (-1 before), and whether it is riding home. */
+  raidAt?: number;
+  raidHome?: boolean;
   /** A crowd (Phase 10): the need-cost of the patch each tile is in (UNREACHABLE outside every patch); null for others. */
   zone: Float32Array | null;
   /** Bounding box of tiles holding soldiers (inclusive). Empty when x0 > x1. */
