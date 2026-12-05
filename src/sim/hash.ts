@@ -45,7 +45,7 @@ export function hashState(s: SimState): string {
   h = mixBytes(h, s.owner);
   for (const row of s.war) for (const w of row) h = mixU32(h, w ? 1 : 0);
   if (s.alliance) h = mixU32(mixU32(mixU32(mixU32(h, s.alliance.allies[0]), s.alliance.allies[1]), s.alliance.against), s.alliance.since);
-  for (const L of [...s.entrench, ...s.contact, ...s.morale, ...s.broken, ...s.wounded]) h = mixBytes(h, L);
+  for (const L of [...s.entrench, ...s.contact, ...s.morale, ...s.broken, ...s.wounded, s.blight]) h = mixBytes(h, L);
   h = mixU32(h, s.nextId);
   for (const t of s.structures) {
     h = mixU32(mixU32(mixU32(mixU32(h, t.id), t.side), t.kind === 'fort' ? 1 : t.kind === 'town' ? 2 : 3), t.level);
@@ -55,7 +55,7 @@ export function hashState(s: SimState): string {
   h = mixU32(h, s.rebellion ? 1 : 0);
   for (const b of s.map.bases) h = mixF64(mixF64(h, b.x), b.y);
   for (const st of s.sides) for (const g of st.goals) h = mixF64(mixF64(mixU32(mixU32(h, g.id), g.kind === 'attack' ? 1 : 2), g.x), g.y);
-  for (const a of s.armies) h = mixU32(mixU32(mixU32(mixU32(mixU32(mixU32(h, a.manual ? 1 : 0), a.manualTicks), a.holdTicks), a.paving ? 1 : 0), a.workA + 1), a.workB + 1 + (a.civilian ? 1 << 30 : 0));
+  for (const a of s.armies) h = mixU32(mixU32(mixU32(mixU32(mixU32(mixU32(h, a.manual ? 1 : 0), a.manualTicks), a.holdTicks), a.paving ? 1 : 0), a.workA + 1), a.workB + 1 + (a.civilian ? 1 << 30 : 0) + (a.warden ? 1 << 29 : 0));
   for (const sd of s.sides) for (const v of sd.frontHeat) h = mixF64(h, v);
   for (const r of s.ruins) for (const v of [r.x, r.y, r.level, r.age, r.abandoned ? 1 : 0]) h = mixF64(h, v);
   for (const w of s.wilds) {

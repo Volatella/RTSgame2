@@ -305,6 +305,15 @@ export class View {
         d[o + 2] = d[o + 2] * 0.85 + b * 0.15;
         d[o + 3] = 150;
       }
+      const bl = s.blight[i];
+      if (bl >= 0.05) {
+        // Blight: war-sick ground, a dark grey-purple that deepens with it.
+        const k = Math.min(0.8, bl * 0.5);
+        d[o] = d[o] * (1 - k) + 58 * k;
+        d[o + 1] = d[o + 1] * (1 - k) + 44 * k;
+        d[o + 2] = d[o + 2] * (1 - k) + 62 * k;
+        d[o + 3] = Math.max(d[o + 3], 210 * Math.min(1, bl));
+      }
       if (edgeR[i]) {
         // Province borders: a faint dark line, barely there.
         if (d[o + 3] === 0) {
@@ -911,7 +920,7 @@ export class View {
       ctx.setLineDash([]);
     }
     const n = a.count >= 10000 ? `${(a.count / 1000).toFixed(0)}k` : a.count >= 1000 ? `${(a.count / 1000).toFixed(1)}k` : `${Math.round(a.count)}`;
-    const name = a.garrison ? '♜' : a.civilian ? '⚒' : mine ? `${a.manual ? '✋' : ''}${a.label}` : '';
+    const name = a.garrison ? '♜' : a.civilian ? '⚒' : a.warden ? '🏹' : mine ? `${a.manual ? '✋' : ''}${a.label}` : '';
     const text = name ? `${name}  ${n}` : n;
     const big = 11 + Math.min(5, Math.log10(Math.max(10, a.count)) * 1.3);
     ctx.font = `bold ${Math.round(big)}px sans-serif`;

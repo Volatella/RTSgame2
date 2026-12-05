@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.8.2: wardens and blight
+- **Wardens** 🏹: each kingdom keeps two small, quick bands of riders and archers who hunt bandits and the dead. They are three times as deadly against them, and they patrol between towns the rest of the time. Your main armies stay at the fronts unless a wild band is far too big for the wardens.
+- **Blight**: war corrupts the land. Every death soaks into the ground there, so old battlefields turn a dark, sickly grey-purple that creeps outward and takes many minutes to fade. Farms wither on blighted ground and towns there grow more slowly. Where the blight runs deepest, the dead rise 💀 (and the wardens go after them).
+
 ## v0.8.1: flanking
 - Soldiers attacked from more than one side take more damage: about a third more for each extra side, and about double when surrounded. Being flanked already hurt morale; now it costs lives too.
 - Generals send some of their bands round the end of the enemy line instead of straight into it. They march round, come in from the side, then charge.

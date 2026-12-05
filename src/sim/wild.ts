@@ -173,6 +173,23 @@ export function wildFight(s: SimState, dmg: Float32Array[][]): void {
       any = true;
     }
   }
+  // Wardens know this work: their blows on wild fighters count vsWild times.
+  const extra = cfg.wardens.vsWild - 1;
+  if (extra > 0)
+    for (const a of s.armies) {
+      if (!a.warden || a.x0 > a.x1) continue;
+      for (let y = a.y0; y <= a.y1; y++)
+        for (let x = a.x0; x <= a.x1; x++) {
+          const j = y * size + x;
+          if (scratch[j] <= 0 || s.broken[a.side][j]) continue;
+          let hit = 0;
+          for (let k = 0; k < K; k++) hit += a.layers[k][j] * KIND_DPS[k];
+          if (hit > 0) {
+            q[j] += (extra * hit * DT) / scratch[j];
+            any = true;
+          }
+        }
+    }
   for (const w of s.wilds) {
     if (w.x0 > w.x1) continue;
     const c = kindCfg(w.kind);

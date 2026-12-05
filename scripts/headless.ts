@@ -72,7 +72,7 @@ for (let t = 1; t <= minutes * 60 * TPS && !s.outcome; t++) {
   const t0 = performance.now();
   step(s);
   const dt = performance.now() - t0;
-  for (const e of s.events) if ((e.side === 0 || /take up arms|has built/.test(e.text)) && /arms|has built|rebel|court|taken|took|fallen|andit|desert|utlaw|alliance|allied|hamlet|abandoned|risen|kingdom/.test(e.text)) log.push(`${(t / 600).toFixed(1)} min: ${e.text}`);
+  for (const e of s.events) if ((e.side === 0 || /take up arms|has built/.test(e.text)) && /blight|arms|has built|rebel|court|taken|took|fallen|andit|desert|utlaw|alliance|allied|hamlet|abandoned|risen|kingdom/.test(e.text)) log.push(`${(t / 600).toFixed(1)} min: ${e.text}`);
   total += dt;
   worst = Math.max(worst, dt);
   if (t % (60 * TPS) === 0) {
@@ -81,7 +81,7 @@ for (let t = 1; t <= minutes * 60 * TPS && !s.outcome; t++) {
     const built = (side: number, k: string) => s.structures.filter((q) => q.side === side && q.kind === k && !q.rebel).length;
     const pact = s.alliance ? `ally ${s.alliance.allies.join('+')} v ${s.alliance.against}` : 'all at war';
     console.log(
-      `min ${String(t / 600).padStart(2)}: alive ${each((x) => (s.sides[x].fallen ? 'fallen' : s.sides[x].alive.toFixed(0)))} | land ${each((x) => String(s.sides[x].land))} | provinces ${each((x) => nodes(x))} of ${s.regions.length} | lost ${each((x) => s.sides[x].lost.toFixed(0))} | towns ${each((x) => String(built(x, 'town')))} forts ${each((x) => String(built(x, 'fort')))} towers ${each((x) => String(built(x, 'tower')))} | people ${each((x) => s.sides[x].people.toFixed(0))} | ${pact} | wild ${s.wilds.map((w) => w.count.toFixed(0) + w.kind[0]).join(',') || '-'} | ruins ${s.ruins.length} | ${(total / t).toFixed(2)} ms/tick`,
+      `min ${String(t / 600).padStart(2)}: alive ${each((x) => (s.sides[x].fallen ? 'fallen' : s.sides[x].alive.toFixed(0)))} | land ${each((x) => String(s.sides[x].land))} | provinces ${each((x) => nodes(x))} of ${s.regions.length} | lost ${each((x) => s.sides[x].lost.toFixed(0))} | towns ${each((x) => String(built(x, 'town')))} forts ${each((x) => String(built(x, 'fort')))} towers ${each((x) => String(built(x, 'tower')))} | people ${each((x) => s.sides[x].people.toFixed(0))} | ${pact} | wild ${s.wilds.map((w) => w.count.toFixed(0) + w.kind[0]).join(',') || '-'} | ruins ${s.ruins.length} | blight ${s.blight.reduce((p, v) => p + v, 0).toFixed(0)} max ${s.blight.reduce((p, v) => Math.max(p, v), 0).toFixed(2)} | ${(total / t).toFixed(2)} ms/tick`,
     );
   }
 }

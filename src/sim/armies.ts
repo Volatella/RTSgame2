@@ -17,7 +17,7 @@ import { addArmy, fieldTo, garrisonOf, SIDES, type Army, type ArmyMode, type Goa
 import { addStructure } from './structures';
 
 export type Command =
-  | { type: 'flag'; side: Side; x: number; y: number; civilian?: boolean }
+  | { type: 'flag'; side: Side; x: number; y: number; civilian?: boolean; warden?: boolean }
   | { type: 'move'; side: Side; army: number; x: number; y: number; mode: ArmyMode; manual?: boolean }
   | { type: 'release'; side: Side; army: number }
   | { type: 'goal'; side: Side; kind: GoalKind; x: number; y: number }
@@ -640,6 +640,11 @@ export function applyCommand(s: SimState, cmd: Command): void {
         a.mix = a.mix.map((_, k) => (k === KIND.WORKER ? 1 : 0));
         a.doing = 'Looking for work';
       }
+      if (cmd.warden) {
+        a.warden = true;
+        a.mix = [...cfg.wardens.mix];
+        a.doing = 'Wardens on patrol';
+      }
       return;
     }
     case 'move': {
@@ -700,6 +705,7 @@ export function applyCommand(s: SimState, cmd: Command): void {
       b.share = 0;
       b.mix = [...a.mix];
       b.civilian = a.civilian;
+      b.warden = a.warden;
       transfer(a, b, 0.5);
       refreshArmy(s, a, 0);
       refreshArmy(s, b, 0);

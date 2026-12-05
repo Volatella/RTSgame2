@@ -193,6 +193,28 @@
       { "name": "smithy", "symbol": "⚔", "minPeople": 1400, "work": 450, "room": 1, "growth": 1, "income": 1, "cap": 1.25 }
     ]
   },
+  "blight": {
+    "//": "Each death adds perDeath blight to its tile. Every everySeconds blight spreads spreadPerStep of itself to the four tiles round it and fades by fadePerSecond. Above farmBelow farms wither and none are planted; a town's growth is cut by townHit per unit of blight. Where blight tops riseFrom, each check has riseChance of raising risePerBlight undead per unit (at most riseMax); raising them leaves riseSpend of the blight there.",
+    "perDeath": 0.05,
+    "everySeconds": 10,
+    "spreadPerStep": 0.02,
+    "fadePerSecond": 0.0005,
+    "farmBelow": 0.3,
+    "townHit": 0.5,
+    "riseFrom": 0.8,
+    "riseChance": 0.15,
+    "risePerBlight": 60,
+    "riseMax": 150,
+    "riseSpend": 0.3
+  },
+  "wardens": {
+    "//": "Each founded kingdom keeps `bands` warden bands of up to `size` (mostly riders and archers, `mix`), who hunt bandits and the dead; their hits on wild fighters count `vsWild` times. Field armies are only sent after the wild when a group is bigger than `helpAbove` times all the wardens.",
+    "bands": 2,
+    "size": 300,
+    "mix": [1, 0, 2, 3, 0],
+    "vsWild": 3,
+    "helpAbove": 1.5
+  },
   "militia": {
     "//": "When more than threatFrom hostiles are within reach tiles of a town, its people take up arms: perHostile per hostile, at most maxShare of its people and max in all, raisePerSecond of its people a second. Militia hit with dps each and have hp each; exposure scales what reaches them. With no threat they go home (disbandPerSecond).",
     "reach": 5,
