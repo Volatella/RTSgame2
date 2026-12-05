@@ -171,6 +171,8 @@ export interface Army {
   paving: boolean;
   workA: number;
   workB: number;
+  /** A crowd (Phase 10): the need-cost of the patch each tile is in (UNREACHABLE outside every patch); null for others. */
+  zone: Float32Array | null;
   /** Bounding box of tiles holding soldiers (inclusive). Empty when x0 > x1. */
   x0: number;
   y0: number;
@@ -201,6 +203,12 @@ export interface SideState {
   raidArrived: number;
   /** How far behind the average in land (0 = level or ahead, 1 = none): recruits and holds its land better. */
   underdog: number;
+  /** Open land its civilians are going to settle (kept until tick `until`). */
+  settle: { x: number; y: number; until: number }[];
+  /** When the generals last started a watchtower. */
+  towerSince: number;
+  /** What needs people now (soldiers and civilians), for the player to see. */
+  needs: import('./ai').Need[];
   /** The siege of the capital, if any. */
   capSiege: Siege | null;
   /** People living at the capital (it was a town once); the court moves to a town much bigger than this. */
@@ -341,6 +349,9 @@ export function createState(opts: NewGameOptions): SimState {
     raidSince: -1e9,
     raidArrived: -1,
     capSiege: null,
+    settle: [],
+    towerSince: -1e9,
+    needs: [],
     underdog: 0,
     courtPeople: 0,
     courtName: '',
@@ -407,9 +418,23 @@ export function createState(opts: NewGameOptions): SimState {
   };
   for (const sd of SIDES) {
     const b = map.bases[sd];
+    // Two crowds: the soldiers and the civilians. Each walks down its own field.
     const g = addArmy(s, sd, b.x, b.y, true);
     g.share = 0;
-    // Starting garrison, spread on the 5x5 round the capital, mixed by the default recipe.
+    g.doing = 'Soldiers';
+    g.field = buildField(map, b.x, b.y);
+    g.zone = new Float32Array(N).fill(1e9);
+    const folk = addArmy(s, sd, b.x, b.y);
+    folk.civilian = true;
+    folk.share = 0;
+    folk.doing = 'Civilians';
+    folk.mix = folk.mix.map((_, k) => (k === K - 1 ? 1 : 0));
+    folk.field = buildField(map, b.x, b.y);
+    folk.zone = new Float32Array(N).fill(1e9);
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) folk.layers[K - 1][tileOf(map, { x: b.x + dx, y: b.y + dy })] += cfg.workers.startCivilians / 25;
+    resetBounds(folk);
+    // Starting soldiers, spread on the 5x5 round the landing place, mixed by the default recipe.
     const mix = cfg.kinds.defaultMix;
     const total = mix.reduce((p, q) => p + q, 0);
     for (let k = 0; k < K; k++) {
@@ -441,6 +466,7 @@ export function addArmy(s: SimState, side: Side, x: number, y: number, garrison 
     paving: false,
     workA: -1,
     workB: -1,
+    zone: null,
     manualTicks: 0,
     holdTicks: 0,
     doing: garrison ? 'Guarding the capital' : 'Forming up',

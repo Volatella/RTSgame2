@@ -217,7 +217,8 @@ export function fight(s: SimState): void {
   const cc = cfg.capital;
   for (const side of SIDES) {
     const st = s.sides[side];
-    if (st.capitalHp <= 0) continue;
+    // No capital until the kingdom is founded: its landing place is just open ground.
+    if (st.capitalHp <= 0 || !st.founded) continue;
     const b = s.map.bases[side];
     const enemy = s.foe[side];
     let inTower = 0;

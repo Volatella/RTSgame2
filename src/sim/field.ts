@@ -35,8 +35,12 @@ export function buildField(m: MapData, goalX: number, goalY: number, out?: Float
   return buildFieldMany(m, [{ x: goalX, y: goalY }], out, road);
 }
 
-/** Distance to the nearest of several goals. */
-export function buildFieldMany(m: MapData, goals: ReadonlyArray<{ x: number; y: number }>, out?: Float32Array, road?: Uint8Array): Float32Array {
+/**
+ * Distance to the nearest of several goals. A goal may start at a cost (it
+ * counts as that much further away) and cover a disc of radius r (every tile
+ * in it starts at the cost).
+ */
+export function buildFieldMany(m: MapData, goals: ReadonlyArray<{ x: number; y: number; cost?: number; r?: number }>, out?: Float32Array, road?: Uint8Array): Float32Array {
   const size = m.size;
   const N = size * size;
   const dist = out ?? new Float32Array(N);
@@ -106,9 +110,18 @@ export function buildFieldMany(m: MapData, goals: ReadonlyArray<{ x: number; y: 
       gx = best % size;
       gy = (best - gx) / size;
     }
-    const start = gy * size + gx;
-    dist[start] = 0;
-    push(start, 0);
+    const cost = goal.cost ?? 0;
+    const r = goal.r ?? 0;
+    const R = Math.ceil(r);
+    for (let y = gy - R; y <= gy + R; y++)
+      for (let x = gx - R; x <= gx + R; x++) {
+        if (x < 0 || y < 0 || x >= size || y >= size) continue;
+        if ((x - gx) ** 2 + (y - gy) ** 2 > r * r) continue;
+        const i = y * size + x;
+        if (TERRAIN_SPEED[m.terrain[i]] <= 0 || dist[i] <= cost) continue;
+        dist[i] = cost;
+        push(i, cost);
+      }
   }
 
   const speed = TERRAIN_SPEED;

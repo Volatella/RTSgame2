@@ -113,6 +113,12 @@ export function moveArmies(s: SimState): void {
     if (a.x0 > a.x1) continue;
     // Far from every foe: move every other tick, twice as far (half the work, same pace).
     let mult = 1;
+    if (a.zone) {
+      // A crowd: every type walks at its own pace, no marching block.
+      moveArmy(s, a, DT, 0, flip);
+      refreshArmy(s, a, 1);
+      continue;
+    }
     if (far(a)) {
       if ((s.tick + a.id) % 2 !== 0) continue;
       mult = 2;
@@ -188,6 +194,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
   const enemy = s.foe[a.side];
   const ranged = inRange[a.side];
   const holdWhenEngaged = a.mode === 'attack';
+  const Z = a.zone;
   // Copy the area that can change (bounding box plus one tile) into the scratch buffers.
   const xa = Math.max(0, a.x0 - 1);
   const xb = Math.min(size - 1, a.x1 + 1);
@@ -225,7 +232,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
       const archerHold = !rout && holdWhenEngaged && ranged[i] > c.engagedEnemy;
       if (meleeHold && archerHold) continue;
       const sp = TERRAIN_SPEED[terrain[i]] * ROAD_SPEED[road[i]];
-      const inZone = !rout && d <= zone;
+      const inZone = !rout && (Z ? Z[i] < UNREACHABLE && d >= Z[i] - 0.01 : d <= zone);
       // Water and rock: near the enemy soldiers pack to full capacity and keep
       // tight; away from it they march loose, spread wide and stretch out.
       const flow = !rout && ranged[i] <= c.engagedEnemy;
@@ -263,7 +270,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
         }
       }
       const pull = flow ? c.cohesionPull * c.flowCohesion : c.cohesionPull;
-      const pace = rout ? routPace : Math.min(c.cohesionMax, Math.max(c.cohesionMin, 1 + ((d - marchMid) / marchDepth) * pull));
+      const pace = rout ? routPace : Z ? 1 : Math.min(c.cohesionMax, Math.max(c.cohesionMin, 1 + ((d - marchMid) / marchDepth) * pull));
 
       for (const k of live) {
         const L = a.layers[k];
@@ -281,7 +288,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
             const ny = y + NEIGHBOURS[q][1];
             if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
             const j = ny * size + nx;
-            if (F[j] > zone || enemy[j] > c.blockingEnemy) continue;
+            if ((Z ? !(Z[j] < UNREACHABLE) : F[j] > zone) || enemy[j] > c.blockingEnemy) continue;
             const diff = occ[i] - occ[j];
             if (diff <= 1) continue;
             const amt = Math.min(rem, (diff * 0.25) / room, v * 0.25);
@@ -298,7 +305,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
         // Share the step over every downhill neighbour by how steeply it
         // descends, so streams run wide; then give what did not fit to the
         // best ones in order.
-        let rem = Math.min(v, v * pace0 * sp * pace);
+        let rem = Math.min(v, v * (Z ? pace0 * KIND_SPEED[k] : pace0) * sp * pace);
         // A crowded tile pushes on into any less crowded downhill tile, so a
         // jam at a gathering point always drains.
         const press = Math.max(capHere, occ[i] - 2 * room);
@@ -419,8 +426,8 @@ export function refreshArmy(s: SimState, a: Army, grow: number): void {
   const F = a.field;
   const dust = cfg.army.dust;
   // Stragglers catch up once a second per band (bands take turns).
-  const straggler = (s.tick + a.id) % 10 === 0 ? cfg.army.straggler : 0;
-  const zone = zoneRadius(a);
+  const straggler = !a.zone && (s.tick + a.id) % 10 === 0 ? cfg.army.straggler : 0;
+  const zone = a.zone ? -1 : zoneRadius(a);
   const xa = Math.max(0, a.x0 - grow);
   const xb = Math.min(size - 1, a.x1 + grow);
   const ya = Math.max(0, a.y0 - grow);
@@ -558,65 +565,39 @@ export function recruit(s: SimState): void {
     spawnWorkers(s, side);
     if (alive >= st.cap || st.capitalHp <= 0) continue;
     // The rate is in recruit points; each type costs some points per soldier.
+    // Recruits appear at the capital and the kingdom's towns and forts (more
+    // at bigger towns) and walk out to wherever they are needed.
+    const host = garrisonOf(s, side);
+    if (!host) continue;
     const points = st.rate * DT;
-    let total = 0;
-    for (const a of s.armies) if (a.side === side && !a.garrison && !a.civilian) total += sp.shareWeights[a.share];
     const b = s.map.bases[side];
-    // Recruits come from the capital and the kingdom's towns: a band close to
-    // one is refilled where it stands; the further it is (and beyond the
-    // border), the more of its recruits must walk out from the nearest town.
-    const rp = cfg.replenish;
-    const homes: { x: number; y: number }[] = [b];
-    for (const t of s.structures) if (t.side === side && (t.kind === 'town' || t.kind === 'fort') && t.progress >= 1 && !t.rebel) homes.push(t);
-    const heal = s.healField[side];
-    const give = (a: Army, pts: number) => {
-      let w = 0;
-      for (let k = 0; k < K; k++) w += a.mix[k];
-      const mix = w > 0 ? a.mix : cfg.kinds.defaultMix;
-      if (w <= 0) for (let k = 0; k < K; k++) w += mix[k];
-      for (let k = 0; k < K; k++) {
-        if (mix[k] <= 0) continue;
-        const n = (pts * mix[k]) / w / KIND_COST[k];
-        let here = 0;
-        let from = b;
-        if (!a.garrison && a.hub >= 0) {
-          const d = heal[a.hub];
-          here = Math.min(1, Math.max(0, (rp.far - d) / (rp.far - rp.near)));
-          if (s.owner[a.hub] !== side) here *= rp.beyondBorder;
-          if (!s.supplied[side][a.hub]) here = 0;
-          if (here < 1) {
-            const hx = a.hub % size;
-            const hy = Math.floor(a.hub / size);
-            let bd = Infinity;
-            for (const p of homes) {
-              const dd = (p.x - hx) ** 2 + (p.y - hy) ** 2;
-              if (dd < bd) {
-                bd = dd;
-                from = p;
-              }
-            }
+    const homes: { x: number; y: number; w: number }[] = [];
+    if (st.founded) homes.push({ x: b.x, y: b.y, w: 1000 + st.courtPeople });
+    for (const t of s.structures)
+      if (t.side === side && (t.kind === 'town' || t.kind === 'fort') && t.progress >= 1 && !t.rebel && s.supplied[side][tileOf(s.map, t)])
+        homes.push({ x: t.x, y: t.y, w: t.kind === 'town' ? 100 + t.people : 300 });
+    if (!homes.length) homes.push({ x: b.x, y: b.y, w: 1 });
+    const wsum = homes.reduce((p, h) => p + h.w, 0);
+    let w = 0;
+    for (let k = 0; k < K; k++) w += host.mix[k];
+    const mix = w > 0 ? host.mix : cfg.kinds.defaultMix;
+    if (w <= 0) for (let k = 0; k < K; k++) w += mix[k];
+    for (let k = 0; k < K; k++) {
+      if (mix[k] <= 0) continue;
+      const n = (points * mix[k]) / w / KIND_COST[k];
+      for (const h of homes) {
+        const m = (n * h.w) / wsum;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const i = tileOf(s.map, { x: h.x + dx, y: h.y + dy });
+            host.layers[k][i] += m / 9;
+            include(host, i % size, Math.floor(i / size));
           }
-        }
-        if (here > 0) {
-          // Joining the band where it stands (it stays compact).
-          a.layers[k][a.hub] += n * here;
-          include(a, a.hub % size, Math.floor(a.hub / size));
-        }
-        if (here < 1)
-          // The rest set out from the nearest town and must march to the band.
-          for (let dy = -1; dy <= 1; dy++)
-            for (let dx = -1; dx <= 1; dx++) {
-              const i = tileOf(s.map, { x: from.x + dx, y: from.y + dy });
-              a.layers[k][i] += (n * (1 - here)) / 9;
-              include(a, i % size, Math.floor(i / size));
-            }
-        a.counts[k] += n;
-        a.count += n;
-        st.spawned += n;
       }
-    };
-    if (total <= 0) give(garrisonOf(s, side), points);
-    else for (const a of s.armies) if (a.side === side && !a.garrison && !a.civilian && a.share > 0) give(a, (points * sp.shareWeights[a.share]) / total);
+      host.counts[k] += n;
+      host.count += n;
+      st.spawned += n;
+    }
   }
 }
 
@@ -631,28 +612,19 @@ function spawnWorkers(s: SimState, side: Side): void {
   if (st.capitalHp <= 0) return;
   const cap = Math.max(w.minCap, st.people * w.capPerPerson);
   if (st.workers >= cap) return;
-  const bands = s.armies.filter((a) => a.side === side && a.civilian);
-  if (!bands.length) return;
+  const folk = s.armies.find((a) => a.side === side && a.civilian);
+  if (!folk) return;
   const size = s.map.size;
   const add = (x: number, y: number, n: number) => {
-    let best = bands[0];
-    let bd = Infinity;
-    for (const a of bands) {
-      const d = Math.hypot(a.x - x, a.y - y);
-      if (d < bd) {
-        bd = d;
-        best = a;
-      }
-    }
-    const i = best.hub >= 0 ? best.hub : tileOf(s.map, { x, y });
-    best.layers[KIND.WORKER][i] += n;
-    include(best, i % size, Math.floor(i / size));
-    best.counts[KIND.WORKER] += n;
-    best.count += n;
+    const i = tileOf(s.map, { x, y });
+    folk.layers[KIND.WORKER][i] += n;
+    include(folk, i % size, Math.floor(i / size));
+    folk.counts[KIND.WORKER] += n;
+    folk.count += n;
     st.workers += n;
   };
   const b = s.map.bases[side];
-  add(b.x + 1, b.y, w.capitalPerSecond * DT);
+  if (st.founded) add(b.x + 1, b.y, w.capitalPerSecond * DT);
   for (const t of s.structures) {
     if (t.side !== side || t.kind !== 'town' || t.progress < 1 || t.rebel) continue;
     if (!s.supplied[side][tileOf(s.map, t)]) continue;
@@ -718,7 +690,7 @@ export function applyCommand(s: SimState, cmd: Command): void {
     }
     case 'move': {
       const a = army(cmd.army);
-      if (!a) return;
+      if (!a || a.zone) return;
       a.x = cmd.x;
       a.y = cmd.y;
       a.mode = cmd.mode;

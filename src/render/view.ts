@@ -54,6 +54,11 @@ function hash01(n: number): number {
 }
 
 function armyRgb(a: Army): [number, number, number] {
+  // Crowds: soldiers in the kingdom's bright colour, civilians a pale tint of it.
+  if (a.zone) {
+    const c = ARMY_SHADES[a.side][0];
+    return a.civilian ? [Math.round(c[0] * 0.35 + 240 * 0.65), Math.round(c[1] * 0.35 + 228 * 0.65), Math.round(c[2] * 0.35 + 200 * 0.65)] : c;
+  }
   if (a.garrison) return GARRISON_RGB[a.side];
   const shades = ARMY_SHADES[a.side];
   return shades[(a.label - 1) % shades.length];
@@ -411,7 +416,8 @@ export class View {
     const z = cam.zoom;
     const ox = w / 2 - cam.x * z;
     const oy = h / 2 - cam.y * z;
-    const dots = z >= 5;
+    // Every soldier and civilian is drawn (a fair sample of them when zoomed out).
+    const dots = true;
     // Visible tile range.
     const vx0 = Math.max(0, Math.floor((0 - ox) / z) - 1);
     const vy0 = Math.max(0, Math.floor((0 - oy) / z) - 1);
@@ -430,7 +436,7 @@ export class View {
     ctx.drawImage(this.scarCanvas, 0, 0, size, size);
     ctx.drawImage(this.land, 0, 0, size, size);
     this.drawRoads(ctx, z);
-    ctx.globalAlpha = dots ? 0.3 : 1;
+    ctx.globalAlpha = z >= 5 ? 0.3 : 0.45;
     ctx.drawImage(this.heat, 0, 0, size, size);
     ctx.globalAlpha = 0.55 + 0.35 * Math.sin(time * 5);
     ctx.drawImage(this.front, 0, 0, size, size);
@@ -466,8 +472,9 @@ export class View {
       const st = s.sides[side];
       const sx = ox + b.x * z;
       const sy = oy + b.y * z;
+      // No capital until a town grows rich enough to become one: nothing at the landing place.
+      if (!st.founded) continue;
       if (!st.founded) {
-        // A camp of settlers, not yet a kingdom.
         const rc = Math.max(8, z * 1.6);
         ctx.font = `${Math.round(rc * 1.6)}px sans-serif`;
         ctx.textAlign = 'center';
@@ -565,7 +572,7 @@ export class View {
 
     // Army badges: size, what they are doing and where they are going.
     this.badges = [];
-    for (const a of s.armies) this.drawBadge(ctx, a, ox, oy, z, viewer, selected.has(a.id), time);
+    for (const a of s.armies) if (!a.zone) this.drawBadge(ctx, a, ox, oy, z, viewer, selected.has(a.id), time);
     for (const wb of s.wilds) this.drawWild(ctx, wb, ox, oy, z);
   }
 
@@ -1154,8 +1161,8 @@ export class View {
     const oy = h / 2 - cam.y * z;
     // Soldiers per mark: keep the mark count manageable however many are on screen.
     let visible = 0;
-    for (let y = vy0; y <= vy1; y++) for (let x = vx0; x <= vx1; x++) visible += s.tot[0][y * size + x] + s.tot[1][y * size + x];
-    const perDot = Math.max(1, visible / 25000, 3 / Math.max(1, z / 4));
+    for (let y = vy0; y <= vy1; y++) for (let x = vx0; x <= vx1; x++) visible += s.tot[0][y * size + x] + s.tot[1][y * size + x] + s.tot[2][y * size + x];
+    const perDot = Math.max(1, visible / (z >= 5 ? 25000 : 14000), 3 / Math.max(1, z / 4));
     const d = Math.max(1.5, Math.min(4.5, z / 6));
     // Mark size per type: swordsmen square, spearmen tall, archers small, cavalry wide.
     const shapeW = [d, d * 0.55, d * 0.75, d * 1.7, d * 0.6];
@@ -1208,7 +1215,7 @@ export class View {
               const m = Math.hypot(ex, ey) || 1;
               mx = ex / m;
               my = ey / m;
-            } else if (F[i] > zone && F[i] < UNREACHABLE) {
+            } else if (F[i] < UNREACHABLE && (a.zone ? !(a.zone[i] < UNREACHABLE && F[i] >= a.zone[i] - 0.01) : F[i] > zone)) {
               flowDir(F, size, x, y, dir);
               mx = dir[0];
               my = dir[1];

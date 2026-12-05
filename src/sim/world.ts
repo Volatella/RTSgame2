@@ -14,7 +14,6 @@ import { boxSum } from './grid';
 import { passable, tileOf } from './map';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState, type Structure } from './state';
 import { placeName, updateFortCover, updateLand } from './structures';
-import { applyCommand } from './armies';
 import { buildField } from './field';
 
 let infl: Float32Array[] = [new Float32Array(0)];
@@ -304,8 +303,6 @@ function updateCourt(s: SimState): void {
     st.capitalHp = cfg.capital.hp * Math.max(0.5, share);
     st.courtPeople = town.people;
     st.courtName = town.name;
-    const g = s.armies.find((a) => a.side === side && a.garrison);
-    if (g) applyCommand(s, { type: 'move', side, army: g.id, x: b.x, y: b.y, mode: 'attack' });
     const first = !st.founded;
     st.founded = true;
     s.events.push({ side, text: first ? `Your people have founded a kingdom: ${label} is the capital.` : `${label} is now your biggest town: the court moves there.`, x: b.x, y: b.y });
@@ -336,8 +333,6 @@ export function checkOutcome(s: SimState): void {
     s.home[side] = buildField(s.map, b.x, b.y);
     st.capitalHp = cfg.capital.hp * cfg.kingdom.newCapitalHp;
     st.capSiege = null;
-    const g = s.armies.find((a) => a.side === side && a.garrison);
-    if (g) applyCommand(s, { type: 'move', side, army: g.id, x: b.x, y: b.y, mode: 'attack' });
     s.events.push({ side, text: 'Your capital has fallen! The court moves to your biggest town.', x: b.x, y: b.y });
     for (const o of SIDES) if (o !== side) s.events.push({ side: o, text: `The capital of ${KINGDOM_NAMES[side]} has fallen! Their court flees to another town.`, x: b.x, y: b.y });
   }

@@ -7,7 +7,7 @@
 // town) and the generals carry them out. Any army can still be taken over:
 // select it and right-click.
 
-import { cfg, K, KINDS, TPS } from './sim/config';
+import { cfg, K, KIND, TPS } from './sim/config';
 import { createState, KINGDOM_NAMES, SIDES, type Army, type Side } from './sim/state';
 import { step } from './sim/sim';
 import { armyCentre, zoneRadius, type Command } from './sim/armies';
@@ -340,7 +340,6 @@ canvas.addEventListener('mousedown', (e) => {
     e.preventDefault();
     drag = { x: e.offsetX, y: e.offsetY, cx: cam.x, cy: cam.y };
   }
-  if (e.button === 0 && tool === 'none') boxStart = { x: e.offsetX, y: e.offsetY, add: e.shiftKey };
 });
 window.addEventListener('mouseup', (e) => {
   if (e.button === 1) drag = null;
@@ -360,8 +359,7 @@ canvas.addEventListener('click', (e) => {
     if (!e.shiftKey) setTool(tool);
     return;
   }
-  const hit = armyAt(e.offsetX, e.offsetY);
-  select(hit ? hit.id : null, e.shiftKey);
+
 });
 canvas.addEventListener('mouseup', (e) => {
   if (e.button !== 2) return;
@@ -406,7 +404,7 @@ function drawBox(): void {
 }
 
 /** The viewer's army under a screen point: its badge first, else the most soldiers nearby. */
-function armyAt(px: number, py: number): Army | null {
+export function armyAt(px: number, py: number): Army | null {
   for (let k = view.badges.length - 1; k >= 0; k--) {
     const b = view.badges[k];
     if (px >= b.x - 3 && px <= b.x + b.w + 3 && py >= b.y - 3 && py <= b.y + b.h + 3) return state.armies.find((a) => a.id === b.id) ?? null;
@@ -447,7 +445,6 @@ mini.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   keys.add(e.code);
-  const list = selectedArmies();
   switch (e.code) {
     case 'Space':
       paused = !paused;
@@ -469,31 +466,6 @@ window.addEventListener('keydown', (e) => {
     case 'Digit6':
       setTool(TOOLS[Number(e.code.slice(5)) - 1].tool);
       break;
-    case 'KeyL':
-      for (const a of list) order({ type: 'release', side: me, army: a.id });
-      break;
-    case 'KeyX':
-    case 'Delete':
-      for (const a of list) if (!a.garrison) order({ type: 'disband', side: me, army: a.id });
-      break;
-    case 'KeyF':
-      if (list[0]) lookAt(list[0]);
-      break;
-    case 'KeyQ':
-      selected.clear();
-      for (const a of myArmies()) if (!a.garrison) selected.add(a.id);
-      panelDirty = true;
-      break;
-    case 'Tab': {
-      e.preventDefault();
-      const field = myArmies().filter((x) => !x.garrison);
-      if (!field.length) break;
-      const k = field.findIndex((x) => x.id === list[0]?.id);
-      const next = field[(k + (e.shiftKey ? field.length - 1 : 1)) % field.length];
-      select(next.id);
-      lookAt(next);
-      break;
-    }
     case 'Home':
     case 'KeyM':
       showWholeMap();
@@ -537,7 +509,7 @@ const ICON = { town: '🏠', fort: '🏰', tower: '🗼' };
 
 /** The capital's name and health, or "Settlers' camp" before the first town. */
 function seat(st: { founded: boolean; courtName: string; capitalHp: number }): string {
-  if (!st.founded) return '⛺ Settlers';
+  if (!st.founded) return 'No capital yet';
   return `♜ ${st.courtName || 'Capital'} ${Math.ceil((st.capitalHp / cfg.capital.hp) * 100)}%`;
 }
 
@@ -572,36 +544,28 @@ function updateHud(): void {
     `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b> wounded</span>` +
     `<span title="Workers build forts, watchtowers and roads, and trade between towns">⚒ <b>${fmt(my.workers)}</b></span>` +
     `<span>🏠 <b>${towns(me)}</b> · 🏰 <b>${forts(me)}</b></span>` +
-    `<span title="Your capital is your biggest town; until the first town is built your people are a camp of settlers">${seat(my)}</span>`;
+    `<span title="Your capital is your biggest town; until one of your towns grows rich (2,000 people and a market) you have no capital">${seat(my)}</span>`;
 
-  const list = selectedArmies();
-  const sel = list[0];
+  // Your people: two crowds, no bands. Below, what needs them now.
   let html = '';
-  if (sel && list.length === 1) {
-    html += `<h3>${sel.garrison ? 'Garrison' : sel.warden ? `Wardens ${sel.label}` : `Army ${sel.label}`}: ${fmt(sel.count)} soldiers</h3>`;
-    html += `<div>${sel.manual ? '✋ ' : ''}${sel.doing}</div>`;
-    const r = routingShare(state, sel);
-    if (r > 0.05) html += `<div style="color:#ffb0a0">${Math.round(r * 100)}% are running</div>`;
-    html += `<div class="muted" style="margin:4px 0">${sel.counts.map((n, k) => (n >= 1 ? `${KIND_ICON[k]} ${KINDS[k].name} ${fmt(n)}` : '')).filter(Boolean).join('<br>')}</div>`;
-    html += `<div class="muted">Right-click the map to lead it yourself; it goes back to the generals a minute after it gets there.</div>`;
-    html += `<div style="margin-top:6px">`;
-    if (sel.manual) html += `<button data-act="release">Let it act alone (L)</button>`;
-    if (!sel.garrison) html += `<button data-act="disband">Send home (X)</button>`;
-    html += `<button data-act="look">Look (F)</button><button data-act="desel">Done</button></div>`;
-  } else if (list.length > 1) {
-    html += `<h3>${list.length} armies: ${fmt(list.reduce((p, a) => p + a.count, 0))} soldiers</h3>`;
-    html += `<div class="muted">Right-click: they spread into a line facing that way and fight what they meet. Shift+right-click: march straight through.</div>`;
-    html += `<div style="margin-top:6px"><button data-act="release">Let them act alone (L)</button><button data-act="desel">Done</button></div>`;
-  } else {
-    html += `<h3>Your armies</h3>`;
-    html += `<div class="muted" style="margin-bottom:4px">Your generals lead them. Give them goals with the buttons at the bottom, or click an army's badge to lead it yourself.</div>`;
+  const host = state.armies.find((a) => a.side === me && a.garrison);
+  const folk = state.armies.find((a) => a.side === me && a.civilian);
+  html += `<h3>Your people</h3>`;
+  if (host) {
+    const r = routingShare(state, host);
+    html += `<div class="army"><span><span class="swatch" style="background:${armyColor(host)}"></span>Soldiers<br><span class="muted">${host.counts.map((n, k) => (n >= 1 && k !== KIND.WORKER ? `${KIND_ICON[k]} ${fmt(n)}` : '')).filter(Boolean).join(' · ')}</span>${r > 0.05 ? `<br><span style="color:#ffb0a0">${Math.round(r * 100)}% running</span>` : ''}</span><b>${fmt(host.count)}</b></div>`;
   }
-  html += `<div style="margin-top:6px">`;
-  for (const a of myArmies().sort((p, q) => (p.garrison ? -1 : q.garrison ? 1 : p.label - q.label))) {
-    const name = a.garrison ? 'Garrison' : `${a.manual ? '✋ ' : ''}${a.warden ? 'Wardens' : 'Army'} ${a.label}`;
-    html += `<div class="army ${selected.has(a.id) ? 'sel' : ''}" data-id="${a.id}"><span><span class="swatch" style="background:${armyColor(a)}"></span>${name}<br><span class="muted">${a.doing}</span></span><b>${fmt(a.count)}</b></div>`;
-  }
-  html += `</div>`;
+  if (folk) html += `<div class="army"><span><span class="swatch" style="background:${armyColor(folk)}"></span>Civilians<br><span class="muted">build, farm, settle new land</span></span><b>${fmt(folk.count)}</b></div>`;
+  const needs = [...state.sides[me].needs].sort((p, q) => q.pri - p.pri);
+  const needRows = (civ: boolean) =>
+    needs
+      .filter((n) => n.civ === civ)
+      .slice(0, 7)
+      .map((n) => `<div class="army" data-need="${n.x},${n.y}"><span>${n.label}</span><span class="muted">${fmt(n.have)} / ${fmt(n.want)}</span></div>`)
+      .join('');
+  html += `<h3 style="margin-top:10px">Soldiers are needed at</h3>${needRows(false) || '<div class="muted">Nowhere: they guard the towns.</div>'}`;
+  html += `<h3 style="margin-top:10px">Civilians are busy</h3>${needRows(true) || '<div class="muted">Resting in the towns.</div>'}`;
+  html += `<div class="muted" style="margin-top:4px">People go where they are needed most, nearest first. Your attack and hold markers (keys 1 and 2) come before everything else.</div>`;
   const goals = state.sides[me].goals;
   html += `<h3 style="margin-top:10px">Your goals</h3>`;
   if (!goals.length) html += `<div class="muted">None. Press 1 (attack) or 2 (hold) and click the map.</div>`;
@@ -647,7 +611,7 @@ function updateHud(): void {
   html += `<h3 style="margin-top:10px">Your land</h3><div class="muted">🌾 food ${fmt(mf)} · ⛏ ore ${fmt(mo)} · 🌲 timber ${fmt(mt)}<br>Hover the map to see what a province holds.</div>`;
   html +=
     `<details style="margin-top:10px"><summary class="muted">Settings</summary>` +
-    `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my armies</label>` +
+    `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my soldiers and civilians</label>` +
     others.map((o) => `<label><input type="checkbox" data-ai="${o}" ${state.sides[o].ai ? 'checked' : ''}> ${KINGDOM_NAMES[o]} plays</label>`).join('') +
     `<label title="Big towns, far from the capital or cut off, may rise up"><input type="checkbox" data-rebels ${state.rebellion ? 'checked' : ''}> Towns may rebel</label>` +
     `<div class="muted">Seed ${seed} · ${VERSION}</div></details>`;
@@ -700,6 +664,13 @@ panel.addEventListener('click', (e) => {
     }
     return;
   }
+  const needRow = t.closest('[data-need]') as HTMLElement | null;
+  if (needRow?.dataset.need) {
+    const [nx, ny] = needRow.dataset.need.split(',').map(Number);
+    cam.x = nx;
+    cam.y = ny;
+    return;
+  }
   const row = t.closest('.army') as HTMLElement | null;
   if (row?.dataset.id) {
     const id = Number(row.dataset.id);
@@ -740,13 +711,13 @@ panel.addEventListener('change', (e) => {
 // ---------- Help ----------
 const TIPS = [
   'Your generals lead your armies on their own. You set goals: press <kbd>1</kbd> Attack here or <kbd>2</kbd> Hold here, then click the map.',
-  'Each coloured badge is an army: its number and how many soldiers. The dashed arrow shows where it is going.',
+  'There are no armies to click: every dot is a person. Your soldiers and your civilians flow on their own to wherever they are needed most (see the panel on the right).',
   'The glowing yellow line is the front, where the two sides are fighting. ⚔ marks a battle; its bar shows who has more soldiers there.',
   'The land is cut into provinces, each with its own food, ore and timber (hover the map to see). Land and towns 🏠 joined to your capital mean more recruits. Press <kbd>4</kbd> to order a town, <kbd>3</kbd> a fort.',
   'Towns farm the open plains round them and grow from village to town to city: more people, more recruits. Soldiers who stay at a fort strengthen it.',
   'Paths your soldiers walk a lot turn into tracks and then roads, and armies march faster on them.',
-  'Want to lead an army yourself? Click its badge, then right-click where it should go.',
-  'Brown ⚒ badges are workers: your people, out building villages, forts, watchtowers and roads. They run from enemies, so guard them.',
+  'Want soldiers somewhere? Put an Attack (1) or Hold (2) marker there: it comes before everything else.',
+  'Pale dots are civilians: they build villages, forts and watchtowers, settle new land and wear paths into roads. They run from enemies, so guard them.',
   'Places get names once people have lived there a while. Big towns far from the capital, or cut off, may rebel ✊: send soldiers to take them back.',
   'This is a kingdom, not a match: if your capital falls, the court moves to your biggest town. You only lose when you have no town left.',
 ];
@@ -763,8 +734,8 @@ function showTip(): void {
 function showControls(): void {
   help.className = '';
   help.innerHTML =
-    '<kbd>1</kbd>–<kbd>6</kbd> goals and buildings · <b>click</b> a badge to pick an army · <b>drag</b> a box for several · <b>right-click</b> lead them there · <kbd>L</kbd> hand back to the generals<br>' +
-    '<kbd>WASD</kbd>/arrows/edges pan · wheel zoom · <kbd>M</kbd> whole map · <kbd>Tab</kbd> next army · <kbd>Space</kbd> pause · <kbd>-</kbd>/<kbd>=</kbd> speed · click a message to look';
+    '<kbd>1</kbd>–<kbd>6</kbd> markers and buildings, then click the map · <b>right-click</b> or <kbd>Esc</kbd> put the tool down<br>' +
+    '<kbd>WASD</kbd>/arrows/edges pan · wheel zoom · <kbd>M</kbd> whole map · <kbd>Space</kbd> pause · <kbd>-</kbd>/<kbd>=</kbd> speed · click a message or a need to look';
 }
 showTip();
 
