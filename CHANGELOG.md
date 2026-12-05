@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.51: rulers on the map
+- Zoomed in, each kingdom's court shows its ruler's name under the town name.
+
 ## v0.10.50: rulers in the chronicle
 - The chronicle (C) lists every kingdom's ruler, when they took the throne and how many came before.
 

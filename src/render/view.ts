@@ -20,6 +20,7 @@ import { kindCfg, wildCentre } from '../sim/wild';
 import { drawTerrain, repaintTiles } from './terrainImage';
 import { Sky } from './sky';
 import { championTitle, type Champion } from '../sim/champions';
+import { rulerTitle } from '../sim/rulers';
 
 export interface Camera {
   /** Centre of the screen, in tile coordinates. */
@@ -624,6 +625,11 @@ export class View {
       if (st.courtName) {
         ctx.font = 'bold 11px sans-serif';
         ctx.fillText(st.courtName, sx, sy + r + 9);
+      }
+      if (st.ruler && z >= 2) {
+        ctx.font = '10px sans-serif';
+        ctx.fillStyle = '#e8d27a';
+        ctx.fillText(`👑 ${rulerTitle(st.ruler)}`, sx, sy + r + (st.courtName ? 22 : 9));
       }
       const frac = st.capitalHp / cfg.capital.hp;
       if (frac < 1) {
