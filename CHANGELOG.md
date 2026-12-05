@@ -2,6 +2,13 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.2: diagonal roads, calmer screen
+- **Roads run diagonally.** Staircase steps in a road are smoothed into straight diagonal lines.
+- **More roads.** Civilians wear paths four times as fast as soldiers, tracks and roads form at lower traffic, and with two or more towns some civilians haul goods to the biggest town. Roads now grow between towns.
+- **No more flickering people.** The dots drawn when zoomed out are a fixed sample that only changes in big steps, so people no longer blink in and out.
+- **The land tooltip stays out of the way.** It shows only when you rest the mouse for a moment, and disappears after a few seconds or as soon as you move.
+- **Death toned down.** There are fewer flashes, only some of the fallen stay on the ground (fainter, for 10 seconds), and battlefields leave brown churned ground instead of red.
+
 ## v0.10.1: battle artillery, and the fallen
 - **Artillery** is a new unit type. It's a slow crew that kingdoms start recruiting once they have a capital.
   - Each crew fires at the most crowded enemy spot within 8 tiles.

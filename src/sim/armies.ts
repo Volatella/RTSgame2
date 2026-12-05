@@ -190,7 +190,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
   const routPace = cfg.morale.routSpeed;
   const road = s.road;
   const traffic = s.traffic;
-  const pave = a.paving ? cfg.bands.pavingTraffic : 1;
+  const pave = a.paving ? cfg.bands.pavingTraffic : a.zone && a.civilian ? cfg.flow.civilianTraffic : 1;
   const enemy = s.foe[a.side];
   const ranged = inRange[a.side];
   const holdWhenEngaged = a.mode === 'attack';

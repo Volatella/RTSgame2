@@ -142,6 +142,16 @@ Built in 0.10.1 (user: "have battle artillery", "battle artillery should start h
   - Generals add 1 artillery to the recipe once founded.
 - View: shells on a high arc with a burst of fire and smoke; fallen soldiers leave bodies that fade over 30 s.
 
+Built in 0.10.2 (user: "let roads be diagonal"; "people keep flickering in and out of existence", "the tooltip for hovering over land never goes away", "death is TOO visualized"):
+- Roads: in the drawing, a road tile whose only two neighbours sit beside it and above or below it (a stair step) is dropped, so staircases draw as diagonals.
+- More roads:
+  - civilians make 4× traffic;
+  - tracks form at 1,500 traffic and roads at 7,000;
+  - civilians get a "haul" need (15% of them, priority 30) at the biggest town once there are two towns or more.
+- Dots: the zoomed-out sample size is rounded to a power of two.
+- Tooltip: shows after the mouse rests 0.8 s and hides after 4 s or on any move.
+- Deaths: at most 2 flashes per tile per tick; 30% of them leave a faint body for 10 s; scars are brown and fainter, and fade faster.
+
 ## Direction, 2026-12-05 night (user requests, to plan next)
 - "I kinda don't like how everything is built around these formations. Redesign all of it to be more free flowing", "particularly civilians"; "instead of 'settlers' as a class, have it all just be civilians whom are doing all the building"; "stop building the capital directly on spawn".
 - "I want to see each unit". "let roads be diagonal". "have battle artillery", "battle artillery should start having aoe". "make death more visual". "visualize the progression and development of the world more, instead of just having static icons". "add more things that can shift lines".

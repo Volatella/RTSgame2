@@ -1,6 +1,15 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.1, artillery and the fallen)
+## Where things stand (Phase 10: v0.10.2, diagonal roads, calmer screen)
+
+0.10.2:
+- view.ts `drawRoads` removes stair steps.
+- `flow.civilianTraffic` (used in moveArmy's `pave`), `flow.haulShare` and `pri.haul` (ai.ts).
+- `roads.trackAt` 1500 and `roadAt` 7000. Seed 12345 at minute 10: 1,266 track tiles and 279 road tiles.
+- The dot sample is a power of two.
+- main.ts `lastMove` gates the land tooltip.
+- Bodies are 30% of the flashes and last 10 s.
+
 
 0.10.1:
 - Artillery: `KIND.ARTILLERY` = 5. Every `vs` list has 6 entries. `splash` is set per kind.
