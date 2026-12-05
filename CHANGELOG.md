@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.24: war in the highlands too
+- **Kingdoms with soldiers to spare now march out even through mountain passes.** Their great marches now come before ordinary guard duty. Real emergencies near home (a breaking line, a besieged town, invaders) still come first.
+- Seed 12345 on Highlands: war now starts around minute 7, where before there was almost none by minute 14. **Every landscape now goes to war within the first 8 minutes or so.**
+
 ## v0.10.23: autumn leaves
 - **The forests turn red and gold in autumn,** fading in as the season comes and giving way to winter's frost. It's strongest on the Deep Forest landscape.
 
