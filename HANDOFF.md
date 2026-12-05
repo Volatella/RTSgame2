@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.37: `showEnd` puts `timelapseHtml()` beside the entries list (`.endrow`) and auto-plays it. The time-lapse CSS is now global (`.tl`, `.tlside`). Test the end screen by setting `rts.sides[me].fallen = true` in a dev build: setting `rts.outcome` stops ticks, and the check runs in `afterTick`.
+
 0.10.36: the frame loop steps the sim within `cfg.speed.frameBudgetMs` (30 ms; at least one tick); a backlog over 2 ticks is dropped and `behindAt` shows "(max)" in the top bar. Headless late game at 4×: about 21 ticks/s, 16 fps.
 
 0.10.35: four new TIPS (follow, chronicle, memorials and champions, bridges); F and C in the controls line.

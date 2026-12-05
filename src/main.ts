@@ -1061,7 +1061,7 @@ function showEnd(): void {
     `<div>${won ? 'You are the last kingdom standing.' : 'Your kingdom has fallen: no capital and no town left.'} It lasted until ${calendar(o.tick)}.</div>` +
     `<div class="muted">${summaryLine(state)}</div>` +
     chartsHtml() +
-    `<div class="clist endlist">${entriesHtml(state, SIDE_CSS, calendar, 12)}</div>` +
+    `<div class="endrow">${timelapseHtml()}<div class="clist endlist">${entriesHtml(state, SIDE_CSS, calendar, 12)}</div></div>` +
     `<div class="muted">RTS 2D ${VERSION} · seed ${seed}</div>` +
     `<button id="again">New kingdom</button><button id="look">Keep looking</button></div>`;
   document.getElementById('again')!.onclick = () => {
@@ -1069,7 +1069,11 @@ function showEnd(): void {
     location.search = params.toString();
   };
   document.getElementById('look')!.onclick = () => (endBox.hidden = true);
-  requestAnimationFrame(() => drawCharts(endBox, state, SIDE_CSS));
+  requestAnimationFrame(() => {
+    drawCharts(endBox, state, SIDE_CSS);
+    playTimelapse(endBox, state, SIDE_RGB, calendar);
+  });
+  endBox.querySelector('[data-tlplay]')?.addEventListener('click', () => playTimelapse(endBox, state, SIDE_RGB, calendar));
 }
 
 startUpdateCheck(document.getElementById('update')!);
