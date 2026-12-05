@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.49: rulers, src/sim/rulers.ts. `updateRulers` (once a second, after diplomacy) crowns a ruler when a side is founded, and a successor at `dies`. Names, sex, temper and reign length come from a hash of seed, side and reign, not s.rng. `temper(s, side)` returns multipliers from `cfg.rulers.tempers`, used in ai.ts `think` on attackStrength and campaignAtCap (attack), guardShare, reserveShare, campaignShare and expandNeed. Side state has `ruler` and `pastRulers` (hashed: reign, dies). main.ts shows 👑 above "Your people". Seed 12345: crowned at minute 7; first succession at minute 20. Known problem seen in the same run: courts move back and forth every 2–3 minutes (Redmarch Dunhaven ↔ Barbury ↔ Wynmere), cluttering the chronicle; courtMoveMargin may want raising (the user should decide).
+
 0.10.48: chronicle entries for champion deaths carry `grave` (the champion's title); view `drawGraves` at z ≥ 2, names at z ≥ 3.5.
 
 0.10.47: news log. main.ts `newsLog` (filled by `toast`, capped at `cfg.ui.newsLogSize`), `#log` panel, `toggleLog` (L key, 📰 button), click to look.

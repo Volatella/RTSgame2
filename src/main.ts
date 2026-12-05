@@ -998,6 +998,7 @@ const TIPS = [
   'Places get names once people have lived there a while. Big towns far from the capital, or cut off, may rebel ✊: send soldiers to take them back.',
   'This is a kingdom, not a match: if your capital falls, the court moves to your biggest town. You only lose when you have no town left.',
   'Press <kbd>F</kbd> (or 🎥) and the camera follows the action on its own: battles, sieges, champions. Pan or zoom to take over again.',
+  'Each kingdom has a King or Queen (👑 at the top of the side panel). A bold ruler sends the generals to attack sooner; a wary one keeps more soldiers home; a builder takes new land. Rulers die and heirs take the throne.',
   'Missed a message? Press <kbd>L</kbd> (or 📰) for the news log: every message so far, newest first. Click one to look.',
   'Press <kbd>C</kbd> (or 📜) for the chronicle: every battle, siege and champion so far, charts of each kingdom, and a time-lapse of who held the land.',
   'Great battles leave a named memorial stone on the map, and a cross on the minimap. Champions ⭐ rise in them and lift the soldiers round them.',
