@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.42: no more soldiers stuck in lakes
+- Fixed: recruits from a town on a lakeshore could appear on a water tile and stay there for good, cut off from supply and slowly dying. Recruits and workers now appear only on dry land, and any soldiers pushed into the water at a crowded shore wade back out.
+
 ## v0.10.41: waystations
 - **Workers raise waystations** (small tents in the kingdom's colour) on roads near soldiers who are getting far from towns. A waystation counts as a place of supply and healing, so armies fighting deep in enemy land stay fed and hit harder, and their wounded heal closer to the front.
 - Each kingdom has at most 4. **Enemies who reach a waystation burn it** (you get a warning), and it smokes for a while.
