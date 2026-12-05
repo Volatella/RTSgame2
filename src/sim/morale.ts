@@ -13,7 +13,7 @@
 import { cfg, DT, K } from './config';
 import { lossRatio } from './combat';
 import { boxSum } from './grid';
-import { nearFoes } from './combat';
+import { nearFoes, nearTot } from './combat';
 import { SIDES, type Side, type SimState } from './state';
 
 /** Morale carried (morale x soldiers) and soldiers moved, per side per tile, during movement. */
@@ -92,8 +92,9 @@ export function updateMorale(s: SimState): void {
   const engaged = cfg.army.engagedEnemy;
   const blocking = cfg.army.blockingEnemy;
   for (const side of SIDES) {
-    boxSum(s.tot[side], near[side], size, 1);
-    // Foes within one tile: the same sum fight() made this tick.
+    // Own soldiers and foes within one tile: the same sums fight() made this tick.
+    if (nearTot.length === 3 && nearTot[side].length === N) near[side].set(nearTot[side]);
+    else boxSum(s.tot[side], near[side], size, 1);
     if (nearFoes.length === 3 && nearFoes[side].length === N) nearFoe[side].set(nearFoes[side]);
     else boxSum(s.foe[side], nearFoe[side], size, 1);
   }
