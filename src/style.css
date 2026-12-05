@@ -1,7 +1,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font: 13px/1.35 system-ui, sans-serif; color: #eee; user-select: none; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: default; }
 #game.placing { cursor: crosshair; }
-#topbar { position: fixed; top: 0; left: 0; right: 0; padding: 6px 10px; background: rgba(15,15,15,0.82); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12.5px; white-space: nowrap; pointer-events: none; }
+#topbar { position: fixed; top: 0; left: 0; right: 0; padding: 6px 10px; background: rgba(15,15,15,0.82); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12.5px; white-space: nowrap; pointer-events: none; }
 #topbar .red { color: #ff7a6a; } #topbar .blue { color: #7aa8ff; } #topbar b { color: #fff; }
 #panel { position: fixed; top: 40px; right: 8px; width: 240px; background: rgba(15,15,15,0.85); border: 1px solid #333; border-radius: 6px; padding: 8px; max-height: calc(100% - 60px); overflow-y: auto; }
 #panel h3 { margin: 4px 0 6px; font-size: 14px; }

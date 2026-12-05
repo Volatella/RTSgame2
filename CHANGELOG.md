@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.25: tidier top bar
+- The chronicle (📜) and follow-camera (🎥) buttons are now just icons, so the top bar fits on one line on a normal-width screen. The follow button lights up while it is on.
+
 ## v0.10.24: war in the highlands too
 - **Kingdoms with soldiers to spare now march out even through mountain passes.** Their great marches now come before ordinary guard duty. Real emergencies near home (a breaking line, a besieged town, invaders) still come first.
 - Seed 12345 on Highlands: war now starts around minute 7, where before there was almost none by minute 14. **Every landscape now goes to war within the first 8 minutes or so.**
