@@ -122,6 +122,8 @@ export class View {
   land: HTMLCanvasElement;
   private landCtx: CanvasRenderingContext2D;
   private landImg: ImageData;
+  /** Bridge tiles, drawn over the army colours. */
+  private bridges: number[] = [];
   private scarCanvas: HTMLCanvasElement;
   private scarCtx: CanvasRenderingContext2D;
   private scarImg: ImageData;
@@ -158,6 +160,7 @@ export class View {
   constructor(private s: SimState) {
     const size = s.map.size;
     this.terrain = drawTerrain(s.map);
+    for (let i = 0; i < s.map.terrain.length; i++) if (s.map.terrain[i] === T.BRIDGE) this.bridges.push(i);
     // Autumn leaves: every forest tile in a warm colour, faded in during autumn.
     {
       const c = document.createElement('canvas');
@@ -508,7 +511,10 @@ export class View {
     if (this.s.cleared.length) {
       repaintTiles(this.terrain, this.s.map, this.s.cleared);
       const ag = this.autumn.getContext('2d')!;
-      for (const i of this.s.cleared) ag.clearRect(i % size, Math.floor(i / size), 1, 1);
+      for (const i of this.s.cleared) {
+        ag.clearRect(i % size, Math.floor(i / size), 1, 1);
+        if (this.s.map.terrain[i] === T.BRIDGE && !this.bridges.includes(i)) this.bridges.push(i);
+      }
       this.s.cleared.length = 0;
     }
     ctx.imageSmoothingEnabled = z < 4;
@@ -541,6 +547,7 @@ export class View {
     ctx.globalAlpha = 0.55 + 0.35 * Math.sin(time * 5);
     ctx.drawImage(this.front, 0, 0, size, size);
     ctx.globalAlpha = 1;
+    this.drawBridges(ctx, z);
     this.sky.drawClouds(ctx, s, vx0, vy0, vx1 + 1, vy1 + 1);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -957,6 +964,58 @@ export class View {
         }
       }
     }
+  }
+
+  /** Bridges, on top of the army colours so they always show: planks between two rails. */
+  private drawBridges(ctx: CanvasRenderingContext2D, z: number): void {
+    if (!this.bridges.length) return;
+    const size = this.s.map.size;
+    const ter = this.s.map.terrain;
+    ctx.fillStyle = '#a27a4a';
+    for (const i of this.bridges) ctx.fillRect(i % size, Math.floor(i / size), 1, 1);
+    if (z < 4) return;
+    ctx.strokeStyle = 'rgba(60,40,20,0.55)';
+    ctx.lineWidth = 0.07;
+    ctx.beginPath();
+    for (const i of this.bridges) {
+      const x = i % size;
+      const y = Math.floor(i / size);
+      for (let q = 1; q < 4; q++) {
+        ctx.moveTo(x, y + q / 4);
+        ctx.lineTo(x + 1, y + q / 4);
+      }
+    }
+    ctx.stroke();
+    // Rails along the sides open to the water.
+    const wet = (x: number, y: number) => {
+      if (x < 0 || y < 0 || x >= size || y >= size) return false;
+      const v = ter[y * size + x];
+      return v === T.RIVER || v === T.FORD || v === T.WATER;
+    };
+    ctx.strokeStyle = '#4a3420';
+    ctx.lineWidth = 0.12;
+    ctx.beginPath();
+    for (const i of this.bridges) {
+      const x = i % size;
+      const y = Math.floor(i / size);
+      if (wet(x - 1, y)) {
+        ctx.moveTo(x + 0.06, y);
+        ctx.lineTo(x + 0.06, y + 1);
+      }
+      if (wet(x + 1, y)) {
+        ctx.moveTo(x + 0.94, y);
+        ctx.lineTo(x + 0.94, y + 1);
+      }
+      if (wet(x, y - 1)) {
+        ctx.moveTo(x, y + 0.06);
+        ctx.lineTo(x + 1, y + 0.06);
+      }
+      if (wet(x, y + 1)) {
+        ctx.moveTo(x, y + 0.94);
+        ctx.lineTo(x + 1, y + 0.94);
+      }
+    }
+    ctx.stroke();
   }
 
   private drawRuins(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number): void {

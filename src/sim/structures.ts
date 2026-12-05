@@ -23,7 +23,7 @@ import { cfg, DT, KIND, T, TPS } from './config';
 import { KIND_WORDS, passable, tileOf } from './map';
 import { nextFloat } from './rng';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState, type Structure, type StructureKind } from './state';
-import { chronicle } from './chronicle';
+import { chronicle, nearPlace } from './chronicle';
 
 /** Per tile, the level (1..3) of the best finished fort of each side covering it; 0 none. Rebuilt with territory. */
 export let fortCover: Uint8Array[] = SIDES.map(() => new Uint8Array(0));
@@ -356,13 +356,96 @@ export function updateLand(s: SimState, supplied: (side: Side, i: number) => boo
   const fade = Math.pow(1 - rc.fadePerSecond, secs);
   const tr = s.traffic;
   const road = s.road;
+  const ter = s.map.terrain;
+  const bc = cfg.bridges;
   for (let i = 0; i < N; i++) {
     const v = tr[i];
     if (v <= 0) continue;
     if (v >= rc.roadAt) road[i] = 2;
     else if (v >= rc.trackAt && road[i] < 1) road[i] = 1;
     tr[i] = v * fade;
+    // A busy crossing of a river, in land a kingdom holds in peace, is bridged.
+    if (v >= bc.trafficAt && (ter[i] === T.RIVER || ter[i] === T.FORD)) {
+      const side = s.owner[i];
+      if (side >= 0 && s.foe[side][i] <= 0 && bridgeable(s, i)) buildBridge(s, i, side as Side);
+    }
   }
+}
+
+const wet = (t: number) => t === T.RIVER || t === T.FORD || t === T.BRIDGE || t === T.WATER;
+const AXES = [
+  [1, 0],
+  [0, 1],
+  [1, 1],
+  [1, -1],
+] as const;
+
+/**
+ * A bridge goes on from a road or a bridge already there (so it grows out
+ * from a bank, tile by tile), and only where the river is narrow: dry land on
+ * both sides, along some line through the tile, within maxSpan tiles.
+ */
+function bridgeable(s: SimState, i: number): boolean {
+  const size = s.map.size;
+  const ter = s.map.terrain;
+  const x = i % size;
+  const y = Math.floor(i / size);
+  let joined = false;
+  for (let dy = -1; dy <= 1 && !joined; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if ((dx || dy) && nx >= 0 && ny >= 0 && nx < size && ny < size) {
+        const j = ny * size + nx;
+        if (ter[j] === T.BRIDGE || (s.road[j] > 0 && !wet(ter[j]))) {
+          joined = true;
+          break;
+        }
+      }
+    }
+  if (!joined) return false;
+  const span = cfg.bridges.maxSpan;
+  for (const [ax, ay] of AXES) {
+    let n = 1;
+    let banks = 0;
+    for (const dir of [1, -1]) {
+      for (let k = 1; k <= span; k++) {
+        const nx = x + ax * k * dir;
+        const ny = y + ay * k * dir;
+        if (nx < 0 || ny < 0 || nx >= size || ny >= size) break;
+        const tt = ter[ny * size + nx];
+        if (!wet(tt)) {
+          if (tt !== T.MOUNTAIN) banks++;
+          break;
+        }
+        n++;
+      }
+    }
+    if (banks === 2 && n <= span) return true;
+  }
+  return false;
+}
+
+/** Turn a river tile into a bridge; the first one at a crossing goes in the chronicle. */
+function buildBridge(s: SimState, i: number, side: Side): void {
+  const size = s.map.size;
+  const x = i % size;
+  const y = Math.floor(i / size);
+  const R = cfg.bridges.sameCrossing;
+  let old = false;
+  for (let yy = Math.max(0, y - R); yy <= Math.min(size - 1, y + R) && !old; yy++)
+    for (let xx = Math.max(0, x - R); xx <= Math.min(size - 1, x + R); xx++)
+      if (s.map.terrain[yy * size + xx] === T.BRIDGE) {
+        old = true;
+        break;
+      }
+  s.map.terrain[i] = T.BRIDGE;
+  s.road[i] = Math.max(s.road[i], 1);
+  s.cleared.push(i);
+  if (old) return;
+  const place = nearPlace(s, x + 0.5, y + 0.5);
+  chronicle(s, 'town', `${KINGDOM_NAMES[side]} bridges the river ${place ? `near ${place}` : 'in the wilds'}.`, x + 0.5, y + 0.5, side);
+  s.events.push({ side, text: `Our people have bridged the river ${place ? `near ${place}` : 'in the wilds'}: soldiers cross there quickly now.`, x: x + 0.5, y: y + 0.5 });
 }
 
 /** Mark the tiles each side's finished forts cover, with the best fort level. */

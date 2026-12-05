@@ -56,7 +56,7 @@ const state = loaded ? loaded.state : createState({ seed, ai: startAi, rebellion
 if (!loaded && params.has('warp')) for (let i = Number(params.get('warp')) * TPS; i > 0; i--) step(state);
 const view = new View(state);
 // In development, the state is on window.rts for poking at from the browser console.
-if (import.meta.env.DEV) (window as unknown as { rts: typeof state }).rts = state;
+if (import.meta.env.DEV) Object.assign(window, { rts: state, rtsView: view });
 if (loaded) setTimeout(() => toast(`Welcome back: ${loaded.label}.${loaded.version !== VERSION ? ` (Saved with ${loaded.version}; this is ${VERSION}, so some things may differ.)` : ''}`), 400);
 else if (loadSlot) setTimeout(() => toast('That saved game could not be found: a new game has begun.'), 400);
 if (!loaded) {
