@@ -2,6 +2,19 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.16: beasts of the wild
+- **Beasts make dens in the deep wild,** far from every town but within reach of one, from about minute 6. You're warned when a den appears, and it goes in the chronicle. There are three breeds:
+
+  | Breed | Den | What they're like |
+  | --- | --- | --- |
+  | 🐺 Wolves | deep forest | fast and many, but weak |
+  | 👹 Trolls | wild hills | slow, very tough, hit hard |
+  | 🐉 Wyrms | wild hills (rare) | few, but each one is a terror |
+- **They raid towns like bandits, but eat the people they take** (nobody joins them), and they never take a town over.
+- They breed back at their den (🕳 on the map), and slink home when soldiers outnumber them three to one.
+- A den hunted down is recorded in the chronicle.
+- Up to three dens at once.
+
 ## v0.10.15: the living sky
 - **Day and night.** A day lasts two and a half minutes of game time. Dusk glows orange, then night falls and **towns and capitals light their lamps**: warm, flickering glows that grow with the town.
 - **Cloud shadows** drift slowly across the land.

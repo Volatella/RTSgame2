@@ -656,13 +656,13 @@ export class View {
     ctx.font = '16px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(wb.kind === 'bandit' ? '⛺' : '☠', hx, hy);
+    ctx.fillText(wb.kind === 'bandit' ? '⛺' : wb.kind === 'monster' ? '🕳' : '☠', hx, hy);
     if (wb.count < 1) return;
     const c = wildCentre(this.s, wb);
     const sx = ox + c.x * z;
     const sy = oy + c.y * z;
     const n = wb.count >= 1000 ? `${(wb.count / 1000).toFixed(1)}k` : `${Math.round(wb.count)}`;
-    const text = `${kindCfg(wb.kind).symbol} ${n}`;
+    const text = `${kindCfg(wb.kind, wb.breed).symbol} ${n}`;
     ctx.font = 'bold 12px sans-serif';
     const bw = ctx.measureText(text).width + 12;
     const bh = 19;
@@ -679,7 +679,7 @@ export class View {
       ctx.font = '11px sans-serif';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      const line = `${kindCfg(wb.kind).name}: ${wb.doing}`;
+      const line = `${kindCfg(wb.kind, wb.breed).name}: ${wb.doing}`;
       const lw = ctx.measureText(line).width;
       if (this.claim(sx - lw / 2, sy + bh / 2 + 3, lw, 12)) {
         ctx.strokeText(line, sx, sy + bh / 2 + 9);

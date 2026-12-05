@@ -70,7 +70,7 @@ export function hashState(s: SimState): string {
   for (const w of s.wilds) {
     h = mixU32(h, w.id);
     h = mixBytes(h, w.layer);
-    for (const v of [w.x, w.y, w.homeX, w.homeY, w.from, w.raid]) h = mixF64(h, v);
+    for (const v of [w.x, w.y, w.homeX, w.homeY, w.from, w.raid, w.breed]) h = mixF64(h, v);
   }
   if (s.outcome) h = mixU32(mixU32(h, s.outcome.winner), s.outcome.tick);
   return h.toString(16).padStart(8, '0');

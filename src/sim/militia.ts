@@ -106,7 +106,7 @@ export function militiaFight(s: SimState, dmg: Float32Array[][]): void {
     if (hasWild)
       for (const w of s.wilds) {
         if (w.x0 > w.x1 || w.x1 < x0 || w.x0 > x1 || w.y1 < y0 || w.y0 > y1) continue;
-        const wc = kindCfg(w.kind);
+        const wc = kindCfg(w.kind, w.breed);
         for (let y = Math.max(y0, w.y0); y <= Math.min(y1, w.y1); y++)
           for (let x = Math.max(x0, w.x0); x <= Math.min(x1, w.x1); x++) {
             const j = y * size + x;
