@@ -31,13 +31,30 @@ export function weather(tick: number): { rain: number; snow: number } {
   return season === 3 ? { rain: 0, snow: strength } : { rain: strength, snow: 0 };
 }
 
-/** How the weather now scales marching speed and missile damage (1 in fair weather). */
-export function weatherEffect(tick: number): { move: number; ranged: number } {
+/**
+ * Morning fog: 0 none, up to 1 thick. On some days (weather.fogChance) a fog
+ * lies over the land from before dawn into the morning (between fogFrom and
+ * fogTo of the day, where 0 is noon and 0.5 midnight; see sky.daySeconds).
+ */
+export function fog(tick: number): number {
+  const k = cfg.sky;
+  const w = cfg.weather;
+  const t = tick / TPS / k.daySeconds + k.startHour;
+  const p = t - Math.floor(t);
+  if (p < w.fogFrom || p > w.fogTo) return 0;
+  // Days start at noon: a morning belongs to the day that began the noon before.
+  if (hash01(Math.floor(t) * 31 + 17) >= w.fogChance) return 0;
+  return Math.sin(((p - w.fogFrom) / (w.fogTo - w.fogFrom)) * Math.PI) * (0.6 + 0.4 * hash01(Math.floor(t) * 29 + 3));
+}
+
+/** How the weather now scales marching speed, missile damage and missile range (1 in fair weather). */
+export function weatherEffect(tick: number): { move: number; ranged: number; range: number } {
   const w = cfg.weather;
   const { rain, snow } = weather(tick);
   return {
     move: 1 - (1 - w.rainMove) * rain - (1 - w.snowMove) * snow,
     ranged: 1 - (1 - w.rainRanged) * rain - (1 - w.snowRanged) * snow,
+    range: 1 - (1 - w.fogRange) * fog(tick),
   };
 }
 
@@ -58,6 +75,9 @@ export function updateWeatherNews(s: SimState): void {
   }
   if (now.rain >= at && was.rain < at)
     for (const side of SIDES) s.events.push({ side, text: 'Heavy rain sweeps the land: bowstrings slacken, the roads turn to mud and the rivers flood (only bridges cross them easily).', x, y: x });
+  const fa2 = cfg.weather.fogNewsAt;
+  if (fog(s.tick) >= fa2 && fog(s.tick - TPS) < fa2)
+    for (const side of SIDES) s.events.push({ side, text: 'A thick morning fog lies over the land: archers and catapults cannot see far.', x, y: x });
   if (now.snow >= at && was.snow < at)
     for (const side of SIDES) s.events.push({ side, text: 'A snowstorm blows in: marching is slow and arrows fly short.', x, y: x });
 }
