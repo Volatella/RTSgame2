@@ -61,6 +61,14 @@ export function foeBounds(s: SimState, side: Side): Int32Array | undefined {
 
 /** Soldiers per tile per side, in total and per unit type, and each side's foes per tile. */
 let cleared = new Uint8Array(0);
+/** Per side, the box the contact counts were last kept in (outside it they are all zero). */
+const conRect = SIDES.map(() => new Int32Array(4));
+let conOf: SimState | null = null;
+/** Rows [y0, y1] that can hold this side's soldiers. */
+function rowsOf(s: SimState, side: Side, size: number): [number, number] {
+  const b = totBounds(s, side);
+  return b ? [b[1], b[3]] : [0, size - 1];
+}
 
 export function sumArmies(s: SimState): void {
   const size = s.map.size;
@@ -234,15 +242,32 @@ export function fight(s: SimState): void {
   resetHits(N);
 
   // How long each side has been in contact on each tile (for charges).
+  // Counts are only kept where the side stands: its box now, and its box last time (to zero).
+  if (conOf !== s) {
+    conOf = s;
+    for (const side of SIDES) conRect[side].set([0, 0, size - 1, size - 1]);
+  }
   for (const side of SIDES) {
     const con = s.contact[side];
     const mine = s.tot[side];
     const nearE = near[side];
-    for (let i = 0; i < N; i++) {
-      if (mine[i] > 0 && nearE[i] > cfg.army.engagedEnemy) {
-        if (con[i] < 65535) con[i]++;
-      } else con[i] = 0;
+    const b = totBounds(s, side);
+    const r = conRect[side];
+    let x0 = 0, y0 = 0, x1 = size - 1, y1 = size - 1;
+    if (b) {
+      x0 = Math.min(r[0], b[0]);
+      y0 = Math.min(r[1], b[1]);
+      x1 = Math.max(r[2], b[2]);
+      y1 = Math.max(r[3], b[3]);
     }
+    for (let y = y0; y <= y1; y++)
+      for (let i = y * size + x0, e = y * size + x1; i <= e; i++) {
+        if (mine[i] > 0 && nearE[i] > cfg.army.engagedEnemy) {
+          if (con[i] < 65535) con[i]++;
+        } else con[i] = 0;
+      }
+    if (b) r.set(b);
+    else r.set([0, 0, size - 1, size - 1]);
   }
 
   const hitD = new Float64Array(K);
@@ -258,7 +283,8 @@ export function fight(s: SimState): void {
     const sNear = cfg.supply.near;
     const sFar = cfg.supply.far;
     const sPen = cfg.supply.penalty;
-    for (let y = 0; y < size; y++) {
+    const [ry0, ry1] = rowsOf(s, side, size);
+    for (let y = ry0; y <= ry1; y++) {
       for (let x = 0; x < size; x++) {
         const i = y * size + x;
         const a = mine[i];
@@ -308,7 +334,7 @@ export function fight(s: SimState): void {
       const shooters = mineK[k];
       boxSum(foes, inRange, size, R, foeBounds(s, side));
       const enR = inRange;
-      for (let y = 0; y < size; y++) {
+      for (let y = ry0; y <= ry1; y++) {
         for (let x = 0; x < size; x++) {
           const i = y * size + x;
           const n = shooters[i];

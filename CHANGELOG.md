@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.94: faster again
+- Fighting, charges and supply losses now only look at the ground where armies stand. Same results, late game about 15.8 ms a tick (from 16.4).
+
 ## v0.10.93: faster again
 - Crowding and morale bookkeeping now only look at the ground where armies stand. Same results, late game about 16.4 ms a tick (from 17.8).
 

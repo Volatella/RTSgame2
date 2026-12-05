@@ -234,7 +234,11 @@ export function cutOffLosses(s: SimState): void {
     const tot = s.tot[side];
     const lrs = lossRatio[side];
     const heal = s.healField[side];
-    for (let i = 0; i < N; i++) {
+    // Only the rows of the side's box can hold its soldiers.
+    const b = totBounds(s, side);
+    const i0 = b ? Math.max(0, b[1]) * s.map.size : 0;
+    const i1 = b ? Math.min(N, (b[3] + 1) * s.map.size) : N;
+    for (let i = i0; i < i1; i++) {
       if (tot[i] <= 0) continue;
       // Far from a depot: attrition (disease, hunger, desertion), growing with the distance.
       // Horsemen live off the land: cavalry take cavalryAttrition of it (so raids can get there and back).
