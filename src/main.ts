@@ -1047,6 +1047,15 @@ function updateChronicle(): void {
     heroes.innerHTML = state.champions.length
       ? `<b>⭐ Living champions</b><br>${state.champions.map((c) => `<span style="color:${SIDE_CSS[c.side]}">${championTitle(c)}</span> <span class="muted">${c.battles} battle${c.battles === 1 ? '' : 's'}, ${c.doing.toLowerCase()}</span>`).join('<br>')}`
       : '<span class="muted">⭐ No champions live. They rise in great battles.</span>';
+  const thrones = SIDES.filter((sd) => state.sides[sd].ruler);
+  if (heroes && thrones.length)
+    heroes.innerHTML += `<div style="margin-top:8px"><b>👑 Rulers</b><br>${thrones
+      .map((sd) => {
+        const r = state.sides[sd].ruler!;
+        const past = state.sides[sd].pastRulers?.length ?? 0;
+        return `<span style="color:${SIDE_CSS[sd]}">${rulerTitle(r)}</span> <span class="muted">of ${KINGDOM_NAMES[sd]}, since ${calendar(r.since)}${past ? `, after ${past} before` : ''}${state.sides[sd].fallen ? ' (fallen)' : ''}</span>`;
+      })
+      .join('<br>')}</div>`;
   const gb = document.getElementById('greatb');
   if (gb) gb.innerHTML = greatBattlesHtml(state, SIDE_CSS, calendar);
   const list = document.getElementById('clist');

@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.50: rulers in the chronicle
+- The chronicle (C) lists every kingdom's ruler, when they took the throne and how many came before.
+
 ## v0.10.49: rulers
 - **Every kingdom has a King or Queen**, crowned when the kingdom is founded and shown at the top of the side panel (hover for what they are like). Each has a temperament that leans their generals:
   - **Bold**: attacks sooner and at worse odds, marches on cities early, keeps fewer guards.
