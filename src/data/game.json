@@ -412,6 +412,17 @@
     "hauntSize": 60,
     "hauntPerLevel": 40
   },
+  "sound": {
+    "//": "Synthesised placeholder sound. volume: master. The battle din (din) is full when dinFull soldiers are fighting on screen, with clangs of steel at clash. rain and wind follow the weather. cue: loudness of horns, bells, fanfares and drums; the same cue repeats at most every cueGapSeconds.",
+    "volume": 0.5,
+    "din": 0.3,
+    "dinFull": 400,
+    "clash": 0.05,
+    "rain": 0.12,
+    "wind": 0.15,
+    "cue": 0.35,
+    "cueGapSeconds": 3
+  },
   "save": {
     "//": "The browser keeps one game you save by hand and an autosave, made every autosaveSeconds of real time while the game runs.",
     "autosaveSeconds": 120

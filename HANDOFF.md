@@ -1,6 +1,17 @@
 # Handoff
 
-## Where things stand (overnight roadmap 6/7 done: v0.10.18, save and load)
+## Where things stand (overnight roadmap 7/7 done: v0.10.19, sound)
+
+0.10.19 (PLAN.md "Overnight roadmap" 7):
+- src/sound.ts `Sound`:
+  - an AudioContext is made on the first pointerdown or keydown;
+  - one looping noise buffer feeds three filtered gains: battle din (bandpass), rain (highpass) and wind (lowpass);
+  - `ambience(fighting, rain, snow, running)` runs every 250 ms from `frame`, where `fighting` = soldiers on tiles in `s.contact` within the camera view (sampled, scaled down when zoomed out), and clangs are scheduled by intensity;
+  - `cue()` plays synthesised notes (horn, bell, fanfare, drum, alarm), at most once per `cueGapSeconds`;
+  - `cueFor(text)` maps news text (my side's events in `afterTick`) to cues.
+- Numbers are in game.json `sound`. Mute is in localStorage `rts2d.mute`.
+- #topbar has `pointer-events: none` (so edge panning works through it), so the 📜 button from v0.10.14 never got clicks. `.btn` now has `pointer-events: auto`, the handler listens to `pointerdown` (the bar is rebuilt every 300 ms), and the buttons sit at the left so they can't wrap off a narrow screen.
+
 
 0.10.18 (PLAN.md "Overnight roadmap" 6):
 - src/save.ts saves to IndexedDB `rts2d`, store `saves`, keys `manual` and `auto`. The record is `{ when, version, label, me, state }`, where `state` is the SimState structured-cloned as is (typed arrays included) with `fields`, `events`, `cleared` and `shocks` emptied. A summary sits in localStorage `rts2d.save.<slot>` for the buttons.
