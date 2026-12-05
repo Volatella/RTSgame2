@@ -528,6 +528,8 @@
     "campaignShare": 0.45,
     "//soldierOverfull": "A soldiers' need costs up to this many times fullCost more once overfull (civilians: 1.5), so idle soldiers leave crowded posts for far needs.",
     "soldierOverfull": 3,
+    "//soldierHaveMargin": "Soldiers within this many tiles beyond a soldiers' need's patch count as already there (civilians: 1).",
+    "soldierHaveMargin": 3,
     "guardShare": 0.25,
     "expandNeed": 150,
     "expandReach": 45,

@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.21: generals read the map
+- **Generals pick targets by how far their soldiers really have to walk** (around mountains, lakes and rivers), not as the crow flies.
+- **No more endless queues behind a small post.** In rough land a post could never fill, so soldiers marching past it piled up forever. Soldiers crowding round a post now count for it, and the rest march on.
+- Seed 12345: fighting now starts around minute 2–4 on Green Isle and Steppe. Highlands seed 7 goes to war from about minute 8.
+
 ## v0.10.20: wars on every landscape
 - **Kingdoms now go to war on more landscapes.** Before, on most landscapes other than Green Isle, the three kingdoms filled up to their soldier limit and then just stood at home. A test on seed 12345 found no fighting at all in 14 minutes on Steppe, Lakelands, Deep Forest or Highlands.
 - What changed:
