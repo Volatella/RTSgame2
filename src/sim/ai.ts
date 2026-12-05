@@ -232,6 +232,11 @@ function think(s: SimState, side: Side): void {
       .sort((a, b) => a.d - b.d)
       .slice(0, strong ? f.offenseTargets : 1);
     for (const { p } of targets) add(p.x, p.y, f.offenseNeed + countNear(s, foe, p, 8) * 2, strong ? pr.offense : pr.offenseWeak, `Attacking ${p.name}`, false);
+    // A kingdom at its cap has soldiers idling at home: a big share marches on the nearest enemy place.
+    if (targets.length && st.alive >= st.cap * f.campaignAtCap) {
+      const p = targets[0].p;
+      add(p.x, p.y, st.alive * f.campaignShare, pr.campaign, `Marching on ${p.name}`, false);
+    }
     // Provinces near us not yet ours.
     const near = (m: { tx: number; ty: number }) => Math.min(...homes.map((h) => dist(h, { x: m.tx, y: m.ty })));
     const prov = s.regions
@@ -347,7 +352,8 @@ function flowTo(s: SimState, a: Army, needs: Need[], radius: (want: number) => n
     a.zone = new Float32Array(N);
     a.field = new Float32Array(N);
   }
-  const goals = needs.map((n) => ({ x: n.x, y: n.y, r: radius(n.want), cost: (100 - n.pri) * f.priorityCost + f.fullCost * Math.min(1.5, n.have / n.want) }));
+  // Overfull needs grow dearer up to 1.5x full (soldiers: soldierOverfull x), so spare people go on to the next need.
+  const goals = needs.map((n) => ({ x: n.x, y: n.y, r: radius(n.want), cost: (100 - n.pri) * f.priorityCost + f.fullCost * Math.min(n.civ ? 1.5 : f.soldierOverfull, n.have / n.want) }));
   if (!goals.length) goals.push({ x: s.map.bases[a.side].x, y: s.map.bases[a.side].y, r: 2, cost: 0 });
   buildFieldMany(s.map, goals, a.field, s.road);
   // The patches: a tile is in a patch if that patch's need is the best one from there.

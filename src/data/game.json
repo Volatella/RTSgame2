@@ -523,6 +523,11 @@
     "attackStrength": 1.1,
     "offenseTargets": 2,
     "offenseNeed": 300,
+    "//campaign": "A kingdom with at least campaignAtCap of its soldier cap has idle soldiers: campaignShare of them march on the nearest enemy place (pri.campaign).",
+    "campaignAtCap": 0.9,
+    "campaignShare": 0.45,
+    "//soldierOverfull": "A soldiers' need costs up to this many times fullCost more once overfull (civilians: 1.5), so idle soldiers leave crowded posts for far needs.",
+    "soldierOverfull": 3,
     "guardShare": 0.25,
     "expandNeed": 150,
     "expandReach": 45,
@@ -555,7 +560,7 @@
     "haulShare": 0.15,
     "pri": {
       "goalAttack": 95, "goalDefend": 90, "relief": 85, "plug": 80, "invaded": 75, "siegeHold": 70, "front": 60, "reserve": 40,
-      "offense": 45, "offenseWeak": 25, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "raid": 60, "flank": 55,
+      "offense": 45, "offenseWeak": 25, "campaign": 65, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "raid": 60, "flank": 55,
       "site": 90, "craft": 60, "settle": 50, "settleUnfounded": 75, "haul": 30, "home": 15
     }
   },

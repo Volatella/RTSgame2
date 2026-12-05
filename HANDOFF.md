@@ -1,6 +1,19 @@
 # Handoff
 
-## Where things stand (overnight roadmap 7/7 done: v0.10.19, sound)
+## Where things stand (overnight roadmap 7/7 done; then v0.10.20, wars on every landscape)
+
+0.10.20 (my own find after the roadmap):
+- Cause: needs total about 4.7k against a 10k cap. The surplus stood at home, because the only attack need was `offenseWeak` (equal kingdoms are never "strong") and far away. Overfull guard posts cost at most fullCost × 1.5, so they stayed cheaper than marching about 150 path-tiles.
+- ai.ts `think`:
+  - at `flow.campaignAtCap` of cap, add "Marching on X" (nearest enemy place) wanting `campaignShare` × alive at `pri.campaign` 65;
+  - `flowTo`: soldiers' needs get overfull cost up to `soldierOverfull` (3) × fullCost (civilians still 1.5).
+- Fight deaths per 2 minutes over 14 minutes, seed 12345 (from `s.chronicle.fightDead`):
+  - Steppe 0 0 0 4982 15623 19286 19436;
+  - Lakes 0 0 0 2520 10784 11544 10878;
+  - Isle 0 0 2532 12892 …;
+  - Forest started around minute 7;
+  - Highlands still 0: soldiers jam in the hill passes on the way (dense queues at a half-full patch). Next step: a wider pass search, or campaign targets reachable at lower cost.
+
 
 0.10.19 (PLAN.md "Overnight roadmap" 7):
 - src/sound.ts `Sound`:

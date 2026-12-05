@@ -2,6 +2,13 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.20: wars on every landscape
+- **Kingdoms now go to war on more landscapes.** Before, on most landscapes other than Green Isle, the three kingdoms filled up to their soldier limit and then just stood at home. A test on seed 12345 found no fighting at all in 14 minutes on Steppe, Lakelands, Deep Forest or Highlands.
+- What changed:
+  - **A kingdom with idle soldiers (at 90% of its limit) now marches nearly half of them on the nearest enemy place** ("Marching on …" in the needs list).
+  - Soldiers piled up far past what a post needs now move on to other needs instead of crowding at home.
+- On seed 12345, war now begins around minute 6–8 on Steppe, Lakelands and Deep Forest, with sieges. Highlands is still quiet that long: its mountain passes jam.
+
 ## v0.10.19: sound
 - **The game has sound.** It's all made on the fly (no sound files), so it's placeholder. Click or press a key once and it starts (browsers only allow sound after that):
   - the **din of battle** wherever the camera looks, louder the bigger the fight (and quieter zoomed out), with the clang of steel;
