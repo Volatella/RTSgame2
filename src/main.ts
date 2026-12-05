@@ -284,7 +284,8 @@ function yearReview(): void {
   const now = samples.at(-1);
   const land = then && now ? SIDES.filter((sd) => !state.sides[sd].fallen).map((sd) => { const d = now.land[sd] - then.land[sd]; return `${KINGDOM_NAMES[sd]} ${d >= 0 ? '+' : ''}${d}`; }).join(', ') : '';
   const pushes = ev.filter((e) => e.kind === 'push').length;
-  const war = battles || taken || pushes ? `${battles} battle${battles === 1 ? '' : 's'}, ${taken} town${taken === 1 ? '' : 's'} taken or burnt${pushes ? `, ${pushes} breakthrough${pushes === 1 ? '' : 's'}` : ''}` : 'a year of peace';
+  const raids = ev.filter((e) => e.kind === 'raid').length;
+  const war = battles || taken || pushes || raids ? `${battles} battle${battles === 1 ? '' : 's'}, ${taken} town${taken === 1 ? '' : 's'} taken or burnt${pushes ? `, ${pushes} breakthrough${pushes === 1 ? '' : 's'}` : ''}${raids ? `, ${raids} raid${raids === 1 ? '' : 's'}` : ''}` : 'a year of peace';
   // Veterans standing in each kingdom's armies (★).
   const vets = SIDES.filter((sd) => !state.sides[sd].fallen).map((sd) => [sd, state.armies.reduce((v, a) => v + (a.side === sd ? a.counts[KIND.VETERAN] : 0), 0)] as const).filter(([, v]) => v >= 1);
   const vet = vets.length ? ` Veterans: ${vets.map(([sd, v]) => `${KINGDOM_NAMES[sd]} ★${Math.round(v)}`).join(', ')}.` : '';

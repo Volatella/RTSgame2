@@ -10,7 +10,8 @@
  */
 import { include, refreshArmy, removeArmy, transfer } from './armies';
 import { cfg, KIND, TPS } from './config';
-import { addArmy, fieldTo, SIDES, type Army, type Side, type SimState } from './state';
+import { chronicle } from './chronicle';
+import { addArmy, fieldTo, KINGDOM_NAMES, SIDES, type Army, type Side, type SimState } from './state';
 
 /** Soldiers of layer L within r tiles of p. */
 export function countNear(s: SimState, L: Float32Array, p: { x: number; y: number }, r: number): number {
@@ -74,6 +75,13 @@ export function startRaid(s: SimState, side: Side, riders: Army, id: number, tx:
 
 function goHome(s: SimState, p: Army): void {
   const b = s.map.bases[p.side];
+  // A raid that got there goes into the chronicle as it turns for home.
+  const t = s.structures.find((q) => q.id === p.raid);
+  if (p.raidAt !== undefined && p.raidAt >= 0 && t) {
+    const n = Math.floor(p.captives ?? 0);
+    const town = t.name || 'an enemy town';
+    chronicle(s, 'raid', `Riders of ${KINGDOM_NAMES[p.side]} raided ${town}${t.side >= 0 ? ` of ${KINGDOM_NAMES[t.side]}` : ''}, burning its fields${n > 0 ? ` and carrying off ${n} of its people` : ''}.`, t.x, t.y, p.side);
+  }
   p.raidHome = true;
   p.x = b.x;
   p.y = b.y;
