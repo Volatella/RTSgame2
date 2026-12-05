@@ -2,6 +2,12 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.8.1: flanking
+- Soldiers attacked from more than one side take more damage: about a third more for each extra side, and about double when surrounded. Being flanked already hurt morale; now it costs lives too.
+- Generals send some of their bands round the end of the enemy line instead of straight into it. They march round, come in from the side, then charge.
+- On the map, a band going round a flank shows a sweeping arrow in its kingdom's colour, and its label reads "Turning their flank".
+- Where a kingdom is already holding its own at a front, it sends one spare band round the enemy's flank to break the line.
+
 ## v0.8.0: a living kingdom
 - Towns put up buildings as they grow: farmstead 🌾, inn 🍺, mill ⚙, market ⚖ and smithy ⚔. Workers walk over to build them ("Building an inn in Yarford"). Each one helps the town a little: more room, faster growth, more income or more recruits. You can see them after the town's name.
 - Militias: when raiders or enemy soldiers come near a town, its people take up arms (a ring of pale figures round the town, marked ⚒). They fight anything in reach and go home when the danger has passed.

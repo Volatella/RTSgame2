@@ -874,6 +874,33 @@ export class View {
       ctx.fillStyle = ctx.strokeStyle;
       ctx.fill();
     }
+    // Going round an enemy flank (any kingdom): a sweeping arrow in its colour.
+    if (a.doing === 'Turning their flank' && Math.hypot(a.x - c.x, a.y - c.y) > zoneRadius(a) + 1) {
+      const dx = fx - sx;
+      const dy = fy - sy;
+      const L = Math.hypot(dx, dy) || 1;
+      // Bow the curve out sideways, like a column swinging wide.
+      const bx = (sx + fx) / 2 - (dy / L) * L * 0.25;
+      const by = (sy + fy) / 2 + (dx / L) * L * 0.25;
+      const [r, g, b] = SIDE_RGB[a.side];
+      ctx.strokeStyle = `rgba(${r},${g},${b},0.9)`;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 6]);
+      ctx.lineDashOffset = -time * 25;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(bx, by, fx, fy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const ang = Math.atan2(fy - by, fx - bx);
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx - 13 * Math.cos(ang - 0.45), fy - 13 * Math.sin(ang - 0.45));
+      ctx.lineTo(fx - 13 * Math.cos(ang + 0.45), fy - 13 * Math.sin(ang + 0.45));
+      ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+    }
     if (sel) {
       ctx.beginPath();
       ctx.arc(fx, fy, Math.max(6, zoneRadius(a) * z), 0, Math.PI * 2);

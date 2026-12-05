@@ -37,6 +37,7 @@ const REBELS = -8;
 const FLEE = -9;
 const STAGE = -10;
 const TRADE = -11;
+const FLANK = -12;
 const GOAL = -1000; // GOAL - goal id
 const BUILD = -1000000; // BUILD - structure id
 
@@ -255,12 +256,30 @@ function think(s: SimState, side: Side): void {
       s.events.push({ side, text: 'Fighting has gone on here a while: your people are building a fort behind the front.', x: t.x, y: t.y });
     }
   }
+  // Already charging hostiles right next to it: not one to send round.
+  // Bands on their way round a flank stay committed until they get there.
+  for (const a of [...free]) if (task[a.id] === FLANK && a.arrived < cfg.army.arrivedShare * a.count) free.delete(a);
+  const engaged = (a: Army) => task[a.id] === LOCAL && hostileNear(s, side, a.x, a.y, 3) >= 1;
   for (const f of fronts) {
     let need = f.enemy * c.attackOdds - f.mine;
-    if (need <= 0) continue;
+    const flank = f.enemy >= c.flankMinEnemy ? flankPoint(s, side, f) : null;
+    // Holding our own here: one spare band goes round their end to break the line.
+    if (need <= 0) {
+      if (!flank) continue;
+      const a = [...free].filter((q) => q.count >= b.minCrew && dist(at(q), f) <= c.frontReach && !engaged(q)).sort((p, q) => dist(at(p), flank) - dist(at(q), flank))[0];
+      if (a) take(a, FLANK, 'Turning their flank', flank.x, flank.y);
+      continue;
+    }
+    let sent = 0;
+    let round = 0;
     for (const a of [...free].filter((q) => q.count >= b.minCrew).sort((p, q) => dist(at(p), f) - dist(at(q), f))) {
       if (need <= 0 || dist(at(a), f) > c.frontReach) break;
-      take(a, DEFEND, 'Reinforcing the front', f.x, f.y);
+      // Some of the bands go round the end of their line rather than into its face.
+      if (flank && !engaged(a) && round < (sent + 1) * c.flankShare) {
+        take(a, FLANK, 'Turning their flank', flank.x, flank.y);
+        round++;
+      } else take(a, DEFEND, 'Reinforcing the front', f.x, f.y);
+      sent++;
       need -= a.count;
     }
   }
@@ -386,6 +405,11 @@ function think(s: SimState, side: Side): void {
   const shelters: P[] = [home, ...s.structures.filter((t) => t.side === side && t.progress >= 1 && !t.rebel)];
   for (const a of field) {
     if (a.manual || a.count < b.minCrew) continue;
+    // On the way round their flank: keep going until there, then fall on them.
+    if (task[a.id] === FLANK && a.arrived < cfg.army.arrivedShare * a.count && hostileNear(s, side, at(a).x, at(a).y, 3) < b.threatSoldiers) {
+      free.delete(a);
+      continue;
+    }
     const here = at(a);
     if (routingShare(s, a) > 0.5) continue;
     const R = c.aggroRange;
@@ -841,6 +865,73 @@ function findFronts(s: SimState, side: Side): Front[] {
     out.push({ x, y, mine: strengthNear(s, side, x, y, 10), enemy: foeStrength(s, side, x, y, 10) });
   }
   return out.sort((p, q) => q.enemy - p.enemy);
+}
+
+/**
+ * A spot round the nearer end of the enemy line at a front: past the end of
+ * their soldiers along the line, a little behind it. Null if there is no clear
+ * line or the spot is not open ground.
+ */
+function flankPoint(s: SimState, side: Side, f: Front): P | null {
+  const c = cfg.ai;
+  const size = s.map.size;
+  const R = 14;
+  const M = s.tot[side];
+  const E = s.foe[side];
+  let mx = 0, my = 0, mw = 0, ex = 0, ey = 0, ew = 0;
+  const x0 = Math.max(0, Math.floor(f.x - R)), x1 = Math.min(size - 1, Math.floor(f.x + R));
+  const y0 = Math.max(0, Math.floor(f.y - R)), y1 = Math.min(size - 1, Math.floor(f.y + R));
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const i = y * size + x;
+      if (M[i] > 0) {
+        mx += M[i] * x;
+        my += M[i] * y;
+        mw += M[i];
+      }
+      if (E[i] > 0) {
+        ex += E[i] * x;
+        ey += E[i] * y;
+        ew += E[i];
+      }
+    }
+  if (mw < 1 || ew < 1) return null;
+  mx /= mw;
+  my /= mw;
+  ex /= ew;
+  ey /= ew;
+  // u: from our soldiers toward theirs; v: along the line.
+  let ux = ex - mx;
+  let uy = ey - my;
+  const ul = Math.hypot(ux, uy);
+  if (ul < 0.5) return null;
+  ux /= ul;
+  uy /= ul;
+  const vx = -uy;
+  const vy = ux;
+  let lo = 0, hi = 0;
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      if (E[y * size + x] < 2) continue;
+      const p = (x - ex) * vx + (y - ey) * vy;
+      if (p < lo) lo = p;
+      if (p > hi) hi = p;
+    }
+  const tryEnd = (along: number): P | null => {
+    const x = ex + vx * along + ux * c.flankDepth;
+    const y = ey + vy * along + uy * c.flankDepth;
+    if (x < 1 || y < 1 || x > size - 2 || y > size - 2) return null;
+    const i = tileOf(s.map, { x, y });
+    if (!passable(s.map, i) || E[i] > 2) return null;
+    return { x, y };
+  };
+  const a = tryEnd(lo - c.flankMargin);
+  const b = tryEnd(hi + c.flankMargin);
+  if (a && b) {
+    // The end with fewer of them near it.
+    return foeStrength(s, side, a.x, a.y, 5) <= foeStrength(s, side, b.x, b.y, 5) ? a : b;
+  }
+  return a ?? b;
 }
 
 /** The nearest tile within r with enemy soldiers or wild fighters on it. */

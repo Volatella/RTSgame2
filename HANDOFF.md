@@ -1,6 +1,18 @@
 # Handoff
 
-## Where things stand (Phase 8: v0.8.0, a living kingdom)
+## Where things stand (Phase 8: v0.8.1, flanking)
+
+0.8.1 (user request, ahead of the Phase 8 list):
+- combat.ts: `flankSides()` (foes on how many of the four sides) multiplies losses by `1 + combat.flankDamage × (sides − 1)`.
+- ai.ts: `flankPoint()` finds the enemy line at a front and the spot past its weaker end. The new task `FLANK` (−12) keeps flankers marching (the 6b aggro skips them until they arrive or are attacked); `cfg.ai.flankShare`, `flankMargin`, `flankDepth`, `flankMinEnemy`.
+- view.ts: a curved arrow for flanking bands.
+- Seed 12345: "Turning their flank" seen 91 times in 15 minutes, 18.2 ms per tick.
+- The test "attacked from all sides" now also checks that the surrounded block loses more.
+- Known: fighting is fairly light in 15-minute runs (armies spend most of their time taking land).
+
+Next: Phase 8 items 7–8 (wardens, blight), then speed, then Phase 9.
+
+## v0.8.0 (a living kingdom)
 
 0.8.0:
 - New `src/sim/crafts.ts`: town buildings as a bitmask on the town (`Structure.built`, `craft`; `cfg.townBuildings`). `bonus(st, key)` is used by town growth (structures.ts) and income (world.ts). AI civilians go to "build" the next one (task `BUILD - town.id`).
