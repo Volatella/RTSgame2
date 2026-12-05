@@ -39,6 +39,8 @@ export interface Need {
   civ: boolean;
   /** A job for the riders (the cavalry crowd). */
   rider?: boolean;
+  /** A breakthrough: the stretch of front it pushes on from (for the view's arrow). */
+  from?: { x: number; y: number };
 }
 
 /** The side's crowd of soldiers, and of civilians. */
@@ -235,6 +237,8 @@ function think(s: SimState, side: Side): void {
       const tx = Math.min(size - 1.5, Math.max(1.5, p.x + ux * f.breakDepth));
       const ty = Math.min(size - 1.5, Math.max(1.5, p.y + uy * f.breakDepth));
       add(tx, ty, b.own * f.breakShare, pr.breakthrough, 'Breaking through', false);
+      const nb = needs[needs.length - 1];
+      if (nb && nb.label === 'Breaking through') nb.from = { x: p.x, y: p.y };
       if (s.tick - (st.breakSince ?? -1e9) > f.breakNewsSeconds * TPS) {
         st.breakSince = s.tick;
         s.events.push({ side, text: `Our soldiers break through the enemy line and push on!`, x: tx, y: ty });
