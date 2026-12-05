@@ -6,6 +6,7 @@
 // number). Moving, fighting and capturing all work on tiles, so the cost does
 // not grow with the head count.
 
+import type { Depot } from './depots';
 import { cfg, K, KIND } from './config';
 import { buildField } from './field';
 import { generateMap, tileOf, type MapData } from './map';
@@ -340,6 +341,9 @@ export interface SimState {
   events: GameEvent[];
   /** Tick the last bridge burnt and was told of (missing in old saves). */
   bridgeBurnt?: number;
+  /** Waystations along the roads (missing in old saves), and where some burnt lately (for the view's smoke). */
+  depots?: Depot[];
+  depotsBurnt?: { x: number; y: number; tick: number }[];
   /** Tiles whose terrain changed (forest cleared), for the view to repaint; the view empties it. */
   cleared: number[];
   /** Places that just fell (morale shocks), for the view to draw; the view empties it. */
@@ -442,6 +446,7 @@ export function createState(opts: NewGameOptions): SimState {
     events: [],
     cleared: [],
     shocks: [],
+    depots: [],
     chronicle: { entries: [], samples: [], battle: null, lostAt: 0, fightDead: 0, maps: [] },
     champions: [],
     outcome: null,

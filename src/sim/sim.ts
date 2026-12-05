@@ -10,6 +10,7 @@ import { settleMorale, updateMorale } from './morale';
 import { updateWounded } from './wounded';
 import { sumWild, updateWild } from './wild';
 import { updateStructures } from './structures';
+import { updateDepots } from './depots';
 import { updateSettlement } from './settle';
 import { updateMilitia } from './militia';
 import { updateBlight } from './blight';
@@ -47,6 +48,7 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   // Totals are recounted once a tick, after movement; what follows reads
   // them from before this tick's losses (close enough, and half the cost).
   updateStructures(s);
+  updateDepots(s);
   updateSieges(s);
   updateSettlement(s);
   updateMilitia(s);

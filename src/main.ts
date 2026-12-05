@@ -954,6 +954,7 @@ const TIPS = [
   'Press <kbd>C</kbd> (or 📜) for the chronicle: every battle, siege and champion so far, charts of each kingdom, and a time-lapse of who held the land.',
   'Great battles leave a named memorial stone on the map, and a cross on the minimap. Champions ⭐ rise in them and lift the soldiers round them.',
   'Where people keep crossing a narrow river in peace, they bridge it, and armies cross there fast. In battle, bridges can burn.',
+  'Far from towns soldiers go hungry and hit softer. Workers raise waystations (small tents) on busy roads out there to keep them fed; enemies burn them.',
 ];
 let tip = 0;
 function showTip(): void {
