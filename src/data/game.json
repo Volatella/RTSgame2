@@ -412,6 +412,18 @@
     "hauntSize": 60,
     "hauntPerLevel": 40
   },
+  "chronicle": {
+    "//": "The record of a match. Samples every kingdom's soldiers, people, land and losses every sampleSeconds for the charts (at most maxSamples, thinned when full). Every battleSeconds, if more than battleDeaths fell, a battle is written down near the fiercest fighting; fighting within battleRadius tiles that goes on with gaps under battleGapSeconds is the same battle. Over greatBattleDeaths dead it is a great battle.",
+    "sampleSeconds": 10,
+    "maxSamples": 400,
+    "maxEntries": 300,
+    "battleSeconds": 10,
+    "battleDeaths": 250,
+    "battleRadius": 25,
+    "battleGapSeconds": 40,
+    "greatBattleDeaths": 3000,
+    "nearRadius": 30
+  },
   "kingdom": {
     "secondsPerSeason": 60,
     "seasons": ["Spring", "Summer", "Autumn", "Winter"],

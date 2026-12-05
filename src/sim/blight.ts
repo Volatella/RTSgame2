@@ -8,6 +8,7 @@ import { deaths } from './combat';
 import { nextFloat } from './rng';
 import { SIDES, type SimState } from './state';
 import { addWild, place } from './wild';
+import { chronicle, nearPlace } from './chronicle';
 
 let next = new Float32Array(0);
 
@@ -77,5 +78,6 @@ function rise(s: SimState): void {
       if (xx < 0 || yy < 0 || xx >= size || yy >= size) continue;
       B[yy * size + xx] *= c.riseSpend;
     }
+  chronicle(s, 'wild', `The dead rise from the blighted field${nearPlace(s, x, y) ? ` near ${nearPlace(s, x, y)}` : ''}.`, x, y);
   for (const side of SIDES) s.events.push({ side, text: 'The dead rise from a blighted battlefield!', x, y });
 }

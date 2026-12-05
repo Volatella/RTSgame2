@@ -1,6 +1,15 @@
 # Handoff
 
-## Where things stand (overnight roadmap 1/7 done: v0.10.13, reserves)
+## Where things stand (overnight roadmap 2/7 done: v0.10.14, the chronicle)
+
+0.10.14 (PLAN.md "Overnight roadmap" 2):
+- sim/chronicle.ts: `s.chronicle` (not hashed) = `entries` (tick, kind, text, x, y, side), `samples` (every `chronicle.sampleSeconds`: alive, people, land, lost per side; thinned past `maxSamples`) and the running `battle`.
+  - `chronicle(s, kind, text, x, y, side)` is called next to the big `s.events.push` sites: world (founding, court moves, capital falls, kingdom falls, winter), siege (laid, lifted), structures (taken, burnt, free town taken, defection, rebellion, first town), diplomacy (alliance made or broken), wild, blight, settle (bandits, outlaw camps, the dead rising).
+  - Battles: every `battleSeconds`, if over `battleDeaths` fell, an entry goes at the tile with most soldiers facing a foe ("near" the nearest named place within `nearRadius`). Fighting within `battleRadius` that goes on without a gap over `battleGapSeconds` grows the same entry.
+- src/chronicleUi.ts: `chartsHtml`/`drawCharts` (canvas lines per side), `entriesHtml`, `summaryLine`. main.ts: `#chron` overlay (button `data-chron` in the top bar, key C, Esc closes), redrawn once a second while open; the end screen shows charts, summary and last 12 entries.
+- Cost: negligible (one tile scan every 10 s). Seed 12345: about 17 ms per tick, unchanged.
+- Known: the save/load item (6) must serialise `s.chronicle` too.
+
 
 0.10.13 (PLAN.md "Overnight roadmap" 1):
 - ai.ts `think`:

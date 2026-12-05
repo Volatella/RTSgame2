@@ -10,6 +10,7 @@ import { cfg, K, KIND } from './config';
 import { buildField } from './field';
 import { generateMap, tileOf, type MapData } from './map';
 import { seedRng, type RngState } from './rng';
+import type { Chronicle } from './chronicle';
 
 export type Side = 0 | 1 | 2;
 /** Every kingdom, in order. */
@@ -338,6 +339,8 @@ export interface SimState {
   cleared: number[];
   /** Places that just fell (morale shocks), for the view to draw; the view empties it. */
   shocks: { x: number; y: number; winner: Side; loser: Side }[];
+  /** The record of the match: big moments and charts (see chronicle.ts). Not hashed. */
+  chronicle: Chronicle;
   outcome: Outcome | null;
 }
 
@@ -432,6 +435,7 @@ export function createState(opts: NewGameOptions): SimState {
     events: [],
     cleared: [],
     shocks: [],
+    chronicle: { entries: [], samples: [], battle: null, lostAt: 0 },
     outcome: null,
   };
   for (const sd of SIDES) {

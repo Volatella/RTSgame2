@@ -16,6 +16,7 @@ import { passable, tileOf } from './map';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState, type Structure } from './state';
 import { placeName, updateFortCover, updateLand } from './structures';
 import { buildField } from './field';
+import { chronicle } from './chronicle';
 
 let infl: Float32Array[] = [new Float32Array(0)];
 let connected: Uint8Array[] = [];
@@ -306,6 +307,7 @@ function updateCourt(s: SimState): void {
     st.courtName = town.name;
     const first = !st.founded;
     st.founded = true;
+    chronicle(s, 'kingdom', first ? `${KINGDOM_NAMES[side]} is founded, with ${label} its capital.` : `The court of ${KINGDOM_NAMES[side]} moves to ${label}.`, b.x, b.y, side);
     s.events.push({ side, text: first ? `Your people have founded a kingdom: ${label} is the capital.` : `${label} is now your biggest town: the court moves there.`, x: b.x, y: b.y });
     for (const o of SIDES) if (o !== side) s.events.push({ side: o, text: first ? `${KINGDOM_NAMES[side]} has founded a kingdom at ${label}.` : `The court of ${KINGDOM_NAMES[side]} has moved to ${label}.`, x: b.x, y: b.y });
   }
@@ -334,6 +336,7 @@ export function checkOutcome(s: SimState): void {
     s.home[side] = buildField(s.map, b.x, b.y);
     st.capitalHp = cfg.capital.hp * cfg.kingdom.newCapitalHp;
     st.capSiege = null;
+    chronicle(s, 'war', `The capital of ${KINGDOM_NAMES[side]} falls; the court flees to ${town.name || 'another town'}.`, b.x, b.y, side);
     s.events.push({ side, text: 'Your capital has fallen! The court moves to your biggest town.', x: b.x, y: b.y });
     for (const o of SIDES) if (o !== side) s.events.push({ side: o, text: `The capital of ${KINGDOM_NAMES[side]} has fallen! Their court flees to another town.`, x: b.x, y: b.y });
   }
@@ -357,6 +360,7 @@ function fall(s: SimState, side: Side): void {
   }
   if (s.alliance && (s.alliance.allies.includes(side) || s.alliance.against === side)) s.alliance = null;
   const b = s.map.bases[side];
+  chronicle(s, 'kingdom', `${KINGDOM_NAMES[side]} has fallen. Its kingdom is no more.`, b.x, b.y, side);
   for (const o of SIDES) s.events.push({ side: o, text: o === side ? 'Your kingdom has fallen.' : `${KINGDOM_NAMES[side]} has fallen!`, x: b.x, y: b.y });
 }
 
@@ -372,6 +376,7 @@ export function updateLandscape(s: SimState): void {
   if (s.tick > 0 && s.tick % perSeason === 0) {
     const season = seasonAt(s.tick);
     const text = season === 3 ? 'Winter has come: armies march slower, and soldiers far from home freeze and starve.' : season === 0 ? 'Spring: the snow melts and the roads open again.' : season === 2 ? 'Autumn: the harvest is in, and more recruits come to the banners.' : '';
+    if (season === 3) chronicle(s, 'season', `Winter of year ${1 + Math.floor(s.tick / perSeason / k.seasons.length)} comes.`, s.map.size / 2, s.map.size / 2);
     if (text) for (const sd of SIDES) s.events.push({ side: sd, text, x: s.map.bases[sd].x, y: s.map.bases[sd].y });
   }
   if (s.tick % (k.clearEverySeconds * TPS) !== 0) return;

@@ -20,8 +20,9 @@ import { NEIGHBOURS } from './field';
 import { boxSum } from './grid';
 import { passable, tileOf } from './map';
 import { nextFloat } from './rng';
-import { fieldTo, SIDES, type Army, type Side, type SimState, type WildBand, type WildKind } from './state';
+import { fieldTo, KINGDOM_NAMES, SIDES, type Army, type Side, type SimState, type WildBand, type WildKind } from './state';
 import { maxHp, structureName } from './structures';
+import { chronicle, nearPlace } from './chronicle';
 
 const KIND_DPS = Float64Array.from(KINDS.map((k) => k.dps));
 
@@ -414,6 +415,7 @@ function raid(s: SimState, w: WildBand): void {
         w.raid = -1;
         w.raidTicks = 0;
         go(s, w, t.x, t.y, 'Holding their town');
+        chronicle(s, 'wild', `Bandits seize ${t.name || 'a town'} from ${KINGDOM_NAMES[t.side]}.`, t.x, t.y, t.side as Side);
         s.events.push({ side: t.side, text: `Bandits have taken your ${structureName(t)}! It is a bandit town now.`, x: t.x, y: t.y });
         for (const o of SIDES) if (o !== t.side) s.events.push({ side: o, text: `Bandits have taken an enemy ${structureName(t)}.`, x: t.x, y: t.y });
       }
@@ -587,6 +589,7 @@ function outlaws(s: SimState): void {
     const w = addWild(s, 'bandit', x + 0.5, y + 0.5, -1);
     place(s, w, x + 0.5, y + 0.5, o.size);
     w.doing = 'Lying low in their camp';
+    chronicle(s, 'wild', `Outlaws make a camp in the wilds${nearPlace(s, x, y) ? ` near ${nearPlace(s, x, y)}` : ''}.`, x + 0.5, y + 0.5);
     for (const side of SIDES) s.events.push({ side, text: 'Outlaws have made a camp in the wilds.', x: x + 0.5, y: y + 0.5 });
     return;
   }

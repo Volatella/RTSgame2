@@ -23,6 +23,7 @@ import { cfg, DT, KIND, T, TPS } from './config';
 import { KIND_WORDS, passable, tileOf } from './map';
 import { nextFloat } from './rng';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState, type Structure, type StructureKind } from './state';
+import { chronicle } from './chronicle';
 
 /** Per tile, the level (1..3) of the best finished fort of each side covering it; 0 none. Rebuilt with territory. */
 export let fortCover: Uint8Array[] = SIDES.map(() => new Uint8Array(0));
@@ -111,6 +112,7 @@ export function updateStructures(s: SimState): void {
           const w = KIND_WORDS[prov.kind];
           prov.name = `${st.name} ${w[st.id % w.length]}`;
         }
+        if (st.kind === 'town' && !s.structures.some((o) => o !== st && o.side === st.side && o.kind === 'town' && o.name)) chronicle(s, 'town', `${KINGDOM_NAMES[st.side]} builds its first town, ${st.name}.`, st.x, st.y, st.side as Side);
         s.events.push({ side: st.side, text: `Your people have named a ${structureName({ ...st, name: '' })}: ${st.name}.`, x: st.x, y: st.y });
       }
     }
@@ -166,6 +168,7 @@ export function updateStructures(s: SimState): void {
         // A town is taken, not razed: the border moves.
         const taker = strongestFoe(s, st);
         siegeFell(s, st, taker);
+        chronicle(s, 'war', `${KINGDOM_NAMES[taker]} takes ${st.name || `a ${structureName(st)}`} from ${KINGDOM_NAMES[st.side]}.`, st.x, st.y, taker);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was taken by the enemy!`, x: st.x, y: st.y });
         s.events.push({ side: taker, text: `You took an enemy ${structureName(st)}. Our soldiers nearby take heart; theirs waver.`, x: st.x, y: st.y });
         moraleShock(s, st.x, st.y, st.level, st.side as Side, taker);
@@ -174,6 +177,7 @@ export function updateStructures(s: SimState): void {
         st.hp = maxHp(st) * 0.25;
       } else if (st.hp <= 0) {
         siegeFell(s, st, strongestFoe(s, st));
+        if (st.kind === 'town' && st.progress >= 1 && st.side >= 0) chronicle(s, 'war', `${st.name || `A ${KINGDOM_NAMES[st.side]} town`} is burnt to the ground.`, st.x, st.y, st.side as Side);
         ruin(s, st);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was destroyed!`, x: st.x, y: st.y });
         const by = strongestFoe(s, st);
@@ -223,6 +227,7 @@ function rebelTown(s: SimState, st: Structure): void {
       st.bandits = false;
       st.people *= cfg.rebellion.keepPeople;
       st.hp = maxHp(st) * 0.25;
+      chronicle(s, 'war', `${KINGDOM_NAMES[taker]} takes the free town of ${st.name || 'a nameless place'}.`, st.x, st.y, taker);
       s.events.push({ side: taker, text: was === taker ? 'The town is yours again.' : 'You took a free town.', x: st.x, y: st.y });
       for (const o of SIDES) if (o !== taker) s.events.push({ side: o, text: 'Another kingdom took a free town.', x: st.x, y: st.y });
     }
@@ -257,6 +262,7 @@ function rebellions(s: SimState, supplied: (side: Side, i: number) => boolean): 
         const from = st.side as Side;
         const to = claimant as Side;
         const nm = st.name || 'a town';
+        chronicle(s, 'town', `${nm} goes over from ${KINGDOM_NAMES[from]} to ${KINGDOM_NAMES[to]} of its own will.`, st.x, st.y, to);
         s.events.push({ side: from, text: `The people of ${nm} remember they were ${KINGDOM_NAMES[to]}'s, and have gone over to them!`, x: st.x, y: st.y });
         s.events.push({ side: to, text: `${nm}, once ours, has come back to us of its own will!`, x: st.x, y: st.y });
         for (const o of SIDES) if (o !== from && o !== to) s.events.push({ side: o, text: `${nm} has gone over from ${KINGDOM_NAMES[from]} to ${KINGDOM_NAMES[to]}.`, x: st.x, y: st.y });
@@ -274,6 +280,7 @@ function rebellions(s: SimState, supplied: (side: Side, i: number) => boolean): 
     if (nextFloat(s.rng) >= chance) continue;
     st.rebel = true;
     st.hp = maxHp(st);
+    chronicle(s, 'town', `${st.name || 'A town'} rebels against ${KINGDOM_NAMES[st.side]}.`, st.x, st.y, st.side as Side);
     s.events.push({ side: st.side, text: `Your ${structureName(st)} has rebelled! It is a free town now.`, x: st.x, y: st.y });
     for (const o of SIDES) if (o !== st.side) s.events.push({ side: o, text: `An enemy ${structureName(st)} has rebelled against them.`, x: st.x, y: st.y });
   }
