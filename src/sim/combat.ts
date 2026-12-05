@@ -60,13 +60,28 @@ export function foeBounds(s: SimState, side: Side): Int32Array | undefined {
 }
 
 /** Soldiers per tile per side, in total and per unit type, and each side's foes per tile. */
+let cleared = new Uint8Array(0);
+
 export function sumArmies(s: SimState): void {
   const size = s.map.size;
   const N = size * size;
+  // Only sumArmies writes tot and totK, and only inside each side's box: clear last tick's box.
+  // (A new state, or a new map size, is cleared whole.)
+  const whole = boxesOf !== s || cleared.length !== N;
+  if (whole) cleared = new Uint8Array(N);
   for (const side of SIDES) {
-    s.tot[side].fill(0);
-    for (let k = 0; k < K; k++) s.totK[side][k].fill(0);
     const b = totBox[side];
+    const t = s.tot[side];
+    if (whole) {
+      t.fill(0);
+      for (let k = 0; k < K; k++) s.totK[side][k].fill(0);
+    } else if (b[0] <= b[2])
+      for (let y = b[1]; y <= b[3]; y++) {
+        const r0 = y * size + b[0];
+        const r1 = y * size + b[2] + 1;
+        t.fill(0, r0, r1);
+        for (let k = 0; k < K; k++) s.totK[side][k].fill(0, r0, r1);
+      }
     b[0] = size;
     b[1] = size;
     b[2] = -1;
@@ -113,13 +128,18 @@ export function sumArmies(s: SimState): void {
     }
   }
   boxesOf = s;
+  // Each side's foes: the sum of its enemies' totals, which are zero outside their boxes.
   for (const side of SIDES) {
     const f = s.foe[side];
     f.fill(0);
     for (const e of SIDES) {
       if (!s.war[side][e]) continue;
       const t = s.tot[e];
-      for (let i = 0; i < N; i++) f[i] += t[i];
+      const b = totBox[e];
+      for (let y = b[1]; y <= b[3]; y++) {
+        const r1 = y * size + b[2];
+        for (let i = y * size + b[0]; i <= r1; i++) f[i] += t[i];
+      }
     }
   }
 }

@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.92: a little faster
+- The soldier counts behind combat are cleared and added up only where armies stand, not over the whole map. Same results, about 1–2 ms a tick less late in the game (seed 12345: 19.6 → 17.8 ms).
+
 ## v0.10.91: raids on the minimap
 - The minimap shows each raid party as a dot in its kingdom's colour, with a dashed line to the town it rides for, and a flicker of fire on a town being raided.
 
