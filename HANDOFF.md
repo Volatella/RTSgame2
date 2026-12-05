@@ -1,6 +1,21 @@
 # Handoff
 
-## Where things stand (overnight roadmap 3/7 done: v0.10.15, the living sky)
+## Where things stand (overnight roadmap 4/7 done: v0.10.16, beasts)
+
+0.10.16 (PLAN.md "Overnight roadmap" 4):
+- Beasts are the existing `'monster'` WildKind: a density layer per den, like bandits. `WildBand.breed` (hashed) indexes `wild.beasts.breeds`; `kindCfg(kind, breed)` merges the breed over `wild.monster`.
+- wild.ts `beasts()` (every `beasts.everySeconds`, offset 17 ticks) places a den on the breed's terrain: unowned, at least `minDistance` from structures, bases and other dens, within `maxDistance` of a town.
+- Differences from bandits:
+  - they flee at `beasts.fleeOdds`;
+  - raids add no recruits;
+  - they regrow at the den to `most`;
+  - they never take a town.
+- When a den's band dies out, the chronicle records it.
+- `nearPlace(s, x, y, radius)` now takes a radius.
+- View: den icon 🕳; the badge uses the breed's symbol and name.
+- Seed 12345, Deep Forest and Highlands: dens from minute 6.6, raids follow, and most dens get hunted down within a few minutes.
+- Known: vitest prints a "Timeout calling onTaskUpdate" unhandled error after the run. It's vitest's worker timing out while one long test blocks it, and it happens on main too. All 13 tests pass.
+
 
 0.10.15 (PLAN.md "Overnight roadmap" 3), view only:
 - render/sky.ts: `daylight(tick)` (dark 0..1 plus dusk glow from a cosine day of `sky.daySeconds`), `weather(tick)` (a fixed hash per `weatherSeconds` window: wet with `wetChance[season]`, snow in winter), and the `Sky` class:

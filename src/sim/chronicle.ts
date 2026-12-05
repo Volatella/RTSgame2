@@ -45,9 +45,9 @@ export function chronicle(s: SimState, kind: ChronicleKind, text: string, x: num
 }
 
 /** The name of the nearest named place, for "near X". */
-export function nearPlace(s: SimState, x: number, y: number): string {
+export function nearPlace(s: SimState, x: number, y: number, radius = cfg.chronicle.nearRadius): string {
   let best = '';
-  let bd = cfg.chronicle.nearRadius ** 2;
+  let bd = radius ** 2;
   for (const st of s.structures) {
     if (!st.name) continue;
     const d = (st.x - x) ** 2 + (st.y - y) ** 2;

@@ -43,10 +43,12 @@ function grow(N: number): void {
   hpTot = new Float32Array(N);
 }
 
-export function kindCfg(kind: WildKind): { hp: number; dps: number; speed: number; name: string; symbol: string } {
+export function kindCfg(kind: WildKind, breed = -1): { hp: number; dps: number; speed: number; name: string; symbol: string } {
   switch (kind) {
     case 'undead':
       return cfg.wild.undead;
+    case 'monster':
+      return { ...cfg.wild.monster, ...(cfg.wild.beasts.breeds[breed] ?? {}) };
     default:
       return cfg.wild.bandit;
   }
@@ -69,6 +71,7 @@ export function addWild(s: SimState, kind: WildKind, x: number, y: number, from:
     y: Math.floor(y) + 0.5,
     field: fieldTo(s, x, y),
     from,
+    breed: -1,
     doing: 'Making camp',
     raid: -1,
     raidTicks: 0,
@@ -193,7 +196,7 @@ export function wildFight(s: SimState, dmg: Float32Array[][]): void {
     }
   for (const w of s.wilds) {
     if (w.x0 > w.x1) continue;
-    const c = kindCfg(w.kind);
+    const c = kindCfg(w.kind, w.breed);
     for (let y = w.y0; y <= w.y1; y++)
       for (let x = w.x0; x <= w.x1; x++) {
         const i = y * size + x;
@@ -291,9 +294,14 @@ export function updateWild(s: SimState): void {
   grow(N);
   if ((s.tick + 53) % (c.deserters.checkEverySeconds * TPS) === 0) desert(s);
   if (s.tick >= c.outlaws.firstAfterSeconds * TPS && s.tick % (c.outlaws.everySeconds * TPS) === 0) outlaws(s);
+  if (s.tick >= c.beasts.firstAfterSeconds * TPS && (s.tick + 17) % (c.beasts.everySeconds * TPS) === 0) beasts(s);
   const think = s.tick % (c.thinkEverySeconds * TPS) === 0;
   for (const w of [...s.wilds]) {
     if (w.count < c.minCount) {
+      if (w.kind === 'monster') {
+        const place = nearPlace(s, w.homeX, w.homeY, cfg.wild.beasts.maxDistance);
+        chronicle(s, 'wild', `The ${kindCfg(w.kind, w.breed).name.toLowerCase()} of the den beyond ${place || 'the borders'} are hunted down.`, w.homeX, w.homeY);
+      }
       s.wilds.splice(s.wilds.indexOf(w), 1);
       continue;
     }
@@ -345,9 +353,9 @@ function brain(s: SimState, w: WildBand): void {
     }
   }
   // Outnumbered: run for the camp.
-  if (soldiersNear(s, -1, at.x, at.y, r.fleeRadius) > r.fleeOdds * w.count) {
+  if (soldiersNear(s, -1, at.x, at.y, r.fleeRadius) > (w.kind === 'monster' ? cfg.wild.beasts.fleeOdds : r.fleeOdds) * w.count) {
     w.raid = -1;
-    go(s, w, w.homeX, w.homeY, 'Running for their camp');
+    go(s, w, w.homeX, w.homeY, w.kind === 'monster' ? 'Slinking back to their den' : 'Running for their camp');
     return;
   }
   // Keep raiding while the town is worth it.
@@ -380,11 +388,11 @@ function brain(s: SimState, w: WildBand): void {
     if (best) {
       w.raid = best.id;
       go(s, w, best.x, best.y, `Raiding the ${structureName(best)}`);
-      s.events.push({ side: best.side, text: `${kindCfg(w.kind).name} are raiding your ${structureName(best)}!`, x: best.x, y: best.y });
+      s.events.push({ side: best.side, text: `${kindCfg(w.kind, w.breed).name} are raiding your ${structureName(best)}!`, x: best.x, y: best.y });
       return;
     }
   }
-  go(s, w, w.homeX, w.homeY, 'Lying low in their camp');
+  go(s, w, w.homeX, w.homeY, w.kind === 'monster' ? 'Prowling round their den' : 'Lying low in their camp');
 }
 
 /** At the town: steal people (some join), burn the farms underfoot; at camp: outlaws join. */
@@ -402,7 +410,8 @@ function raid(s: SimState, w: WildBand): void {
     if (close > 1) {
       const stolen = Math.min(t.people, close * r.stealPerBanditPerSecond * DT);
       t.people -= stolen;
-      if (w.count < r.max) place(s, w, t.x, t.y, stolen * r.joinShare);
+      // Bandits gain recruits; beasts eat what they take.
+      if (w.count < r.max && w.kind !== 'monster') place(s, w, t.x, t.y, stolen * r.joinShare);
       // Unopposed long enough, they take the town over.
       if (soldiersNear(s, t.side, t.x, t.y, 4) < r.guardedBelow) w.raidTicks++;
       else w.raidTicks = 0;
@@ -425,6 +434,9 @@ function raid(s: SimState, w: WildBand): void {
         const i = y * size + x;
         if (w.layer[i] > 1 && s.farm[i] >= 0) s.farm[i] = -1;
       }
+  } else if (w.kind === 'monster') {
+    const b = cfg.wild.beasts;
+    if (w.count < b.most && Math.hypot(w.x - w.homeX, w.y - w.homeY) < 1) place(s, w, w.homeX, w.homeY, b.growPerSecond * DT);
   } else if (w.count < r.max && Math.hypot(w.x - w.homeX, w.y - w.homeY) < 1) place(s, w, w.homeX, w.homeY, r.growPerSecond * DT);
 }
 
@@ -436,7 +448,7 @@ function move(s: SimState, w: WildBand): void {
   const L = w.layer;
   const ter = s.map.terrain;
   const cap = cfg.wild.tileCapacity;
-  const speed = kindCfg(w.kind).speed;
+  const speed = kindCfg(w.kind, w.breed).speed;
   const x0 = Math.max(0, w.x0 - 1);
   const y0 = Math.max(0, w.y0 - 1);
   const x1 = Math.min(size - 1, w.x1 + 1);
@@ -591,6 +603,42 @@ function outlaws(s: SimState): void {
     w.doing = 'Lying low in their camp';
     chronicle(s, 'wild', `Outlaws make a camp in the wilds${nearPlace(s, x, y) ? ` near ${nearPlace(s, x, y)}` : ''}.`, x + 0.5, y + 0.5);
     for (const side of SIDES) s.events.push({ side, text: 'Outlaws have made a camp in the wilds.', x: x + 0.5, y: y + 0.5 });
+    return;
+  }
+}
+
+/** Now and then beasts make a den in the deep wild: far from every town, but within reach of one. */
+function beasts(s: SimState): void {
+  const b = cfg.wild.beasts;
+  if (s.wilds.filter((w) => w.kind === 'monster').length >= b.max) return;
+  const towns = s.structures.filter((t) => t.kind === 'town' && t.progress >= 1 && !t.rebel);
+  if (!towns.length) return;
+  // Pick a breed by weight.
+  const total = b.breeds.reduce((p, q) => p + q.weight, 0);
+  let roll = nextFloat(s.rng) * total;
+  let breed = 0;
+  while (breed < b.breeds.length - 1 && roll >= b.breeds[breed].weight) roll -= b.breeds[breed++].weight;
+  const want = b.breeds[breed].terrain === 'forest' ? T.FOREST : T.HILLS;
+  const size = s.map.size;
+  for (let tries = 0; tries < 120; tries++) {
+    const x = Math.floor(nextFloat(s.rng) * size);
+    const y = Math.floor(nextFloat(s.rng) * size);
+    const i = y * size + x;
+    if (s.map.terrain[i] !== want || s.owner[i] >= 0) continue;
+    const near = (q: { x: number; y: number }) => Math.hypot(q.x - x, q.y - y);
+    if ([...s.structures, ...s.map.bases].some((q) => near(q) < b.minDistance)) continue;
+    if (s.wilds.some((w) => near({ x: w.homeX, y: w.homeY }) < b.minDistance)) continue;
+    const town = towns.reduce((p, q) => (near(p) < near(q) ? p : q));
+    if (near(town) > b.maxDistance) continue;
+    const w = addWild(s, 'monster', x + 0.5, y + 0.5, -1);
+    w.breed = breed;
+    place(s, w, x + 0.5, y + 0.5, b.size);
+    w.doing = 'Prowling round their den';
+    const name = b.breeds[breed].name;
+    const where = nearPlace(s, x, y, b.maxDistance) || town.name;
+    const land = want === T.FOREST ? 'deep forest' : 'wild hills';
+    chronicle(s, 'wild', `${name} have made a den in the ${land}${where ? ` beyond ${where}` : ''}.`, x + 0.5, y + 0.5);
+    for (const side of SIDES) s.events.push({ side, text: `${name} have made a den in the ${land}. Keep soldiers near your towns!`, x: x + 0.5, y: y + 0.5 });
     return;
   }
 }

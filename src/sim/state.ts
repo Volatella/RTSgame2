@@ -116,6 +116,8 @@ export interface WildBand {
   field: Float32Array;
   /** Deserters remember their kingdom (-1: none). */
   from: number;
+  /** Beasts: which breed (index into wild.beasts.breeds), else -1. */
+  breed: number;
   doing: string;
   /** Structure id it is raiding (-1 none), and for how long unopposed (ticks). */
   raid: number;

@@ -596,6 +596,24 @@
     "outlaws": { "everySeconds": 240, "firstAfterSeconds": 300, "size": 80, "minDistance": 15, "maxDistance": 60 },
     "raid": { "minCount": 60, "range": 70, "guardPer": 50, "stealPerBanditPerSecond": 0.02, "guardedBelow": 10, "takeTownAfterSeconds": 60, "joinShare": 0.1, "fleeOdds": 1.5, "fleeRadius": 8, "growPerSecond": 0.3, "max": 500 },
     "rejoin": { "radius": 6, "odds": 3 },
-    "minCount": 20
+    "minCount": 20,
+    "monster": { "hp": 20, "dps": 2, "speed": 1.4, "symbol": "🐺", "name": "Beasts" },
+    "//beasts": "Beasts of the deep wild. Every everySeconds (from firstAfterSeconds on), while fewer than max dens are in use, a den may appear on a tile of one breed's terrain that no one holds, at least minDistance tiles from every town and capital but within maxDistance of a town. size beasts start there and breed back at growPerSecond up to most. They raid like bandits but eat the people they take (none join) and never hold a town; they run from soldiers who outnumber them fleeOdds to 1. Each breed overrides the monster numbers and is picked by weight.",
+    "beasts": {
+      "everySeconds": 200,
+      "firstAfterSeconds": 360,
+      "max": 3,
+      "minDistance": 22,
+      "maxDistance": 70,
+      "size": 70,
+      "most": 180,
+      "growPerSecond": 0.25,
+      "fleeOdds": 3,
+      "breeds": [
+        { "name": "Wolves", "symbol": "🐺", "terrain": "forest", "weight": 3, "hp": 12, "dps": 1.5, "speed": 2.2 },
+        { "name": "Trolls", "symbol": "👹", "terrain": "hills", "weight": 2, "hp": 40, "dps": 3, "speed": 1.0 },
+        { "name": "Wyrms", "symbol": "🐉", "terrain": "hills", "weight": 1, "hp": 70, "dps": 5, "speed": 1.6 }
+      ]
+    }
   }
 }
