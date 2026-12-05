@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.57: breakthroughs in the chronicle
+- Every breakthrough is written in the chronicle (C) with a ➹ and the nearest place, so the story of a war shows where its fronts broke.
+
 ## v0.10.56: breakthroughs get soldiers
 - A breakthrough now comes before ordinary fronts and reserves in the generals' list (still after relieving sieges, shoring up a breaking line and great campaigns), so soldiers actually go on the push. Before, it waited behind them and was mostly empty.
 
