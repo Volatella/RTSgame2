@@ -186,6 +186,8 @@ export interface Army {
   /** A raid party: the tick it reached its town (-1 before), and whether it is riding home. */
   raidAt?: number;
   raidHome?: boolean;
+  /** A raid party: people it is carrying off (they join the capital when it gets home). */
+  captives?: number;
   /** A crowd (Phase 10): the need-cost of the patch each tile is in (UNREACHABLE outside every patch); null for others. */
   zone: Float32Array | null;
   /** Bounding box of tiles holding soldiers (inclusive). Empty when x0 > x1. */
