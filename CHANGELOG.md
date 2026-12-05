@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.30: the years in motion
+- **A time-lapse map in the chronicle (C):** press "▶ Play the years" to watch the kingdoms spread from their first towns, meet, and push each other's borders back and forth, with the date running beside it. Towns show as dots, capitals as bigger ones.
+- It records who holds the land every 20 seconds. Older saves start their record from when they are loaded.
+
 ## v0.10.29: what's new
 - **After an update, the game opens with a "What's new" panel** listing every change since the version you last played. The game waits behind it until you press Play (or Enter, or Esc).
 - You can open it again any time from **Settings → 📰 What's new**.

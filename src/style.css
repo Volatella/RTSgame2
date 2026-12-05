@@ -72,3 +72,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font: 
 #news code { background: #2b2b2b; padding: 0 4px; border-radius: 3px; font-size: 12px; }
 #news .nfoot { text-align: right; margin-top: 10px; }
 #news button { font: inherit; background: #6b5a1a; color: #fff; border: 1px solid #d8b84a; border-radius: 4px; padding: 5px 20px; cursor: pointer; }
+#chron .tl { display: flex; gap: 12px; margin-top: 10px; align-items: flex-start; }
+#chron .tl canvas { width: 240px; height: 240px; border: 1px solid #444; border-radius: 4px; image-rendering: pixelated; }
+#chron .tlside { display: flex; flex-direction: column; gap: 8px; max-width: 300px; }
+#chron .tlside button { font: inherit; background: #6b5a1a; color: #fff; border: 1px solid #d8b84a; border-radius: 4px; padding: 4px 10px; cursor: pointer; align-self: flex-start; }
+#chron .tllabel { color: #f0dca0; font-weight: bold; font-size: 15px; }
