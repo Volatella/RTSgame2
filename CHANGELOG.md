@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.68: notes
+- HANDOFF.md records a tried and dropped idea: generals rushing soldiers to meet an enemy breakthrough (they were already there, so it only stopped breakthroughs). No change to the game.
+
 ## v0.10.67: checks for the speed-ups
 - Two quick automatic tests guard tonight's speed-ups: area sums give the same numbers with or without a bounding box, and the list of hit tiles notes each tile once and resets. (No change to the game.)
 
