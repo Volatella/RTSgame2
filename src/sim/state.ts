@@ -242,6 +242,8 @@ export interface SideState {
   /** Wounded on their way to be healed, and all healed so far. */
   wounded: number;
   healed: number;
+  /** People on the road from a fallen town (missing in old saves). */
+  fleeing?: number;
   spawned: number;
   lost: number;
   nextLabel: number;
@@ -343,6 +345,8 @@ export interface SimState {
   bridgeBurnt?: number;
   /** Waystations along the roads (missing in old saves), and where some burnt lately (for the view's smoke). */
   depots?: Depot[];
+  /** Refugees on the road per kingdom (made when the first town falls). */
+  refugees?: Float32Array[];
   depotsBurnt?: { x: number; y: number; tick: number }[];
   /** Tiles whose terrain changed (forest cleared), for the view to repaint; the view empties it. */
   cleared: number[];

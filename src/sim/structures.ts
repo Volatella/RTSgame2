@@ -16,6 +16,8 @@
 //    tracks, then roads, which are faster to march on and which new routes
 //    follow. Traffic fades; roads stay.
 
+import { flee } from './refugees';
+import { updateHealFields } from './wounded';
 import { siegeFell, wallTake } from './siege';
 import { moraleShock } from './morale';
 import { bonus } from './crafts';
@@ -172,13 +174,18 @@ export function updateStructures(s: SimState): void {
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was taken by the enemy!`, x: st.x, y: st.y });
         s.events.push({ side: taker, text: `You took an enemy ${structureName(st)}. Our soldiers nearby take heart; theirs waver.`, x: st.x, y: st.y });
         moraleShock(s, st.x, st.y, st.level, st.side as Side, taker);
+        const loser = st.side as Side;
+        const fled = st.people * (1 - cfg.rebellion.keepPeople) * cfg.refugees.share;
         st.side = taker;
         st.people *= cfg.rebellion.keepPeople;
         st.hp = maxHp(st) * 0.25;
+        refugeesFrom(s, st, loser, fled);
       } else if (st.hp <= 0) {
         siegeFell(s, st, strongestFoe(s, st));
         if (st.kind === 'town' && st.progress >= 1 && st.side >= 0) chronicle(s, 'war', `${st.name || `A ${KINGDOM_NAMES[st.side]} town`} is burnt to the ground.`, st.x, st.y, st.side as Side);
+        const burntPeople = st.kind === 'town' && st.progress >= 1 && st.side >= 0 && !st.rebel ? st.people * cfg.refugees.share : 0;
         ruin(s, st);
+        if (burntPeople > 0) refugeesFrom(s, st, st.side as Side, burntPeople);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was destroyed!`, x: st.x, y: st.y });
         const by = strongestFoe(s, st);
         s.events.push({ side: by, text: `You destroyed an enemy ${structureName(st)}.`, x: st.x, y: st.y });
@@ -186,6 +193,14 @@ export function updateStructures(s: SimState): void {
       }
     } else if (st.progress >= 1 && theirs <= 1) st.hp = Math.min(full, st.hp + c.regenPerSecond * DT);
   }
+}
+
+/** People flee a fallen town toward their kingdom's other towns; the field is rebuilt now the town is lost. */
+function refugeesFrom(s: SimState, st: Structure, side: Side, n: number): void {
+  if (n < cfg.refugees.minPeople) return;
+  updateHealFields(s, side);
+  flee(s, st, side, n);
+  s.events.push({ side, text: `${Math.round(n).toLocaleString('en')} people flee ${st.name || 'the fallen town'} for our other towns.`, x: st.x, y: st.y });
 }
 
 /** Soldiers of each side within the work radius of a structure. */

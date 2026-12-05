@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.46: refugees, src/sim/refugees.ts. `flee(s, st, side, n)` spreads n people over the dry 3×3 round a fallen town into `s.refugees[side]` (created lazily, hashed). `updateRefugees` (after updateWounded, every `cfg.refugees.moveEveryTicks`) walks them down `healField[side]` and adds them to the nearest own town's people once F ≤ arriveRadius. They settle (vanish) if they are cut off. structures.ts `refugeesFrom` runs when a town is taken (share × the 1 − keepPeople who leave) or burnt (share × people); it rebuilds the loser's heal field first so they don't arrive at the lost town. view draws pale dots. Towns rarely fall on seed 12345 in 20 minutes (none did), so I tested by hand: 500 people from F≈29 all arrive within 60 s.
+
 0.10.45: `drawTimelapse` draws battle entries begun within `cfg.chronicle.timelapseBattleSeconds` (90) before the snapshot as crosses, sized by dead and faded by age.
 
 0.10.44: frozen rivers. config `setSeasonTerrain(tick)` (called first in `step`) sets TERRAIN_SPEED and TERRAIN_DEFENSE of RIVER and FORD from `cfg.kingdom.ice` in winter and back otherwise. This is global mutable state, set from the tick alone, so it stays deterministic even with several states in one process. Cached fields pick up the change as they are rebuilt. view `iceImage()` (rebuilt when terrain changes) is drawn at frost alpha. PLAN: seasons now also change the terrain.

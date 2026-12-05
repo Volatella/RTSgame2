@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.46: refugees
+- **When a town falls, its people flee.** Most of those who leave a taken or burnt town take to the roads as refugees (pale dots in their kingdom's colour) and walk to their kingdom's nearest town, which grows when they arrive. You get word when they set out.
+
 ## v0.10.45: battles in the time-lapse
 - **Battles flare up in the time-lapse** (chronicle and end screen) as crosses where they were fought, bigger for bloodier ones and fading over a season and a half. Press "▶ Play the years" to watch the wars move across the land.
 
