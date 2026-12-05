@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.53: speed. New `src/sim/hits.ts`: `hit(side, j)` records tiles where a side took damage (melee, `hitFoes`, capital towers, militia, wild fights) or a cut-off loss (`cutOffLosses`). `fight` clears `dmg` and `lossRatio` only on last tick's hit tiles and runs the loss pass over the hit list instead of K × N. Any new writer to `dmg` or `lossRatio` must call `hit`. Same hash 0baa2f6a; about 1 ms per tick saved late on (noisy machine: 21–23 ms).
+
 0.10.52: speed. combat.ts `fight` box-sums each side's own `tot` once into exported `nearTot`, then adds the warring sides' sums into `near` (box sums are linear; same hash 0baa2f6a at 12 minutes on seed 12345). morale.ts copies `nearTot` instead of its own boxSum. Late game 21.8 → 20.7 ms per tick.
 
 0.10.51: view draws `👑 rulerTitle` under each court at z≥2.

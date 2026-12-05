@@ -6,6 +6,7 @@
 import { cfg, DT, K, KINDS, TPS } from './config';
 import { SIDES, type SimState, type Structure } from './state';
 import { kindCfg } from './wild';
+import { hit } from './hits';
 
 const KIND_DPS = Float64Array.from(KINDS.map((k) => k.dps));
 
@@ -94,6 +95,7 @@ export function militiaFight(s: SimState, dmg: Float32Array[][]): void {
         for (const e of SIDES) {
           if (!s.war[side][e] || s.tot[e][j] <= 0) continue;
           const tk = s.totK[e];
+          hit(e, j);
           for (let k = 0; k < K; k++) {
             const b = tk[k][j];
             if (b > 0) {

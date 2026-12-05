@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.53: faster battles
+- The battle code now remembers which tiles took damage each tick and only clears and checks those, instead of the whole map (about 1 ms per tick saved late on). The game plays out exactly as before.
+
 ## v0.10.52: a little faster
 - Battles and morale share the same area sums, so each tick does less work (late game about 21.8 → 20.7 ms per tick on seed 12345). The game plays out exactly as before.
 

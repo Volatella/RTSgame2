@@ -23,6 +23,7 @@ import { nextFloat } from './rng';
 import { fieldTo, KINGDOM_NAMES, SIDES, type Army, type Side, type SimState, type WildBand, type WildKind } from './state';
 import { maxHp, structureName } from './structures';
 import { chronicle, nearPlace } from './chronicle';
+import { hit } from './hits';
 
 const KIND_DPS = Float64Array.from(KINDS.map((k) => k.dps));
 
@@ -220,6 +221,7 @@ export function wildFight(s: SimState, dmg: Float32Array[][]): void {
     const t = s.tot[e];
     for (let j = 0; j < N; j++) {
       if (ps[j] <= 0 || t[j] <= 0) continue;
+      hit(e, j);
       for (let k = 0; k < K; k++) dmg[e][k][j] += ps[j] * s.totK[e][k][j];
     }
   }
