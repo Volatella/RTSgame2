@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.32: `drawMinimap` adds crosses for battles with at least `memorialDeaths` dead and a pulsing ring at `chronicle.battle` while it is live.
+
 0.10.31: `bridgeable` now needs, along one axis through the tile, banks within `maxSpan`, a bridge or dry road next to it on that same axis, and no bridge beside it across the axis. So bridges grow as lines (Lakes seed 12345: 10 tiles by minute 12; Isle: 13).
 
 0.10.30: time-lapse. `chronicle.maps` (optional; `MapSnap` {tick, own: Uint8Array at 1/`mapScale` resolution, towns: flat [x, y, side, level]...}) recorded every `chronicle.mapSeconds`, thinned past `maxMaps`. The UI is in chronicleUi.ts (`timelapseHtml`, `drawTimelapse`, `playTimelapse`).

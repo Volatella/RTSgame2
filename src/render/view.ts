@@ -1959,6 +1959,31 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, view: View, s: SimSta
   ctx.drawImage(view.heat, 0, 0, mw, mw);
   ctx.drawImage(view.front, 0, 0, mw, mw);
   const k = mw / s.map.size;
+  // Old battlefields: small dark crosses where many fell.
+  ctx.strokeStyle = 'rgba(30,20,10,0.8)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (const e of s.chronicle.entries) {
+    if (e.kind !== 'battle' || (e.dead ?? 0) < cfg.chronicle.memorialDeaths) continue;
+    const x = e.x * k;
+    const y = e.y * k;
+    const r = (e.dead ?? 0) >= cfg.chronicle.greatBattleDeaths ? 3 : 2;
+    ctx.moveTo(x - r, y - r);
+    ctx.lineTo(x + r, y + r);
+    ctx.moveTo(x + r, y - r);
+    ctx.lineTo(x - r, y + r);
+  }
+  ctx.stroke();
+  // Fighting now: a pulsing ring.
+  const b = s.chronicle.battle;
+  if (b && s.tick - b.last < cfg.chronicle.battleGapSeconds * TPS) {
+    const p = (performance.now() / 700) % 1;
+    ctx.strokeStyle = `rgba(255,220,120,${(1 - p).toFixed(2)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(b.x * k, b.y * k, 3 + p * 9, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 1;
   ctx.strokeRect((cam.x - w / 2 / cam.zoom) * k, (cam.y - h / 2 / cam.zoom) * k, (w / cam.zoom) * k, (h / cam.zoom) * k);
