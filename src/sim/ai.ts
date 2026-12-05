@@ -22,6 +22,7 @@ import { addStructure } from './structures';
 import { nextBuilding } from './crafts';
 import { nextFloat } from './rng';
 import { places, siegeOf } from './siege';
+import { eliteOf } from './veterans';
 
 interface P {
   x: number;
@@ -40,6 +41,8 @@ export interface Need {
   civ: boolean;
   /** A job for the riders (the cavalry crowd). */
   rider?: boolean;
+  /** A job for the Guard (the veterans). */
+  elite?: boolean;
   /** A breakthrough: the stretch of front it pushes on from (for the view's arrow). */
   from?: { x: number; y: number };
   /** A flanking march: the point beside the line it swings past (the view bows its arrow through it). */
@@ -60,6 +63,7 @@ export function folkOf(s: SimState, side: Side): Army | undefined {
 /** Ticks after a side's think at which its riders' and civilians' fields are rebuilt. */
 const RIDERS_AT = 2;
 const FOLK_AT = 4;
+const GUARD_AT = 6;
 
 /** Patch radius for a need wanting this many people. */
 function radius(want: number): number {
@@ -80,6 +84,9 @@ export function runAi(s: SimState): void {
     } else if (o === FOLK_AT) {
       const a = folkOf(s, side);
       if (a) flowTo(s, a, s.sides[side].needs.filter((n) => n.civ), radius);
+    } else if (o === GUARD_AT) {
+      const a = eliteOf(s, side);
+      if (a) flowTo(s, a, s.sides[side].needs.filter((n) => n.elite), radius);
     }
   }
 }
@@ -406,9 +413,33 @@ function think(s: SimState, side: Side): void {
     for (const p of homes) radd(p.x, p.y, (rn * f.guardShare) / homes.length, pr.guard, 'Riders at home');
   }
 
+  // --- The Guard: the veterans go together to the fight that most lacks soldiers.
+  const theGuard = eliteOf(s, side);
+  if (theGuard && theGuard.count >= 1) {
+    const vet = s.totK[side][KIND.VETERAN];
+    const gadd = (x: number, y: number, want: number, pri: number, label: string) =>
+      needs.push({ x, y, want, have: countNear(s, vet, { x, y }, radius(want) + 1), pri, label, civ: false, elite: true });
+    let best: Need | null = null;
+    let kept: Need | null = null;
+    const was = st.guardAt;
+    for (const n of needs) {
+      if (n.civ || n.rider || n.pri < f.guardMinPri || n.pri >= pr.goalDefend) continue;
+      if (!best || n.want - n.have > best.want - best.have) best = n;
+      if (was && dist(n, was) <= f.guardKeep && (!kept || dist(n, was) < dist(kept, was))) kept = n;
+    }
+    // Stay on the fight it marches to, unless another lacks far more soldiers.
+    // (The Guard itself counts in a need's soldiers, so compare against its size too.)
+    if (kept && best && best.want - best.have < f.guardSwitch * Math.max(1, kept.want - kept.have, theGuard.count)) best = kept;
+    st.guardAt = best ? { x: best.x, y: best.y } : undefined;
+    // The player's own markers count too.
+    for (const n of needs) if (!n.civ && !n.rider && n.pri >= pr.goalDefend && n.want > n.have) best = n;
+    if (best) gadd(best.x, best.y, theGuard.count, pr.eliteFight, `The Guard: ${best.label}`);
+    gadd(home.x, home.y, theGuard.count, pr.eliteHome, 'The Guard at home');
+  }
+
   st.needs = needs;
   // The soldiers' field now; the riders' and civilians' a few ticks later (runAi), so no tick builds all three.
-  if (host) flowTo(s, host, needs.filter((n) => !n.civ && !n.rider), radius);
+  if (host) flowTo(s, host, needs.filter((n) => !n.civ && !n.rider && !n.elite), radius);
 
   if (auto) {
     buildForts(s, side, fronts);
