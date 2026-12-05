@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.82: riders ride out
+- Riders no longer sit at home: only a quarter of them wait at the capital, and the rest go raiding, flanking and riding down invaders.
+- A raid keeps its target town for 90 seconds instead of changing every few seconds, and only goes for towns it can reach without riding through a battle line.
+- Cavalry cut off from supply waste away at a quarter of the usual rate (they live off the land), so raiders survive the ride.
+
 ## v0.10.81: notes
 - HANDOFF.md: a problem found: riders sent on raids almost never reach the town they set out for (most die crossing the front). Written up for the next session. No change to the game.
 

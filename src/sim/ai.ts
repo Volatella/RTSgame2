@@ -386,15 +386,21 @@ function think(s: SimState, side: Side): void {
         if (d > rc.maxDistance) continue;
         const guard = countNear(s, foe, t, 8) + (t.militia ?? 0);
         if (guard * rc.fleeOdds > rn) continue;
+        // Riders cannot get through a battle line: only towns whose way from the capital passes no front.
+        if (fronts.some((p) => segDist(p, home, t) < rc.frontMargin)) continue;
         const v = (t.people + 100) / (1 + guard) / (1 + d / 30);
         if (v > bv) {
           bv = v;
           best = { x: t.x + 2, y: t.y + 2, name: t.name || 'an enemy town', side: t.side as Side, id: t.id };
         }
       }
+      // A raid once begun is kept for commitSeconds (while the town stands and the war lasts), so the riders get there.
+      const cur = s.structures.find((t) => t.id === st.raidBand);
+      if (cur && cur.kind === 'town' && !cur.rebel && cur.side >= 0 && s.war[side][cur.side] && s.tick - st.raidSince < rc.commitSeconds * TPS)
+        best = { x: cur.x + 2, y: cur.y + 2, name: cur.name || 'an enemy town', side: cur.side as Side, id: cur.id };
       if (best) {
-        radd(best.x, best.y, Math.min(rn, f.raidNeed), pr.raid, `Raiding ${best.name}`);
-        if (st.raidBand !== best.id && s.tick - st.raidSince > rc.everySeconds * TPS) {
+        radd(best.x, best.y, Math.min(rn * rc.share, f.raidNeed), pr.raid, `Raiding ${best.name}`);
+        if (st.raidBand !== best.id) {
           st.raidBand = best.id;
           st.raidSince = s.tick;
           s.events.push({ side, text: `Riders set out to raid ${best.name}.`, x: best.x, y: best.y });
@@ -410,7 +416,8 @@ function think(s: SimState, side: Side): void {
         radd(p.x - uy * f.flankOut * sgn + ux * f.flankBehind, p.y + ux * f.flankOut * sgn + uy * f.flankBehind, f.flankNeed, pr.flank, 'Turning their flank');
       }
     }
-    for (const p of homes) radd(p.x, p.y, (rn * f.guardShare) / homes.length, pr.guard, 'Riders at home');
+    // One place at home (the capital), so riders beyond the share kept home count as spare and go out.
+    radd(home.x, home.y, rn * f.guardShare, pr.guard, 'Riders at home');
   }
 
   // --- The Guard: the veterans go together to the fight that most lacks soldiers.
@@ -605,4 +612,13 @@ function settleSpot(s: SimState, side: Side, stops: P[]): P | null {
     }
   }
   return best;
+}
+
+/** Distance from p to the segment a-b. */
+function segDist(p: P, a: P, b: P): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const L = dx * dx + dy * dy || 1;
+  const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L));
+  return Math.hypot(p.x - a.x - k * dx, p.y - a.y - k * dy);
 }
