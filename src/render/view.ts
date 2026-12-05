@@ -612,7 +612,8 @@ export class View {
       if (st.capSiege) this.drawSiege(ctx, st.capSiege, sx, sy, z, r, time, st.capitalHp / cfg.capital.hp);
     }
 
-    // Ruins, then forts and towns.
+    // Old battlefields, then ruins, then forts and towns.
+    this.drawMemorials(ctx, ox, oy, z, w, h);
     this.drawRuins(ctx, ox, oy, z);
     for (const st of s.structures) {
       this.drawStructure(ctx, st, ox + st.x * z, oy + st.y * z, z);
@@ -854,6 +855,68 @@ export class View {
     ctx.strokeStyle = 'rgb(214,198,164)';
     ctx.lineWidth = Math.max(0.42, 1.8 * px);
     ctx.stroke(paved);
+  }
+
+  /**
+   * Where a big battle was fought, a small stone stands with the battle's
+   * name and toll, like the battle sites on an old map. Within a few tiles,
+   * only the bloodiest is shown.
+   */
+  private drawMemorials(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number, w: number, h: number): void {
+    if (z < 1.5) return;
+    const k = cfg.chronicle;
+    const c = this.s.chronicle;
+    const live = c.battle && this.s.tick - c.battle.last < k.battleGapSeconds * TPS ? c.entries[c.battle.entry] : null;
+    const list = c.entries.filter((e) => e.kind === 'battle' && (e.dead ?? 0) >= k.memorialDeaths && e !== live).sort((a, b) => (b.dead ?? 0) - (a.dead ?? 0));
+    const shown: { x: number; y: number }[] = [];
+    const year = cfg.kingdom.secondsPerSeason * cfg.kingdom.seasons.length * TPS;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const e of list) {
+      if (shown.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < k.memorialSpacing)) continue;
+      shown.push(e);
+      const sx = ox + e.x * z;
+      const sy = oy + e.y * z;
+      if (sx < -80 || sy < -40 || sx > w + 80 || sy > h + 40) continue;
+      const great = (e.dead ?? 0) >= k.greatBattleDeaths;
+      // The stone.
+      const r = great ? 6 : 4.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + r * 0.9, r * 1.1, r * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = great ? '#b9ad8c' : '#9a968c';
+      ctx.strokeStyle = '#2a2720';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx - r * 0.7, sy + r);
+      ctx.lineTo(sx - r * 0.7, sy - r * 0.4);
+      ctx.arc(sx, sy - r * 0.4, r * 0.7, Math.PI, 0);
+      ctx.lineTo(sx + r * 0.7, sy + r);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#3a342a';
+      ctx.font = `${great ? 8 : 6}px sans-serif`;
+      ctx.fillText('⚔', sx, sy);
+      // The name, quietly, like the province names.
+      if (z >= 2.5 || great) {
+        const name = (e.name || 'Battle in the wilds').replace(/^The /, '');
+        ctx.font = `italic ${great ? 'bold ' : ''}${z >= 4 ? 12 : 11}px Georgia, serif`;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(20,16,10,0.75)';
+        ctx.fillStyle = great ? '#f0dca0' : '#ddd3bb';
+        ctx.strokeText(name, sx, sy + r + 9);
+        ctx.fillText(name, sx, sy + r + 9);
+        if (z >= 4) {
+          const line = `Year ${Math.floor(e.tick / year) + 1} · ${Math.round(e.dead ?? 0).toLocaleString('en')} fell`;
+          ctx.font = '10px sans-serif';
+          ctx.fillStyle = '#bdb4a0';
+          ctx.strokeText(line, sx, sy + r + 21);
+          ctx.fillText(line, sx, sy + r + 21);
+        }
+      }
+    }
   }
 
   private drawRuins(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number): void {

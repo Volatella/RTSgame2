@@ -54,7 +54,8 @@ export function updateChampions(s: SimState): void {
       const name = `${first} ${EPITHETS[Math.floor(nextFloat(s.rng) * EPITHETS.length)]}`;
       const c: Champion = { id: s.nextId++, side, name, x: b.x, y: b.y, battles: 1, born: s.tick, lastBattle: b.entry, doing: 'Rallying the line', tx: b.x, ty: b.y };
       s.champions.push(c);
-      chronicle(s, 'hero', `In the battle ${b.place ? `near ${b.place}` : 'in the wilds'}, ${name} rises as a champion of ${KINGDOM_NAMES[side]}.`, b.x, b.y, side);
+      const bn = s.chronicle.entries[b.entry]?.name;
+      chronicle(s, 'hero', `In ${bn ? bn.replace(/^The /, 'the ') : 'a battle in the wilds'}, ${name} rises as a champion of ${KINGDOM_NAMES[side]}.`, b.x, b.y, side);
       for (const sd of SIDES)
         s.events.push({ side: sd, text: sd === side ? `A champion rises among our soldiers: ${name}! Those near them fight on harder.` : `${KINGDOM_NAMES[side]} has a new champion: ${name}.`, x: b.x, y: b.y });
     }
