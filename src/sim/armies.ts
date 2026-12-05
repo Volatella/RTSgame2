@@ -92,10 +92,21 @@ export function moveArmies(s: SimState): void {
     for (let cy = Math.max(0, Math.floor(a.y0 / C) - 1); cy <= Math.min(cn - 1, Math.floor(a.y1 / C) + 1); cy++)
       for (let cx = Math.max(0, Math.floor(a.x0 / C) - 1); cx <= Math.min(cn - 1, Math.floor(a.x1 / C) + 1); cx++) p[cy * cn + cx] = 1;
   }
+  // The wild (bandits, the dead) is everyone's foe.
+  if (wildNear.length !== cn * cn) wildNear = new Uint8Array(cn * cn);
+  wildNear.fill(0);
+  for (const w of s.wilds) {
+    if (w.x0 > w.x1) continue;
+    for (let cy = Math.max(0, Math.floor(w.y0 / C) - 1); cy <= Math.min(cn - 1, Math.floor(w.y1 / C) + 1); cy++)
+      for (let cx = Math.max(0, Math.floor(w.x0 / C) - 1); cx <= Math.min(cn - 1, Math.floor(w.x1 / C) + 1); cx++) wildNear[cy * cn + cx] = 1;
+  }
   const far = (a: Army): boolean => {
     for (let cy = Math.max(0, Math.floor(a.y0 / C) - 1); cy <= Math.min(cn - 1, Math.floor(a.y1 / C) + 1); cy++)
       for (let cx = Math.max(0, Math.floor(a.x0 / C) - 1); cx <= Math.min(cn - 1, Math.floor(a.x1 / C) + 1); cx++)
+      {
+        if (wildNear[cy * cn + cx]) return false;
         for (const e of SIDES) if (s.war[a.side][e] && presence[e][cy * cn + cx]) return false;
+      }
     return true;
   };
   for (const a of order) {
@@ -118,6 +129,7 @@ export function moveArmies(s: SimState): void {
 // those behind hurry, so the army keeps together as a block instead of
 // stringing out into a column.
 let presence: Uint8Array[] = [];
+let wildNear = new Uint8Array(0);
 let marchMid = 0;
 let marchDepth = 1;
 let hist = new Float64Array(0);
@@ -546,6 +558,13 @@ export function recruit(s: SimState): void {
     let total = 0;
     for (const a of s.armies) if (a.side === side && !a.garrison && !a.civilian) total += sp.shareWeights[a.share];
     const b = s.map.bases[side];
+    // Recruits come from the capital and the kingdom's towns: a band close to
+    // one is refilled where it stands; the further it is (and beyond the
+    // border), the more of its recruits must walk out from the nearest town.
+    const rp = cfg.replenish;
+    const homes: { x: number; y: number }[] = [b];
+    for (const t of s.structures) if (t.side === side && t.kind === 'town' && t.progress >= 1 && !t.rebel) homes.push(t);
+    const heal = s.healField[side];
     const give = (a: Army, pts: number) => {
       let w = 0;
       for (let k = 0; k < K; k++) w += a.mix[k];
@@ -554,15 +573,37 @@ export function recruit(s: SimState): void {
       for (let k = 0; k < K; k++) {
         if (mix[k] <= 0) continue;
         const n = (pts * mix[k]) / w / KIND_COST[k];
-        if (!a.garrison && a.hub >= 0 && s.supplied[side][a.hub]) {
-          // Reinforcements join the band where it stands (it stays compact).
-          a.layers[k][a.hub] += n;
+        let here = 0;
+        let from = b;
+        if (!a.garrison && a.hub >= 0) {
+          const d = heal[a.hub];
+          here = Math.min(1, Math.max(0, (rp.far - d) / (rp.far - rp.near)));
+          if (s.owner[a.hub] !== side) here *= rp.beyondBorder;
+          if (!s.supplied[side][a.hub]) here = 0;
+          if (here < 1) {
+            const hx = a.hub % size;
+            const hy = Math.floor(a.hub / size);
+            let bd = Infinity;
+            for (const p of homes) {
+              const dd = (p.x - hx) ** 2 + (p.y - hy) ** 2;
+              if (dd < bd) {
+                bd = dd;
+                from = p;
+              }
+            }
+          }
+        }
+        if (here > 0) {
+          // Joining the band where it stands (it stays compact).
+          a.layers[k][a.hub] += n * here;
           include(a, a.hub % size, Math.floor(a.hub / size));
-        } else
+        }
+        if (here < 1)
+          // The rest set out from the nearest town and must march to the band.
           for (let dy = -1; dy <= 1; dy++)
             for (let dx = -1; dx <= 1; dx++) {
-              const i = tileOf(s.map, { x: b.x + dx, y: b.y + dy });
-              a.layers[k][i] += n / 9;
+              const i = tileOf(s.map, { x: from.x + dx, y: from.y + dy });
+              a.layers[k][i] += (n * (1 - here)) / 9;
               include(a, i % size, Math.floor(i / size));
             }
         a.counts[k] += n;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { addArmy, cfg, createState, generateMap, hashState, resetBounds, step, tileOf, TPS, UNREACHABLE } from '../src/sim/index';
 import { moveArmies } from '../src/sim/armies';
 import { applyLosses, fight, sumArmies } from '../src/sim/combat';
@@ -247,8 +247,31 @@ describe('simulation', () => {
     expect(g.count - before).toBeCloseTo(s.sides[0].healed, 3);
   });
 
+  it('a town under attack raises militia from its people', () => {
+    const s = createState({ seed: 5, ai: [false, false, false] });
+    const b = s.map.bases[0];
+    const t = addStructure(s, 0, 'town', b.x, b.y - 30, false)!;
+    t.progress = 1;
+    t.people = 2000;
+    const w = addWild(s, 'bandit', t.x, t.y + 2, -1);
+    w.layer[tileOf(s.map, { x: t.x, y: t.y + 2 })] = 200;
+    w.x0 = w.x1 = Math.floor(t.x);
+    w.y0 = w.y1 = Math.floor(t.y + 2);
+    w.raid = t.id;
+    w.count = 200;
+    for (let k = 0; k < 20 * TPS; k++) step(s);
+    expect(t.militia ?? 0).toBeGreaterThan(20);
+    expect(s.wilds[0]?.count ?? 0).toBeLessThan(150);
+  });
+
   it('bandits raid an unguarded town, and soldiers next to them cut them down', () => {
     const s = createState({ seed: 5, ai: [false, false, false] });
+    // No militia here: this is about the bandits and the soldiers.
+    const oldMax = cfg.militia.max;
+    cfg.militia.max = 0;
+    onTestFinished(() => {
+      cfg.militia.max = oldMax;
+    });
     const b = s.map.bases[0];
     const t = addStructure(s, 0, 'town', b.x, b.y - 30, false)!;
     t.progress = 1;
@@ -264,8 +287,9 @@ describe('simulation', () => {
     const before = s.wilds[0]?.count ?? 0;
     expect(before).toBeGreaterThan(50);
     // A band of soldiers walks up to them.
-    s.armies.find((a) => a.garrison && a.side === 0)!.layers[0][tileOf(s.map, { x: t.x + 1, y: t.y + 2 })] += 400;
-    resetBounds(s.armies.find((a) => a.garrison && a.side === 0)!);
+    const band = addArmy(s, 0, t.x, t.y + 2);
+    band.layers[0][tileOf(s.map, { x: t.x + 1, y: t.y + 2 })] += 400;
+    resetBounds(band);
     for (let k = 0; k < 20 * TPS; k++) step(s);
     expect(s.wilds[0]?.count ?? 0).toBeLessThan(before * 0.5);
   });
