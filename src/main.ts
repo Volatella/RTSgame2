@@ -202,6 +202,8 @@ let paused = false;
 // After an update, a panel lists what changed since the version last played; the game waits behind it.
 if (showNews(document.getElementById('news')!, VERSION, () => (paused = false))) paused = true;
 const SPEEDS = [0.5, 1, 2, 4];
+/** When the sim last could not keep up with the speed asked for (shown in the top bar). */
+let behindAt = -1e9;
 let speedIdx = 1;
 let acc = 0;
 let last = performance.now();
@@ -222,8 +224,11 @@ function frame(now: number): void {
   }
   if (!paused && !state.outcome) acc += dt * SPEEDS[speedIdx];
   if (paused && queue.length) acc = Math.max(acc, 1 / TPS);
+  // Step the sim within a time budget, so drawing stays smooth when the sim
+  // cannot keep up (the game then runs slower than the speed asked for).
   let steps = 0;
-  while (acc >= 1 / TPS && steps < 8) {
+  const budget = cfg.speed.frameBudgetMs;
+  while (acc >= 1 / TPS && steps < 8 && (steps === 0 || performance.now() - now < budget)) {
     const t0 = performance.now();
     step(state, queue.splice(0));
     simMs = simMs * 0.9 + (performance.now() - t0) * 0.1;
@@ -231,7 +236,11 @@ function frame(now: number): void {
     steps++;
     afterTick();
   }
-  if (steps === 8) acc = 0;
+  // Behind: let the backlog go rather than run to catch up.
+  if (acc > 2 / TPS) {
+    acc = 0;
+    behindAt = now;
+  }
   panCamera(dt);
   followCamera(dt, now);
   view.draw(ctx, cam, W, H, dprScale, me, selected, now / 1000);
@@ -668,7 +677,7 @@ function updateHud(): void {
     `<span class="btn" data-chron title="The chronicle: big moments and charts of every kingdom (C)">📜</span>` +
     `<span class="btn" data-mute title="Sound on or off">${sound.muted ? '🔇' : '🔊'}</span>` +
     `<span class="btn${follow ? ' on' : ''}" data-follow title="Follow the action: the camera goes to battles, sieges and champions on its own (F)">🎥</span>` +
-    `<span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter (turn off in Settings)">${skyIcon(state.tick)}</span>` : ''} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
+    `<span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter (turn off in Settings)">${skyIcon(state.tick)}</span>` : ''} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×${performance.now() - behindAt < 1500 ? ' <span style="color:#e9a37a" title="The simulation cannot keep up with this speed on this computer, so it runs as fast as it can">(max)</span>' : ''}`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span title="Soldiers in each kingdom (you are ${KINGDOM_NAMES[me]} first)">⚔ ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
     pact +
     `<span title="Recruits a second. ${why}"><b>+${my.rate.toFixed(0)}</b>/s</span>` +
