@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.40: greatest battles
+- **The chronicle (C) lists the five greatest battles** of the match, with when they were fought, how many fell, who held the field (or "raging now"), and a bar showing what each kingdom lost. Click one to fly there.
+- Finished battles in the chronicle list get the same coloured bar of losses.
+
 ## v0.10.39: battle reports
 - **When a big battle ends, a report card appears** at the top left: its name, when it was fought, how many soldiers each kingdom lost (with bars) and who held the field. Click the card to fly to the battlefield.
 - The chronicle remembers who held the field too: "The Battle of Kelholt: 1.9k fell. Bluevale held the field."

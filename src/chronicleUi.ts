@@ -80,9 +80,36 @@ export function entriesHtml(s: SimState, sideCss: readonly string[], calendar: (
     if (when !== last) html += `<div class="cd">${when}</div>`;
     last = when;
     const col = e.side >= 0 ? sideCss[e.side] : '#bbb';
-    html += `<div class="ce" data-x="${e.x}" data-y="${e.y}" title="Click to look"><span style="color:${col}">${ICONS[e.kind]}</span> ${e.text}</div>`;
+    html += `<div class="ce" data-x="${e.x}" data-y="${e.y}" title="Click to look"><span style="color:${col}">${ICONS[e.kind]}</span> ${e.text}${lossBar(e, sideCss)}</div>`;
   }
   return html;
+}
+
+/** A thin bar split by what each kingdom lost in a battle (once it is over). */
+function lossBar(e: ChronicleEntry, sideCss: readonly string[]): string {
+  const l = e.losses;
+  if (!l) return '';
+  const sum = l.reduce((a, b) => a + b, 0);
+  if (sum <= 0) return '';
+  const parts = SIDES.filter((sd) => (l[sd] ?? 0) > 0)
+    .map((sd) => `<span style="width:${((100 * l[sd]) / sum).toFixed(1)}%;background:${sideCss[sd]}" title="${KINGDOM_NAMES[sd]} lost ${fmt(l[sd])}"></span>`)
+    .join('');
+  return `<div class="lbar">${parts}</div>`;
+}
+
+/** The biggest battles of the match so far, biggest first. */
+export function greatBattlesHtml(s: SimState, sideCss: readonly string[], calendar: (tick: number) => string, n = 5): string {
+  const top = s.chronicle.entries.filter((e) => e.kind === 'battle' && (e.dead ?? 0) > 0).sort((a, b) => (b.dead ?? 0) - (a.dead ?? 0)).slice(0, n);
+  if (!top.length) return '<span class="muted">⚔ No great battles yet.</span>';
+  return (
+    '<b>⚔ Greatest battles</b>' +
+    top
+      .map((e, k) => {
+        const held = e.held !== undefined && e.held >= 0 ? ` · <span style="color:${sideCss[e.held]}">${KINGDOM_NAMES[e.held]}</span> held` : s.chronicle.battle && s.chronicle.entries[s.chronicle.battle.entry] === e ? ' · <span style="color:#f0c060">raging now</span>' : '';
+        return `<div class="ce gb" data-x="${e.x}" data-y="${e.y}" title="Click to look">${k + 1}. ${e.name || 'A battle in the wilds'} <span class="muted">${calendar(e.tick)} · ${fmt(e.dead ?? 0)} fell${held}</span>${lossBar(e, sideCss)}</div>`;
+      })
+      .join('')
+  );
 }
 
 /** One line on how the match went, for the end screen. */
