@@ -634,9 +634,9 @@ function updateHud(): void {
       : `<span title="They allied because you grew too strong">⚠ ${kname(al.allies[0])} and ${kname(al.allies[1])} are allied against you</span>`;
   topbar.innerHTML =
     `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span>` +
-    `<span class="btn" data-chron title="The chronicle: big moments and charts of every kingdom (C)">📜 Chronicle</span>` +
+    `<span class="btn" data-chron title="The chronicle: big moments and charts of every kingdom (C)">📜</span>` +
     `<span class="btn" data-mute title="Sound on or off">${sound.muted ? '🔇' : '🔊'}</span>` +
-    `<span class="btn${follow ? ' on' : ''}" data-follow title="Follow the action: the camera goes to battles, sieges and champions on its own (F)">🎥${follow ? ' Following' : ''}</span>` +
+    `<span class="btn${follow ? ' on' : ''}" data-follow title="Follow the action: the camera goes to battles, sieges and champions on its own (F)">🎥</span>` +
     `<span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter (turn off in Settings)">${skyIcon(state.tick)}</span>` : ''} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span title="Soldiers in each kingdom (you are ${KINGDOM_NAMES[me]} first)">⚔ ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
     pact +

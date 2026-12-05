@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–22: wars on every landscape, follow camera)
 
+0.10.25: the top-bar buttons are icon-only (📜 🎥), so the bar fits on one line at 1400 px.
+
 0.10.24: `pri.campaign` 65 → 85. On Highlands, guard posts at partial fill (cost about 134) beat a 106-tile march plus 42. Fight deaths per 2 minutes, seed 12345: Highlands 0 0 0 65 2808 4844 6223; Lakes 0 0 0 1938 8815 …; Steppe and Isle about as before.
 
 0.10.23: view.ts `autumn` canvas (every forest tile in a leaf colour, cleared tiles wiped from it) drawn at `sky.autumnLeaves` × a fade during autumn, under the frost.
