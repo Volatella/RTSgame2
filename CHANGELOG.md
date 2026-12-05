@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.11: towns remember who they belonged to
+- **Taken towns may go back.** A town standing on land its old kingdom still claims more strongly than its new owner does may go over to the old kingdom of its own accord. The stronger the old claim, the likelier; soldiers stationed there make it much less likely. Everyone gets a message when it happens.
+- Such towns are also twice as likely to rebel.
+- Claims now take longer to build (about 7 minutes to fully claim land) and to fade (about 15 minutes), so newly won land stays contested for a while.
+
 ## v0.10.10: old claims (de jure borders)
 - **Kingdoms remember their land.** The longer a kingdom holds land, the more firmly it counts it as its own (fully after about 2½ minutes). When the land is lost, the claim fades only slowly, over about 10 minutes.
 - **Lost land is striped** in the colour of the kingdom that claims it, so you can see where the borders "should" be as well as where they are.

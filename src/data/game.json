@@ -82,12 +82,15 @@
   },
   "claims": {
     "//": "De jure borders. A kingdom's claim on a tile grows while it holds it (to 1 after holdSeconds) and fades slowly once it doesn't (to 0 after fadeSeconds). Land it claims (claim >= claimedAt) that another kingdom holds is its lost land: its generals send soldiers to win back the provinces where lostShare of the tiles or more are lost (at most reclaimTargets), wanting reclaimNeed soldiers each at priority flow.pri.reclaim.",
-    "holdSeconds": 150,
-    "fadeSeconds": 600,
+    "holdSeconds": 400,
+    "fadeSeconds": 900,
     "claimedAt": 0.5,
     "lostShare": 0.2,
     "reclaimTargets": 2,
-    "reclaimNeed": 220
+    "reclaimNeed": 220,
+    "//defect": "A town standing on land another kingdom claims more strongly than its own kingdom does may go over to the claimant: each rebellion check, defectChance times how much stronger the other claim is (0..1), times rebellion.guardedFactor if guarded. Such a town is also restlessFactor times as likely to rise.",
+    "defectChance": 0.12,
+    "restlessFactor": 2
   },
   "morale": {
     "//": "Per tile, per side, 0..1. Drops per second; below breakAt the tile routs (runs home, does not fight) until it recovers to rallyAt.",
