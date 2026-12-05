@@ -4,7 +4,8 @@
  * Now the riders standing near the capital split off as a band of their own,
  * which marches as a block (like any band) to the enemy town, stays
  * raids.staySeconds burning its fields, and rides home to rejoin the riders.
- * It turns back early if the town falls, peace is made, it meets fleeOdds
+ * While there it carries off some of the town's people (raids.steal...), who
+ * settle at its capital when it gets home. It turns back early if the town falls, peace is made, it meets fleeOdds
  * times its number, or the ride takes longer than raids.maxRideSeconds.
  */
 import { include, refreshArmy, removeArmy, transfer } from './armies';
@@ -99,6 +100,11 @@ export function updateRaids(s: SimState): void {
     if (p.raidHome) {
       const b = s.map.bases[side];
       if (Math.hypot(cx - b.x, cy - b.y) <= rc.homeRadius) {
+        const got = Math.floor(p.captives ?? 0);
+        if (got > 0) {
+          s.sides[side].courtPeople += got;
+          s.events.push({ side, text: `Our raiders are home with ${got} captives, who settle at the capital.`, x: b.x, y: b.y });
+        }
         transfer(p, riders, 1);
         removeArmy(s, p);
         refreshArmy(s, riders, 0);
@@ -117,8 +123,17 @@ export function updateRaids(s: SimState): void {
     if (p.raidAt! < 0 && Math.hypot(cx - t.x, cy - t.y) <= rc.arriveRadius) {
       p.raidAt = s.tick;
       st.raidArrived = s.tick;
-      s.events.push({ side, text: `Our riders have reached ${t.name || 'the enemy town'} and are burning its fields.`, x: t.x, y: t.y });
+      s.events.push({ side, text: `Our riders have reached ${t.name || 'the enemy town'}: they are burning its fields and carrying off its people.`, x: t.x, y: t.y });
+      s.events.push({ side: t.side as Side, text: `Enemy riders are burning the fields of ${t.name || 'one of our towns'} and carrying off its people!`, x: t.x, y: t.y });
     }
-    if (p.raidAt! >= 0 && s.tick - p.raidAt! > rc.staySeconds * TPS) goHome(s, p);
+    if (p.raidAt! >= 0) {
+      // Plunder: riders at the town carry off its people (some escape on the way home).
+      const n = Math.min(p.count * rc.stealPerRiderPerSecond, t.people * rc.stealMaxShare);
+      if (n > 0) {
+        t.people -= n;
+        p.captives = (p.captives ?? 0) + n * rc.captivesArrive;
+      }
+      if (s.tick - p.raidAt! > rc.staySeconds * TPS) goHome(s, p);
+    }
   }
 }

@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.84: raiders carry off people
+- A raid party that reaches an enemy town carries off some of its people while it burns the fields. Four in five of them reach your capital and settle there ("Our raiders are home with 6 captives").
+- The raided kingdom is told when its fields are burning and its people are being taken.
+
 ## v0.10.83: raid parties
 - A raid is now a party of its own: riders near the capital split off and ride out together as a band ("Raid party" in the side panel), instead of the whole crowd drifting toward the town in a thin line.
 - The party stays at the town for 45 seconds, burning its fields ("Our riders have reached ... and are burning its fields"), then rides home and rejoins the riders. It turns back early if it meets 1.5 times its number, the town falls or peace is made.
