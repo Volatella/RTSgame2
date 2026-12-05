@@ -142,6 +142,10 @@ export function fight(s: SimState): void {
     const con = s.contact[side];
     const routing = s.broken[side];
     const war = s.war[side];
+    const heal = s.healField[side];
+    const sNear = cfg.supply.near;
+    const sFar = cfg.supply.far;
+    const sPen = cfg.supply.penalty;
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const i = y * size + x;
@@ -150,7 +154,10 @@ export function fight(s: SimState): void {
         const en = nearE[i];
         if (en <= 0) continue;
         // Fighters of each type, scaled down to the frontage.
-        const scale = (a > F ? F / a : 1) * TERRAIN_ATTACK[terrain[i]] * DT;
+        // Far from towns and forts (by road), soldiers are short of food and arrows: they hit softer.
+        const sd = heal[i];
+        const supplyMul = sd <= sNear ? 1 : 1 - sPen * Math.min(1, (sd - sNear) / (sFar - sNear));
+        const scale = (a > F ? F / a : 1) * TERRAIN_ATTACK[terrain[i]] * DT * supplyMul;
         const charging = con[i] <= chargeTicks;
         hitD.fill(0);
         for (let k = 0; k < K; k++) {

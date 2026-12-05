@@ -39,6 +39,7 @@ const STAGE = -10;
 const TRADE = -11;
 const FLANK = -12;
 const EXPLORE = -13;
+const RAID = -14;
 const GOAL = -1000; // GOAL - goal id
 const BUILD = -1000000; // BUILD - structure id
 
@@ -136,8 +137,22 @@ function think(s: SimState, side: Side): void {
   const want = Math.min(b.max, cfg.army.maxArmiesPerSide, b.min + Math.floor(st.alive / b.soldiersPerBand));
   const soldiers = () => s.armies.filter((a) => a.side === side && !a.garrison && !a.civilian && !a.warden);
   let field = soldiers();
-  for (let k = field.length; k < want; k++) applyCommand(s, { type: 'flag', side, x: home.x, y: home.y });
+  // At the soldier ceiling no recruits come: no new bands, and bands too small
+  // to work alone join the nearest proper band instead of waiting at home forever.
+  const full = st.alive >= st.cap * 0.95;
+  if (!full) for (let k = field.length; k < want; k++) applyCommand(s, { type: 'flag', side, x: home.x, y: home.y });
   field = soldiers();
+  if (full) {
+    for (const a of field) {
+      if (a.manual || a.count >= b.minWorkers) continue;
+      const ac = armyCentre(s, a);
+      const into = field
+        .filter((q) => q !== a && q.count >= b.minWorkers && s.armies.includes(q))
+        .sort((p, q) => Math.hypot(armyCentre(s, p).x - ac.x, armyCentre(s, p).y - ac.y) - Math.hypot(armyCentre(s, q).x - ac.x, armyCentre(s, q).y - ac.y))[0];
+      if (into) applyCommand(s, { type: 'merge', side, army: a.id, into: into.id });
+    }
+    field = soldiers();
+  }
   for (const a of field)
     if (a.count > b.splitAbove && !a.manual && field.length < b.max) {
       applyCommand(s, { type: 'split', side, army: a.id });
@@ -296,14 +311,25 @@ function think(s: SimState, side: Side): void {
   // Bands on their way round a flank stay committed until they get there.
   for (const a of [...free]) if (task[a.id] === FLANK && a.arrived < cfg.army.arrivedShare * a.count) free.delete(a);
   const engaged = (a: Army) => task[a.id] === LOCAL && hostileNear(s, side, a.x, a.y, 3) >= 1;
+  // Only a few bands at a time go round a flank; the rest hold the line.
+  for (const a of field)
+    if (task[a.id] === FLANK && a.arrived >= cfg.army.arrivedShare * a.count && hostileNear(s, side, at(a).x, at(a).y, cfg.ai.aggroRange) < b.threatSoldiers) {
+      // Got round and found no one: free for other work.
+      delete task[a.id];
+      a.doing = 'Standing ready';
+    }
+  let flankers = field.filter((a) => task[a.id] === FLANK).length;
   for (const f of fronts) {
     let need = f.enemy * c.attackOdds - f.mine;
-    const flank = f.enemy >= c.flankMinEnemy ? flankPoint(s, side, f) : null;
+    const flank = f.enemy >= c.flankMinEnemy && flankers < c.maxFlankers ? flankPoint(s, side, f) : null;
     // Holding our own here: one spare band goes round their end to break the line.
     if (need <= 0) {
       if (!flank) continue;
       const a = [...free].filter((q) => q.count >= b.minCrew && dist(at(q), f) <= c.frontReach && !engaged(q)).sort((p, q) => dist(at(p), flank) - dist(at(q), flank))[0];
-      if (a) take(a, FLANK, 'Turning their flank', flank.x, flank.y);
+      if (a) {
+        take(a, FLANK, 'Turning their flank', flank.x, flank.y);
+        flankers++;
+      }
       continue;
     }
     let sent = 0;
@@ -311,8 +337,9 @@ function think(s: SimState, side: Side): void {
     for (const a of [...free].filter((q) => q.count >= b.minCrew).sort((p, q) => dist(at(p), f) - dist(at(q), f))) {
       if (need <= 0 || dist(at(a), f) > c.frontReach) break;
       // Some of the bands go round the end of their line rather than into its face.
-      if (flank && !engaged(a) && round < (sent + 1) * c.flankShare) {
+      if (flank && flankers < c.maxFlankers && !engaged(a) && round < (sent + 1) * c.flankShare) {
         take(a, FLANK, 'Turning their flank', flank.x, flank.y);
+        flankers++;
         round++;
       } else take(a, DEFEND, 'Reinforcing the front', f.x, f.y);
       sent++;
@@ -380,6 +407,49 @@ function think(s: SimState, side: Side): void {
     formation(s, sorted.slice(0, n), target, home, (a, x, y) => take(a, CAPITAL, doing, x, y));
   }
 
+  // 5b. Raids: now and then a band of riders goes deep into enemy land to burn
+  //     the fields round a poorly guarded town, and comes home after.
+  const rc = cfg.raids;
+  const raider = field.find((a) => a.id === st.raidBand);
+  if (raider && task[raider.id] === RAID) {
+    const here = at(raider);
+    const danger = foeStrength(s, side, here.x, here.y, 8);
+    if (st.raidArrived < 0 && raider.arrived >= cfg.army.arrivedShare * raider.count) st.raidArrived = s.tick;
+    const over = st.raidArrived >= 0 && s.tick - st.raidArrived > rc.staySeconds * TPS;
+    if (over || danger > raider.count * rc.fleeOdds || raider.count < b.minCrew) {
+      take(raider, LOCAL, 'Riding home from a raid', home.x, home.y);
+      st.raidBand = -1;
+    } else free.delete(raider);
+  } else st.raidBand = -1;
+  if (st.raidBand < 0 && s.tick - st.raidSince > rc.everySeconds * TPS && free.size >= 2) {
+    const riders = [...free].filter((a) => a.count >= b.minCrew && a.counts[KIND.CAVALRY] > a.count * 0.3).sort((p, q) => q.counts[KIND.CAVALRY] - p.counts[KIND.CAVALRY])[0];
+    if (riders) {
+      const from = at(riders);
+      let best: Structure | null = null;
+      let bv = 0;
+      for (const t of s.structures) {
+        if (t.kind !== 'town' || t.progress < 1 || t.side < 0 || !s.war[side][t.side]) continue;
+        const d = dist(from, t);
+        if (d > rc.maxDistance) continue;
+        const guard = foeStrength(s, side, t.x, t.y, 10);
+        if (guard > riders.count) continue;
+        const v = (t.people + 100) / (1 + guard) / (1 + d / 30);
+        if (v > bv) {
+          bv = v;
+          best = t;
+        }
+      }
+      if (best) {
+        take(riders, RAID, `Raiding ${best.name || 'an enemy town'}`, best.x + 3, best.y + 3);
+        st.raidBand = riders.id;
+        st.raidSince = s.tick;
+        st.raidArrived = -1;
+        s.events.push({ side, text: `Riders set out to raid ${best.name || 'an enemy town'}.`, x: best.x, y: best.y });
+        s.events.push({ side: best.side as Side, text: `Enemy riders are raiding ${best.name || 'one of your towns'}!`, x: best.x, y: best.y });
+      }
+    }
+  }
+
   // 5. Regions: only part of the free bands; the rest do their own work.
   let regionBands = Math.floor(free.size * (1 - b.workShare));
   const claimed = new Set<number>();
@@ -441,6 +511,8 @@ function think(s: SimState, side: Side): void {
   const shelters: P[] = [home, ...s.structures.filter((t) => t.side === side && t.progress >= 1 && !t.rebel)];
   for (const a of field) {
     if (a.manual || a.count < b.minCrew) continue;
+    // Raiders ride past enemy armies to their target.
+    if (task[a.id] === RAID) continue;
     // On the way round their flank: keep going until there, then fall on them.
     if (task[a.id] === FLANK && a.arrived < cfg.army.arrivedShare * a.count && hostileNear(s, side, at(a).x, at(a).y, 3) < b.threatSoldiers) {
       free.delete(a);

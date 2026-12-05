@@ -2,6 +2,16 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.9.0: supply lines, raids, and fixes
+- **Supply lines.** Soldiers draw supply along roads from your towns, capital and forts. Forts now act as depots: recruits march out of them and the wounded heal there. Bands far from all of these fight weaker, up to 40% weaker.
+- **Raids.** Now and then generals send a band of riders deep into enemy land. They burn the fields round a poorly guarded town, then ride home, or flee if they meet a bigger force. You get a message when riders set out, or when enemy riders hit one of your towns. Any enemy soldiers standing on farmland now burn it.
+- **Fixed: fleeing soldiers never came back.** Runners kept each other panicking and couldn't recover out of supply, so they ran for the capital forever and crowded into it. Now they catch their breath once away from the enemy and rally at once when they reach home.
+- **Fixed: bands stuck at the capital.** At the soldier limit, no recruits come, so small bands waited at home forever. They now join the nearest proper band.
+- **Fixed: too many flankers.** At most 2 bands per kingdom go round a flank at a time, and they go back to normal work once they get there.
+- **Roads** are drawn as one thin, earth-coloured line through the middle. They no longer look like hollow chains.
+- **Town buildings** show as small coloured letter tags after the town's name (F farmstead, I inn, M mill, $ market, S smithy). The old symbols showed as empty boxes on some computers.
+- **Labels** no longer pile up on top of each other.
+
 ## v0.8.4: capitals come late, troops come from towns
 - **A capital takes much longer.** Each kingdom starts as a camp of settlers. Its people spread out over open land, and hamlets grow where they go. Those hamlets trade and grow into towns. Only when one town becomes rich (2,000 people and a market) does it become the capital and the kingdom is founded. That takes about 7–8 minutes now (it was 1–3).
 - **Troops refill from towns.** A band near one of your towns (or the capital) is refilled where it stands. The further it is, and especially beyond your border, the more of its recruits have to march out from the nearest town to reach it. Lines pushed far past your border are slow to recover their losses.

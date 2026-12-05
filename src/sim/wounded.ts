@@ -17,7 +17,8 @@ let next = new Float32Array(0);
 export function updateHealFields(s: SimState): void {
   for (const side of SIDES) {
     const places: { x: number; y: number }[] = [s.map.bases[side]];
-    for (const t of s.structures) if (t.side === side && t.kind === 'town' && t.progress >= 1 && !t.rebel) places.push(t);
+    // Towns, and finished forts (depots behind the fronts).
+    for (const t of s.structures) if (t.side === side && (t.kind === 'town' || t.kind === 'fort') && t.progress >= 1 && !t.rebel) places.push(t);
     buildFieldMany(s.map, places, s.healField[side], s.road);
   }
 }

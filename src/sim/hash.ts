@@ -39,7 +39,7 @@ export function hashState(s: SimState): string {
   }
   for (const st of s.sides) {
     h = mixU32(h, st.ai ? 1 : 0);
-    for (const v of [st.capitalHp, st.spawned, st.lost, st.courtPeople, st.founded ? 1 : 0, st.fallen ? 1 : 0]) h = mixF64(h, v);
+    for (const v of [st.capitalHp, st.spawned, st.lost, st.courtPeople, st.founded ? 1 : 0, st.fallen ? 1 : 0, st.raidBand, st.raidSince, st.raidArrived]) h = mixF64(h, v);
   }
   for (const r of s.regions) for (const v of r.held) h = mixF64(h, v);
   h = mixBytes(h, s.owner);

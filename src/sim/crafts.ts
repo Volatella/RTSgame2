@@ -8,6 +8,7 @@ import type { SimState, Structure } from './state';
 export interface TownBuilding {
   name: string;
   symbol: string;
+  colour: string;
   minPeople: number;
   work: number;
   room: number;
@@ -66,7 +67,7 @@ export function updateCrafts(s: SimState): void {
     if (st.craft >= BUILDINGS[k].work) {
       st.craft = 0;
       st.built = (st.built ?? 0) | (1 << k);
-      s.events.push({ side: st.side, text: `${st.name || 'A town'} has built ${/^[aeiou]/.test(BUILDINGS[k].name) ? 'an' : 'a'} ${BUILDINGS[k].name} ${BUILDINGS[k].symbol}.`, x: st.x, y: st.y });
+      s.events.push({ side: st.side, text: `${st.name || 'A town'} has built ${/^[aeiou]/.test(BUILDINGS[k].name) ? 'an' : 'a'} ${BUILDINGS[k].name}.`, x: st.x, y: st.y });
     }
   }
 }

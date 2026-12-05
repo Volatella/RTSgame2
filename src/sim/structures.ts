@@ -260,6 +260,14 @@ export function updateLand(s: SimState, supplied: (side: Side, i: number) => boo
 
   // Farms on land no longer the farmer's burn.
   for (let i = 0; i < N; i++) if (farm[i] >= 0 && own[i] !== farm[i]) farm[i] = -1;
+  // Raiders and passing enemies burn the fields they stand on.
+  const burn = cfg.raids.burnFrom;
+  for (let i = 0; i < N; i++) {
+    const f = farm[i];
+    if (f < 0 || s.foe[f][i] <= burn) continue;
+    farm[i] = -1;
+    s.blight[i] += cfg.raids.burnBlight;
+  }
 
   rebellions(s, supplied);
   for (const st of s.structures) {

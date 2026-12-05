@@ -116,6 +116,7 @@ export function updateMorale(s: SimState): void {
     const sup = s.supplied[side];
     const ent = s.entrench[side];
     const lr = lossRatio[side];
+    const home = s.home[side];
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const i = y * size + x;
@@ -144,12 +145,21 @@ export function updateMorale(s: SimState): void {
           if (x < size - 1 && theirs[i + 1] > blocking) sides++;
           if (sides > 1) drop += c.flankDrop * (sides - 1);
           rate = -drop * (1 - c.entrenchCalm * ent[i]);
+        } else if (br[i]) {
+          // Running and out of reach of the enemy: catching their breath. Runners
+          // do not panic each other, and they rally for good once home.
+          rate = c.routRecover;
+          if (home[i] <= c.rallyHome) {
+            m[i] = Math.max(m[i], c.rallyAt);
+            br[i] = 0;
+            continue;
+          }
         } else {
           rate = c.recover * (sup[i] ? 1 : c.recoverUnsupplied);
         }
-        if (!sup[i]) rate -= c.unsuppliedDrop;
-        // Panic: friends nearby are running.
-        if (rn[i] > 0) rate -= (c.panicDrop * rn[i]) / Math.max(1, nearMe[i]);
+        if (!sup[i] && !br[i]) rate -= c.unsuppliedDrop;
+        // Panic: friends nearby are running (only steady soldiers catch it).
+        if (rn[i] > 0 && !br[i]) rate -= (c.panicDrop * rn[i]) / Math.max(1, nearMe[i]);
         let v = m[i] + rate * DT;
         v = v < 0 ? 0 : v > 1 ? 1 : v;
         m[i] = v;
