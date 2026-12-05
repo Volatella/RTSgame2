@@ -196,6 +196,8 @@ export function moraleShock(s: SimState, x: number, y: number, level: number, lo
   const k = 1 + c.fallPerLevel * Math.max(0, level - 1);
   const cx = Math.floor(x);
   const cy = Math.floor(y);
+  s.shocks.push({ x, y, winner, loser });
+  if (s.shocks.length > 20) s.shocks.shift();
   const lm = s.morale[loser];
   const wm = s.morale[winner];
   for (let yy = Math.max(0, cy - R); yy <= Math.min(size - 1, cy + R); yy++)

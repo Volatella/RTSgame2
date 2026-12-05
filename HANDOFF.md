@@ -1,6 +1,11 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.8, morale shock on a fall)
+## Where things stand (Phase 10: v0.10.9, shock ripples)
+
+0.10.9:
+- `moraleShock` pushes `{x, y, winner, loser}` to `s.shocks` (at most 20). The shocks aren't hashed.
+- view.ts drains `s.shocks` into `ripples` and draws them for 2.5 s after the bodies, with a radius of `fallRadius × √k`.
+
 
 0.10.8:
 - morale.ts `moraleShock(s, x, y, level, loser, winner)`:
