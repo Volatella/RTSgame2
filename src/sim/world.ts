@@ -8,7 +8,8 @@
 // much more inside resource regions (farmland, mines, timber).
 
 import { bonus, has } from './crafts';
-import { cfg, DT, K, TPS } from './config';
+import { cfg, DT, K, seasonAt, T, TPS } from './config';
+import { nextFloat } from './rng';
 import { lossRatio } from './combat';
 import { boxSum } from './grid';
 import { passable, tileOf } from './map';
@@ -225,7 +226,7 @@ export function cutOffLosses(s: SimState): void {
   const N = s.map.size * s.map.size;
   const k = cfg.territory.cutOffLossPerSecond * DT;
   const sc = cfg.supply;
-  const att = sc.attritionPerSecond * DT;
+  const att = sc.attritionPerSecond * DT * cfg.kingdom.seasonAttrition[seasonAt(s.tick)];
   for (const side of SIDES) {
     const sup = s.supplied[side];
     const tot = s.tot[side];
@@ -357,4 +358,40 @@ function fall(s: SimState, side: Side): void {
   if (s.alliance && (s.alliance.allies.includes(side) || s.alliance.against === side)) s.alliance = null;
   const b = s.map.bases[side];
   for (const o of SIDES) s.events.push({ side: o, text: o === side ? 'Your kingdom has fallen.' : `${KINGDOM_NAMES[side]} has fallen!`, x: b.x, y: b.y });
+}
+
+/**
+ * Towns fell the forest round them: once in a while each finished town turns
+ * one forest tile near it into open land (for fields and roads). The tiles
+ * changed are listed in s.cleared for the view to repaint. Also tells
+ * everyone when the winter comes and goes.
+ */
+export function updateLandscape(s: SimState): void {
+  const k = cfg.kingdom;
+  const perSeason = k.secondsPerSeason * TPS;
+  if (s.tick > 0 && s.tick % perSeason === 0) {
+    const season = seasonAt(s.tick);
+    const text = season === 3 ? 'Winter has come: armies march slower, and soldiers far from home freeze and starve.' : season === 0 ? 'Spring: the snow melts and the roads open again.' : season === 2 ? 'Autumn: the harvest is in, and more recruits come to the banners.' : '';
+    if (text) for (const sd of SIDES) s.events.push({ side: sd, text, x: s.map.bases[sd].x, y: s.map.bases[sd].y });
+  }
+  if (s.tick % (k.clearEverySeconds * TPS) !== 0) return;
+  const m = s.map;
+  const size = m.size;
+  for (const st of s.structures) {
+    if (st.kind !== 'town' || st.progress < 1) continue;
+    const r = k.clearRadius + k.clearPerLevel * st.level;
+    // A few tries at a forest tile in reach; the nearer ones first, by luck.
+    for (let tries = 0; tries < 6; tries++) {
+      const a = nextFloat(s.rng) * Math.PI * 2;
+      const d = Math.sqrt(nextFloat(s.rng)) * r;
+      const x = Math.floor(st.x + Math.cos(a) * d);
+      const y = Math.floor(st.y + Math.sin(a) * d);
+      if (x < 0 || y < 0 || x >= size || y >= size) continue;
+      const i = y * size + x;
+      if (m.terrain[i] !== T.FOREST) continue;
+      m.terrain[i] = T.PLAINS;
+      s.cleared.push(i);
+      break;
+    }
+  }
 }

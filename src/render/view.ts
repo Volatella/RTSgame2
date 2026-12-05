@@ -13,11 +13,11 @@ import { maxHp } from '../sim/structures';
 import { siegeDays } from '../sim/siege';
 import { BUILDINGS, has } from '../sim/crafts';
 import { blasts, deaths } from '../sim/combat';
-import { cfg, K, KIND, KINDS } from '../sim/config';
+import { cfg, K, KIND, KINDS, TPS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
 import { SIDES, type Army, type Side, type Siege, type SimState, type Structure, type WildBand } from '../sim/state';
 import { kindCfg, wildCentre } from '../sim/wild';
-import { drawTerrain } from './terrainImage';
+import { drawTerrain, repaintTiles } from './terrainImage';
 
 export interface Camera {
   /** Centre of the screen, in tile coordinates. */
@@ -448,8 +448,24 @@ export class View {
     ctx.fillStyle = '#1b1d1a';
     ctx.fillRect(0, 0, w, h);
     ctx.setTransform(z * dpr, 0, 0, z * dpr, ox * dpr, oy * dpr);
+    if (this.s.cleared.length) {
+      repaintTiles(this.terrain, this.s.map, this.s.cleared);
+      this.s.cleared.length = 0;
+    }
     ctx.imageSmoothingEnabled = z < 4;
     ctx.drawImage(this.terrain, 0, 0, size, size);
+    // Winter frosts the land, coming in and going out over a few seconds.
+    {
+      const per = cfg.kingdom.secondsPerSeason;
+      const secs = this.s.tick / TPS;
+      const into = secs % (per * 4);
+      const fade = 6;
+      const frost = into >= per * 3 ? Math.min(1, (into - per * 3) / fade) : secs >= per * 4 && into < fade ? 1 - into / fade : 0;
+      if (frost > 0) {
+        ctx.fillStyle = `rgba(232,240,250,${(0.32 * Math.min(1, frost)).toFixed(3)})`;
+        ctx.fillRect(0, 0, size, size);
+      }
+    }
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.scarCanvas, 0, 0, size, size);
     ctx.drawImage(this.land, 0, 0, size, size);

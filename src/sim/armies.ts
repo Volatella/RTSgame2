@@ -8,7 +8,7 @@
 // combat.ts). All unit types of an army march at the pace of its slowest
 // type, so the army stays together; an all-cavalry army is fast.
 
-import { cfg, DT, K, KIND, KIND_COST, KIND_SIZE, KIND_SPEED, TERRAIN_SPEED } from './config';
+import { cfg, DT, K, KIND, KIND_COST, KIND_SIZE, KIND_SPEED, seasonAt, TERRAIN_SPEED } from './config';
 import { NEIGHBOURS, UNREACHABLE } from './field';
 import { boxSum } from './grid';
 import { beginMoraleMoves, moraleCount, moraleMass, moraleRout } from './morale';
@@ -51,6 +51,7 @@ let next: Float32Array[] = [];
 let inRange: Float32Array[] = [];
 
 export function moveArmies(s: SimState): void {
+  const season = seasonAt(s.tick);
   const size = s.map.size;
   const N = size * size;
   if (occ.length !== N || next.length !== K) {
@@ -123,7 +124,7 @@ export function moveArmies(s: SimState): void {
       if ((s.tick + a.id) % 2 !== 0) continue;
       mult = 2;
     }
-    const step = armyPace(a) * DT * mult;
+    const step = armyPace(a) * DT * mult * cfg.kingdom.seasonMove[season];
     const zone = zoneRadius(a);
     marchCentre(s, a, zone);
     moveArmy(s, a, step, zone, flip);
@@ -555,7 +556,7 @@ export function recruit(s: SimState): void {
     const avgLand = SIDES.reduce((p: number, sd) => p + (s.sides[sd].fallen ? 0 : s.sides[sd].land), 0) / Math.max(1, SIDES.filter((sd) => !s.sides[sd].fallen).length);
     const behind = avgLand > 0 ? Math.max(0, 1 - st.land / avgLand) : 0;
     st.underdog = behind;
-    st.rate = (sp.baseRate + landRate + regionRate + townRate) * sp.rateScale * (1 + sp.underdog.recruitBonus * behind);
+    st.rate = (sp.baseRate + landRate + regionRate + townRate) * sp.rateScale * (1 + sp.underdog.recruitBonus * behind) * cfg.kingdom.seasonRecruit[seasonAt(s.tick)];
     st.cap = Math.min(sp.maxSoldiers, capN);
     let alive = 0;
     let workers = 0;

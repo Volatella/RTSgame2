@@ -328,6 +328,8 @@ export interface SimState {
   /** Distance fields by target tile, shared by armies going to the same place. Derived, not hashed. */
   fields: Map<number, { field: Float32Array; tick: number }>;
   events: GameEvent[];
+  /** Tiles whose terrain changed (forest cleared), for the view to repaint; the view empties it. */
+  cleared: number[];
   outcome: Outcome | null;
 }
 
@@ -416,6 +418,7 @@ export function createState(opts: NewGameOptions): SimState {
     rebellion: opts.rebellion ?? true,
     fields: new Map(),
     events: [],
+    cleared: [],
     outcome: null,
   };
   for (const sd of SIDES) {

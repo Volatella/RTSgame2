@@ -16,7 +16,7 @@ import { updateBlight } from './blight';
 import { updateCrafts } from './crafts';
 import { updateDiplomacy } from './diplomacy';
 import type { SimState } from './state';
-import { checkOutcome, cutOffLosses, updateTerritory } from './world';
+import { checkOutcome, cutOffLosses, updateLandscape, updateTerritory } from './world';
 
 export function step(s: SimState, commands: readonly Command[] = []): void {
   s.events.length = 0;
@@ -46,6 +46,7 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   updateSettlement(s);
   updateMilitia(s);
   updateCrafts(s);
+  updateLandscape(s);
   checkOutcome(s);
   updateDiplomacy(s);
   s.tick++;

@@ -41,7 +41,7 @@ export function updateWounded(s: SimState): void {
     // The band that takes healed soldiers back: the smallest of the side's soldier bands.
     let band: Army | null = null;
     for (const a of s.armies)
-      if (a.side === side && !a.civilian && !a.garrison && (!band || a.count < band.count || (a.count === band.count && a.id < band.id))) band = a;
+      if (a.side === side && !a.civilian && !a.garrison && !a.riders && !a.zone && (!band || a.count < band.count || (a.count === band.count && a.id < band.id))) band = a;
     band ??= s.armies.find((a) => a.side === side && a.garrison) ?? null;
     let mixSum = 0;
     if (band) for (let k = 0; k < K; k++) if (k !== KIND.WORKER) mixSum += band.mix[k];

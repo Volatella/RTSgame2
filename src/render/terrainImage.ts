@@ -22,35 +22,52 @@ export function drawTerrain(m: MapData): HTMLCanvasElement {
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(W, W);
   const d = img.data;
-  const colors = cfg.terrain.kinds.map((k) => k.color);
-  const h = (x: number, y: number) => m.height[Math.min(size - 1, Math.max(0, y)) * size + Math.min(size - 1, Math.max(0, x))];
-
-  for (let ty = 0; ty < size; ty++) {
-    for (let tx = 0; tx < size; tx++) {
-      const t = m.terrain[ty * size + tx];
-      const base = colors[t];
-      // Light from the top left.
-      const wet = t === T.WATER || t === T.FORD || t === T.RIVER;
-      const shade = wet ? 1 : Math.min(1.25, Math.max(0.75, 1 + (h(tx - 1, ty - 1) - h(tx + 1, ty + 1)) * 2.2 + (h(tx, ty) - 0.5) * 0.25));
-      for (let py = 0; py < px; py++) {
-        for (let pxx = 0; pxx < px; pxx++) {
-          const X = tx * px + pxx;
-          const Y = ty * px + py;
-          const n = hash(X, Y);
-          let k = shade * (0.94 + n * 0.12);
-          if (t === T.FOREST && hash(X >> 1, Y >> 1) > 0.55) k *= 0.72;
-          if (t === T.MOUNTAIN) k *= 0.9 + hash(X >> 1, Y) * 0.25;
-          if (t === T.WATER || t === T.FORD || t === T.RIVER) k = 0.95 + 0.1 * Math.sin((X + Y * 0.3) * 0.5) * n;
-          if (t === T.MARSH && n > 0.8) k *= 0.8;
-          const o = (Y * W + X) * 4;
-          d[o] = Math.min(255, base[0] * k);
-          d[o + 1] = Math.min(255, base[1] * k);
-          d[o + 2] = Math.min(255, base[2] * k);
-          d[o + 3] = 255;
-        }
-      }
-    }
-  }
+  for (let ty = 0; ty < size; ty++) for (let tx = 0; tx < size; tx++) paintTile(m, d, W, tx, ty, tx * px, ty * px);
   ctx.putImageData(img, 0, 0);
   return canvas;
+}
+
+/** Paint one tile's pixels into image data of width W, its top left at (ox, oy). */
+function paintTile(m: MapData, d: Uint8ClampedArray, W: number, tx: number, ty: number, ox: number, oy: number, stumps = false): void {
+  const size = m.size;
+  const px = TERRAIN_PX;
+  const colors = cfg.terrain.kinds.map((k) => k.color);
+  const h = (x: number, y: number) => m.height[Math.min(size - 1, Math.max(0, y)) * size + Math.min(size - 1, Math.max(0, x))];
+  const t = m.terrain[ty * size + tx];
+  const base = colors[t];
+  // Light from the top left.
+  const wet = t === T.WATER || t === T.FORD || t === T.RIVER;
+  const shade = wet ? 1 : Math.min(1.25, Math.max(0.75, 1 + (h(tx - 1, ty - 1) - h(tx + 1, ty + 1)) * 2.2 + (h(tx, ty) - 0.5) * 0.25));
+  for (let py = 0; py < px; py++) {
+    for (let pxx = 0; pxx < px; pxx++) {
+      const X = tx * px + pxx;
+      const Y = ty * px + py;
+      const n = hash(X, Y);
+      let k = shade * (0.94 + n * 0.12);
+      if (t === T.FOREST && hash(X >> 1, Y >> 1) > 0.55) k *= 0.72;
+      if (t === T.MOUNTAIN) k *= 0.9 + hash(X >> 1, Y) * 0.25;
+      if (wet) k = 0.95 + 0.1 * Math.sin((X + Y * 0.3) * 0.5) * n;
+      if (t === T.MARSH && n > 0.8) k *= 0.8;
+      // Cleared land keeps a few stumps.
+      if (stumps && hash(X * 3, Y * 5) > 0.85) k *= 0.6;
+      const o = ((oy + py) * W + ox + pxx) * 4;
+      d[o] = Math.min(255, base[0] * k);
+      d[o + 1] = Math.min(255, base[1] * k);
+      d[o + 2] = Math.min(255, base[2] * k);
+      d[o + 3] = 255;
+    }
+  }
+}
+
+/** Repaint tiles whose terrain changed. */
+export function repaintTiles(canvas: HTMLCanvasElement, m: MapData, tiles: readonly number[]): void {
+  const px = TERRAIN_PX;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(px, px);
+  for (const i of tiles) {
+    const tx = i % m.size;
+    const ty = Math.floor(i / m.size);
+    paintTile(m, img.data, px, tx, ty, 0, 0, true);
+    ctx.putImageData(img, tx * px, ty * px);
+  }
 }
