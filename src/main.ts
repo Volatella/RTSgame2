@@ -283,7 +283,8 @@ function yearReview(): void {
   const then = samples.find((p) => p.tick >= from);
   const now = samples.at(-1);
   const land = then && now ? SIDES.filter((sd) => !state.sides[sd].fallen).map((sd) => { const d = now.land[sd] - then.land[sd]; return `${KINGDOM_NAMES[sd]} ${d >= 0 ? '+' : ''}${d}`; }).join(', ') : '';
-  const war = battles || taken ? `${battles} battle${battles === 1 ? '' : 's'}, ${taken} town${taken === 1 ? '' : 's'} taken or burnt` : 'a year of peace';
+  const pushes = ev.filter((e) => e.kind === 'push').length;
+  const war = battles || taken || pushes ? `${battles} battle${battles === 1 ? '' : 's'}, ${taken} town${taken === 1 ? '' : 's'} taken or burnt${pushes ? `, ${pushes} breakthrough${pushes === 1 ? '' : 's'}` : ''}` : 'a year of peace';
   toast(`📜 Year ${n} is over: ${war}.${land ? ` Land: ${land} tiles.` : ''}`);
 }
 

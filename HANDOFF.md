@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.60: main.ts `yearReview` counts chronicle 'push' entries.
+
 0.10.59: winter quarters reverted (ai.ts, game.json, world.ts news, PLAN line back to 0.10.57). Deaths from minute 4 to 12, by season Sp/Su/Au/Wi: seed 12345 without 6426/6683/6570/12979, with (also a home need at pri 58 for 0.5 of the soldiers) 6999/10164/14027/18109; seed 777 without 10840/14232/18310/22463, with 8396/11703/18966/22940. No winter ebb: winter deaths are mostly attrition. A real winter lull would need soldiers to leave far fronts, probably by making attrition visible to the generals, not by lowering attack needs.
 
 0.10.58: winter quarters (ai.ts `think`, auto sides): offense needs and the campaign are multiplied by `flow.winterQuarters` (0.35) when `seasonAt` is winter. Fronts, reserves, relief and breakthroughs are unchanged. Winter and spring news mention it. Untuned.
