@@ -302,6 +302,11 @@ function think(s: SimState, side: Side): void {
       .slice(0, cl.reclaimTargets);
     for (const { m } of lost) add(m.tx, m.ty, cl.reclaimNeed, pr.reclaim, `Winning back ${m.name || 'our land'}`, false);
   }
+  // Winter quarters: most of the soldiers come home to the towns until spring.
+  if (auto && seasonAt(s.tick) === 3) {
+    const wqWant = (st.alive * f.winterHomeShare) / homes.length;
+    for (const p of homes) add(p.x, p.y, wqWant, pr.winter, 'In winter quarters', false);
+  }
   // Guarding our places: whoever is not needed elsewhere.
   const guard = (st.alive * f.guardShare * tm.guard) / homes.length;
   for (const p of homes) add(p.x, p.y, guard, pr.guard, 'Guarding home', false);
