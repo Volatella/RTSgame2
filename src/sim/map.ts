@@ -1,6 +1,7 @@
-// Map generation. A map is a square tile grid with one terrain kind per tile,
-// two bases and a set of resource regions. Maps are point-symmetric (turning the
-// map 180 degrees swaps the two sides), so both sides always get the same land.
+// Map generation. A map is a square tile grid with one terrain kind per tile:
+// a round island with three start spots and many provinces. The land has
+// three-way symmetry (turning it a third round the middle moves each kingdom
+// to the next one's place), so every kingdom gets the same land.
 
 import { cfg, T, TERRAIN_SPEED } from './config';
 import { nextFloat, seedRng, type RngState } from './rng';
@@ -16,9 +17,9 @@ export interface MapData {
   terrain: Uint8Array;
   /** 0..1 height per tile, for shading only. */
   height: Float32Array;
-  /** Capital positions (tile centres), side 0 then side 1. */
-  bases: [Point, Point];
-  /** Resource regions. Region 2k and 2k+1 are mirror images. */
+  /** Start spots, later the capitals (tile centres), one per side. */
+  bases: Point[];
+  /** Provinces. Provinces 3k, 3k+1 and 3k+2 are the same province turned a third round. */
   regions: Region[];
   /** Region index per tile, -1 outside every region. */
   region: Int16Array;
@@ -91,15 +92,35 @@ export function generateMap(seed: number, size = cfg.sim.mapSize): MapData {
   const fNoise = fbm(rng, size, g.noiseScale * 0.7);
   const mNoise = fbm(rng, size, g.noiseScale * 0.8);
 
-  // Each noise is averaged with itself turned a half turn, so the land is
-  // symmetric with no seam. Averaging two noises flattens them, so stretch
-  // the result to bring the contrast back.
-  const sym = (f: (x: number, y: number) => number, x: number, y: number) =>
-    (f(x + 0.5, y + 0.5) + f(size - x - 0.5, size - y - 0.5)) * 0.5;
-  const stretch = (v: number) => Math.min(1, Math.max(0, (v - 0.5) * 2.7 + 0.5));
+  // Three-way symmetry: each noise is averaged over the three turns of a
+  // third round the middle, so each kingdom sees the same land with no seam.
+  // Averaging flattens the noise, so the result is stretched back.
+  const c = (size - 1) / 2;
+  const R = c * g.islandRadius;
+  const TURN = (2 * Math.PI) / 3;
+  const COS = [1, Math.cos(TURN), Math.cos(2 * TURN)];
+  const SIN = [0, Math.sin(TURN), Math.sin(2 * TURN)];
+  const turn = (p: Point, k: number): Point => ({ x: c + (p.x - c) * COS[k] - (p.y - c) * SIN[k], y: c + (p.x - c) * SIN[k] + (p.y - c) * COS[k] });
+  const sym = (f: (x: number, y: number) => number, x: number, y: number) => {
+    let v = 0;
+    for (let k = 0; k < 3; k++) {
+      const q = turn({ x, y }, k);
+      v += f(Math.min(size - 1, Math.max(0, q.x)), Math.min(size - 1, Math.max(0, q.y)));
+    }
+    return v / 3;
+  };
+  const stretch = (v: number) => Math.min(1, Math.max(0, (v - 0.5) * 3.2 + 0.5));
+  const coast = fbm(rng, size, g.noiseScale * 0.6);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
+      const r = Math.hypot(x - c, y - c);
+      // The sea round the island; its coast wobbles a little.
+      if (r > R * (0.9 + 0.1 * sym(coast, x, y))) {
+        terrain[i] = T.WATER;
+        height[i] = 0.1;
+        continue;
+      }
       const h = stretch(sym(hNoise, x, y));
       height[i] = h;
       let t: number = T.PLAINS;
@@ -111,83 +132,77 @@ export function generateMap(seed: number, size = cfg.sim.mapSize): MapData {
     }
   }
 
-  // A river down the middle. The wiggle is an odd function around the map
-  // centre, so the river is symmetric under a half turn.
-  const c = (size - 1) / 2;
-  const p1 = 0.6 + nextFloat(rng) * 0.6;
-  const p2 = 1.7 + nextFloat(rng) * 0.8;
-  const riverX = (y: number) =>
-    c + g.riverAmplitude * (Math.sin((p1 * Math.PI * (y - c)) / size) + 0.4 * Math.sin((p2 * 2 * Math.PI * (y - c)) / size));
-  const fordYs: number[] = [];
-  for (const f of g.fordsAt) {
-    fordYs.push(c + f * size);
-    if (f !== 0) fordYs.push(c - f * size);
-  }
-  for (let y = 0; y < size; y++) {
-    const rx = riverX(y);
-    const ford = fordYs.some((fy) => Math.abs(y - fy) <= g.fordHalfLength);
-    for (let x = Math.floor(rx - g.riverHalfWidth - 1); x <= Math.ceil(rx + g.riverHalfWidth + 1); x++) {
-      if (x < 0 || x >= size) continue;
-      if (Math.abs(x - rx) <= g.riverHalfWidth) {
-        terrain[y * size + x] = ford ? T.FORD : T.WATER;
-        height[y * size + x] = Math.min(height[y * size + x], 0.2);
+  // Start spots 120 degrees apart (side 0 at the bottom); three rivers run
+  // out from near the middle between them, each the same shape.
+  const bases: Point[] = [0, 1, 2].map((k) => {
+    const a = Math.PI / 2 + k * TURN;
+    return { x: Math.floor(c + Math.cos(a) * R * g.baseRadius) + 0.5, y: Math.floor(c + Math.sin(a) * R * g.baseRadius) + 0.5 };
+  });
+  const ph = nextFloat(rng) * Math.PI * 2;
+  const fr = 0.05 + nextFloat(rng) * 0.04;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      if (terrain[i] === T.WATER) continue;
+      const r = Math.hypot(x + 0.5 - c, y + 0.5 - c);
+      if (r < g.riverStart) continue;
+      const th = Math.atan2(y + 0.5 - c, x + 0.5 - c);
+      for (let k = 0; k < 3; k++) {
+        const phi = Math.PI / 2 + TURN / 2 + k * TURN;
+        const along = Math.cos(th - phi);
+        if (along <= 0) continue;
+        const side = r * Math.sin(th - phi) - g.riverAmplitude * Math.sin(r * fr + ph) * Math.min(1, (r - g.riverStart) / 20);
+        if (Math.abs(side) > g.riverHalfWidth) continue;
+        const ford = g.fordsAt.some((f) => Math.abs(r - f * R) <= g.fordHalfLength);
+        terrain[i] = ford ? T.FORD : T.WATER;
+        height[i] = Math.min(height[i], 0.2);
       }
     }
-  }
 
-  // Bases sit on the left and right, halfway down.
-  const inset = Math.round(size * g.baseInsetFraction);
-  const b0 = { x: inset + 0.5, y: Math.floor(size / 2) + 0.5 };
-  const bases: [Point, Point] = [b0, mirror(b0, size)];
-
-  // Provinces: the whole map is cut into many provinces (Voronoi cells of
-  // scattered seeds, with wobbly borders), mirrored for fairness. Each one's
-  // riches come from its own terrain: food from plains, ore from hills,
-  // timber from forest. No province is marked on the map; none has a name
-  // until people settle in it.
+  // Provinces: the whole island is cut into many provinces (Voronoi cells of
+  // scattered seeds, with wobbly borders), in threes turned round the middle
+  // for fairness. Each one's riches come from its own terrain: food from
+  // plains, ore from hills, timber from forest. No province is marked on the
+  // map; none has a name until people settle in it.
   const seeds: Point[] = [];
-  for (let tries = 0; tries < 4000 && seeds.length < g.provincePairs; tries++) {
-    const p = { x: 4 + nextFloat(rng) * (size - 8), y: 4 + nextFloat(rng) * (c - 2) };
-    const all = [...seeds, ...seeds.map((q) => mirror(q, size))];
-    if (Math.hypot(p.x - mirror(p, size).x, p.y - mirror(p, size).y) < g.provinceMinSpacing) continue;
+  for (let tries = 0; tries < 6000 && seeds.length < g.provinceTriples; tries++) {
+    const rr = Math.sqrt(nextFloat(rng)) * R * 0.95;
+    const a = Math.PI / 2 + (nextFloat(rng) - 0.5) * TURN;
+    const p = { x: c + Math.cos(a) * rr, y: c + Math.sin(a) * rr };
+    const all = seeds.flatMap((q) => [q, turn(q, 1), turn(q, 2)]);
+    if (Math.hypot(p.x - turn(p, 1).x, p.y - turn(p, 1).y) < g.provinceMinSpacing) continue;
     if (all.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= g.provinceMinSpacing)) seeds.push(p);
   }
-  const centres: Point[] = [];
-  for (const p of seeds) centres.push(p, mirror(p, size));
+  const centres: Point[] = seeds.flatMap((p) => [p, turn(p, 1), turn(p, 2)]);
   const region = new Int16Array(N).fill(-1);
   const regions: Region[] = centres.map((p) => ({ name: '', kind: 'farmland' as RegionKind, x: p.x, y: p.y, tiles: 0, tx: p.x, ty: p.y, food: 0, ore: 0, timber: 0 }));
   const wob = makeNoise(rng, size, 9);
   for (let i = 0; i < N; i++) {
-    const j = N - 1 - i;
-    if (j < i) continue; // set together with its mirror
+    if (terrain[i] === T.WATER && Math.hypot((i % size) - c, Math.floor(i / size) - c) > R * 0.85) continue;
     const x = i % size;
     const y = (i - x) / size;
-    const w = (wob(x, y) - 0.5) * g.provinceWobble;
+    const w = (sym(wob, x, y) - 0.5) * 1.6 * g.provinceWobble;
     let best = -1;
     let bd = Infinity;
     for (let k = 0; k < centres.length; k++) {
       // Each province leans on the noise a different way, so borders wobble.
-      const dd = Math.hypot(x + 0.5 - centres[k].x, y + 0.5 - centres[k].y) + w * (((k >> 1) * 7) % 3 - 1);
+      const dd = Math.hypot(x + 0.5 - centres[k].x, y + 0.5 - centres[k].y) + w * ((Math.floor(k / 3) * 7) % 3 - 1);
       if (dd < bd) {
         bd = dd;
         best = k;
       }
     }
     region[i] = best;
-    region[j] = best ^ 1; // the mirror image of province 2n is 2n+1
   }
-  // Clear the ground round the capitals (both, mirrored).
-  const clear = (p: Point, r: number) => {
+  // Clear the ground round each start spot.
+  for (const p of bases) {
+    const r = g.baseClearRadius;
     for (let y = Math.floor(p.y - r); y <= Math.ceil(p.y + r); y++)
       for (let x = Math.floor(p.x - r); x <= Math.ceil(p.x + r); x++) {
         if (x < 0 || y < 0 || x >= size || y >= size) continue;
-        if (Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) <= r) {
-          terrain[y * size + x] = T.PLAINS;
-          terrain[N - 1 - (y * size + x)] = T.PLAINS;
-        }
+        if (Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) <= r) terrain[y * size + x] = T.PLAINS;
       }
-  };
-  clear(b0, g.baseClearRadius);
+  }
 
   // Riches and size of each province, from its terrain.
   const rich = cfg.provinces;
@@ -232,21 +247,18 @@ export function generateMap(seed: number, size = cfg.sim.mapSize): MapData {
   });
   const map: MapData = { size, terrain, height, bases, regions, region };
 
-  // Every province centre and the enemy base must be reachable from base 0: carve a road
-  // through mountains (and a ford through water) to anything that is not.
-  for (let pass = 0; pass < regions.length + 1; pass++) {
-    const reach = floodFrom(map, b0);
-    const targets = [bases[1], ...regions.filter((r) => r.tiles > 0)];
+  // Every province centre and every start spot must be reachable from the
+  // first: carve a pass through mountains (and a ford through water) to
+  // anything that is not, from the nearest start spot.
+  for (let pass = 0; pass < regions.length + 3; pass++) {
+    const reach = floodFrom(map, bases[0]);
+    const targets = [...bases, ...regions.filter((r) => r.tiles > 0).map((r) => ({ x: r.tx, y: r.ty }))];
     const cut = targets.find((p) => !reach[tileOf(map, p)]);
     if (!cut) break;
-    carve(map, b0, cut);
-    carve(map, bases[1], mirror(cut, size));
+    const from = bases.reduce((p, q) => (Math.hypot(p.x - cut.x, p.y - cut.y) < Math.hypot(q.x - cut.x, q.y - cut.y) ? p : q));
+    carve(map, from === cut ? bases[0] : from, cut);
   }
   return map;
-}
-
-export function mirror(p: Point, size: number): Point {
-  return { x: size - p.x, y: size - p.y };
 }
 
 export function tileOf(m: MapData, p: Point): number {

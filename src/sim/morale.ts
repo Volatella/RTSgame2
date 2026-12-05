@@ -13,26 +13,27 @@
 import { cfg, DT, K } from './config';
 import { lossRatio } from './combat';
 import { boxSum } from './grid';
-import type { SimState } from './state';
+import { SIDES, type Side, type SimState } from './state';
 
 /** Morale carried (morale x soldiers) and soldiers moved, per side per tile, during movement. */
-export let moraleMass: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
-export let moraleCount: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
+export let moraleMass: Float32Array[] = SIDES.map(() => new Float32Array(0));
+export let moraleCount: Float32Array[] = SIDES.map(() => new Float32Array(0));
 /** Routing soldiers moved, per side per tile (so a running crowd stays running on the tile it reaches). */
-export let moraleRout: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
-let near: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
-let routNear: [Float32Array, Float32Array] = [new Float32Array(0), new Float32Array(0)];
+export let moraleRout: Float32Array[] = SIDES.map(() => new Float32Array(0));
+let near: Float32Array[] = SIDES.map(() => new Float32Array(0));
+let routNear: Float32Array[] = SIDES.map(() => new Float32Array(0));
 let routing = new Float32Array(0);
+let nearFoe: Float32Array[] = [];
 
 /** Before movement: every tile's soldiers carry the tile's morale. */
 export function beginMoraleMoves(s: SimState): void {
   const N = s.map.size * s.map.size;
   if (moraleMass[0].length !== N) {
-    moraleMass = [new Float32Array(N), new Float32Array(N)];
-    moraleCount = [new Float32Array(N), new Float32Array(N)];
-    moraleRout = [new Float32Array(N), new Float32Array(N)];
+    moraleMass = SIDES.map(() => new Float32Array(N));
+    moraleCount = SIDES.map(() => new Float32Array(N));
+    moraleRout = SIDES.map(() => new Float32Array(N));
   }
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const t = s.tot[side];
     const m = s.morale[side];
     const M = moraleMass[side];
@@ -51,7 +52,7 @@ export function beginMoraleMoves(s: SimState): void {
 export function settleMorale(s: SimState): void {
   if (moraleMass[0].length !== s.map.size * s.map.size) return;
   const N = s.map.size * s.map.size;
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const t = s.tot[side];
     const m = s.morale[side];
     const M = moraleMass[side];
@@ -81,29 +82,31 @@ export function updateMorale(s: SimState): void {
   const size = s.map.size;
   const N = size * size;
   if (near[0].length !== N) {
-    near = [new Float32Array(N), new Float32Array(N)];
-    routNear = [new Float32Array(N), new Float32Array(N)];
+    near = SIDES.map(() => new Float32Array(N));
+    nearFoe = SIDES.map(() => new Float32Array(N));
+    routNear = SIDES.map(() => new Float32Array(N));
     routing = new Float32Array(N);
   }
   const c = cfg.morale;
   const engaged = cfg.army.engagedEnemy;
   const blocking = cfg.army.blockingEnemy;
-  boxSum(s.tot[0], near[0], size, 1);
-  boxSum(s.tot[1], near[1], size, 1);
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
+    boxSum(s.tot[side], near[side], size, 1);
+    boxSum(s.foe[side], nearFoe[side], size, 1);
+  }
+  for (const side of SIDES) {
     const t = s.tot[side];
     const br = s.broken[side];
     for (let i = 0; i < N; i++) routing[i] = br[i] ? t[i] : 0;
     boxSum(routing, routNear[side], size, 1);
   }
 
-  for (const side of [0, 1] as const) {
-    const e = 1 - side;
+  for (const side of SIDES) {
     const mine = s.tot[side];
     const mineK = s.totK[side];
-    const theirs = s.tot[e];
+    const theirs = s.foe[side];
     const nearMe = near[side];
-    const nearE = near[e];
+    const nearE = nearFoe[side];
     const rn = routNear[side];
     const m = s.morale[side];
     const br = s.broken[side];
@@ -155,7 +158,7 @@ export function updateMorale(s: SimState): void {
 }
 
 /** Share of an army's soldiers that are routing. */
-export function routingShare(s: SimState, a: { side: 0 | 1; x0: number; x1: number; y0: number; y1: number; layers: Float32Array[]; count: number }): number {
+export function routingShare(s: SimState, a: { side: Side; x0: number; x1: number; y0: number; y1: number; layers: Float32Array[]; count: number }): number {
   if (a.x0 > a.x1 || a.count <= 0) return 0;
   const size = s.map.size;
   const br = s.broken[a.side];

@@ -11,14 +11,14 @@
 import { cfg, KIND, TPS } from './config';
 import { passable } from './map';
 import { nextFloat } from './rng';
-import type { Side, SimState, Structure } from './state';
+import { SIDES, type Side, type SimState, type Structure } from './state';
 import { addStructure, maxHp, ruin, structureName } from './structures';
 import { addWild, place } from './wild';
 
 export function updateSettlement(s: SimState): void {
   const c = cfg.settle;
   if (s.tick % TPS === 0) footfall(s);
-  if (s.tick % Math.round(c.checkSeconds * TPS) === 0) for (const side of [0, 1] as const) hamlet(s, side);
+  if (s.tick % Math.round(c.checkSeconds * TPS) === 0) for (const side of SIDES) hamlet(s, side);
   if (s.tick % Math.round(c.abandonCheckSeconds * TPS) === 0) abandon(s);
   if (s.tick % Math.round(c.hauntCheckSeconds * TPS) === 0) haunt(s);
 }
@@ -26,7 +26,7 @@ export function updateSettlement(s: SimState): void {
 function footfall(s: SimState): void {
   const fade = Math.pow(0.5, 1 / cfg.settle.halfLifeSeconds);
   const N = s.map.size * s.map.size;
-  for (const side of [0, 1] as const) {
+  for (const side of SIDES) {
     const F = s.footfall[side];
     const W = s.totK[side][KIND.WORKER];
     const A = s.tot[side];
@@ -112,7 +112,7 @@ function foreignNear(s: SimState, st: Structure, r: number, enemyOnly: boolean):
       const y = Math.floor(st.y + Math.sin(a) * rr);
       if (x < 0 || y < 0 || x >= size || y >= size) continue;
       const o = s.owner[y * size + x];
-      if (enemyOnly ? o === 1 - st.side : o !== st.side) return true;
+      if (enemyOnly ? o >= 0 && s.war[st.side][o] : o !== st.side) return true;
     }
   return false;
 }
@@ -164,7 +164,7 @@ function haunt(s: SimState): void {
     const w = addWild(s, 'undead', r.x, r.y, -1);
     place(s, w, r.x, r.y, c.hauntSize + c.hauntPerLevel * r.level);
     w.doing = 'Haunting the ruins';
-    for (const side of [0, 1] as const) s.events.push({ side, text: 'The dead have risen from abandoned ruins!', x: r.x, y: r.y });
+    for (const side of SIDES) s.events.push({ side, text: 'The dead have risen from abandoned ruins!', x: r.x, y: r.y });
     return;
   }
 }

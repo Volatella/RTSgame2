@@ -2,6 +2,14 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.7.0: three kingdoms and shifting alliances
+- Three kingdoms now share a round island: Redmarch (red), Bluevale (blue) and Duskmoor (purple). Each starts 120° apart, with rivers running out from the middle between them.
+- When one kingdom grows far stronger than the other two (soldiers plus land, 1.6×), the two weaker ones ally against it. Allies stop fighting each other and go after the strong one. The alliance lapses once the balance comes back, or after 15 minutes.
+- A kingdom with no town and no soldiers falls, and its places go free. The last kingdom standing wins.
+- The top bar shows your soldiers against the others, with a coloured power bar, and who is at war or allied. Settings lets you turn each other kingdom's generals on or off.
+- Structures can stand closer together (5 tiles apart, towns 10).
+- Fixed: soldiers piling up in the capital and never leaving. A crowded tile now always drains into emptier ones, and armies count as arrived when they reach their flag.
+
 ## v0.6.9: towns grow from people
 - Your generals no longer decide "build a village here". Towns grow by themselves where people come and go: civilians (and a little, the camp followers of armies) leave footfall, and where enough piles up on your land away from other towns, a hamlet springs up.
 - Civilians with nothing to build trade between your towns, wearing roads and growing hamlets along the way.
