@@ -5,7 +5,7 @@ import { updateSieges } from './siege';
 import { runAi } from './ai';
 import { applyCommand, moveArmies, recruit, refreshArmy, type Command } from './armies';
 import { applyLosses, fight, sumArmies } from './combat';
-import { cfg } from './config';
+import { cfg, setSeasonTerrain } from './config';
 import { settleMorale, updateMorale } from './morale';
 import { updateWounded } from './wounded';
 import { sumWild, updateWild } from './wild';
@@ -23,6 +23,7 @@ import { checkOutcome, cutOffLosses, updateClaims, updateLandscape, updateTerrit
 
 export function step(s: SimState, commands: readonly Command[] = []): void {
   s.events.length = 0;
+  setSeasonTerrain(s.tick);
   for (const c of commands) applyCommand(s, c);
   // The totals from the end of the last tick still hold (orders move
   // soldiers between armies, not between tiles).

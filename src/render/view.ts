@@ -158,6 +158,8 @@ export class View {
   readonly sky = new Sky();
 
   private autumn: HTMLCanvasElement;
+  /** Ice over the rivers and fords, shown in winter; rebuilt when the terrain changes. */
+  private ice: HTMLCanvasElement | null = null;
 
   constructor(private s: SimState) {
     const size = s.map.size;
@@ -523,6 +525,7 @@ export class View {
         }
       }
       this.s.cleared.length = 0;
+      this.ice = null;
     }
     ctx.imageSmoothingEnabled = z < 4;
     ctx.drawImage(this.terrain, 0, 0, size, size);
@@ -543,6 +546,12 @@ export class View {
       if (frost > 0) {
         ctx.fillStyle = `rgba(232,240,250,${(0.32 * Math.min(1, frost)).toFixed(3)})`;
         ctx.fillRect(0, 0, size, size);
+      }
+      if (frost > 0) {
+        // Frozen rivers: armies cross on the ice in winter.
+        ctx.globalAlpha = Math.min(1, frost);
+        ctx.drawImage(this.iceImage(), 0, 0, size, size);
+        ctx.globalAlpha = 1;
       }
     }
     ctx.imageSmoothingEnabled = true;
@@ -922,6 +931,29 @@ export class View {
    * name and toll, like the battle sites on an old map. Within a few tiles,
    * only the bloodiest is shown.
    */
+  private iceImage(): HTMLCanvasElement {
+    if (this.ice) return this.ice;
+    const size = this.s.map.size;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(size, size);
+    const ter = this.s.map.terrain;
+    for (let i = 0; i < size * size; i++) {
+      if (ter[i] !== T.RIVER && ter[i] !== T.FORD) continue;
+      // A little grain so the ice is not one flat sheet.
+      const n = ((i * 2654435761) >>> 24) & 15;
+      img.data[i * 4] = 200 + n;
+      img.data[i * 4 + 1] = 222 + n;
+      img.data[i * 4 + 2] = 236 + (n >> 1);
+      img.data[i * 4 + 3] = 210;
+    }
+    g.putImageData(img, 0, 0);
+    this.ice = c;
+    return c;
+  }
+
   /** Waystations: a small tent in the kingdom's colour by the road; smoke where one was burnt. */
   private drawDepots(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number, time: number): void {
     const s = this.s;

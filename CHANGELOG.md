@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.44: frozen rivers
+- **In winter the rivers and fords freeze.** Armies cross on the ice three times faster than wading, and defenders get no river bonus, so a river is no longer a safe border in winter. The ice breaks in spring.
+- The rivers turn pale and icy on the map as the frost comes in. The winter news tells you, and a new tip explains it.
+
 ## v0.10.43: battles won
 - The chronicle (C) counts **battles won** by each kingdom (a battle is won by whoever holds the field when it ends), above the greatest battles. The end screen's summary line shows the count too.
 

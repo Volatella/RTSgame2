@@ -532,6 +532,8 @@
     "seasonMove": [0.9, 1, 1, 0.7],
     "seasonAttrition": [1, 0.8, 1, 2.5],
     "seasonRecruit": [1, 1, 1.15, 0.75],
+    "//ice": "In winter rivers and fords freeze: their speed becomes at least ice.speed and their defence ice.defense (no longer a moat).",
+    "ice": { "speed": 0.75, "defense": 1 },
     "//clear": "Every clearEverySeconds each finished town fells one forest tile within clearRadius + clearPerLevel × level of it, which becomes open land.",
     "clearEverySeconds": 8,
     "clearRadius": 3,
