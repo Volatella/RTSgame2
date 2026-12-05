@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.43: battles won
+- The chronicle (C) counts **battles won** by each kingdom (a battle is won by whoever holds the field when it ends), above the greatest battles. The end screen's summary line shows the count too.
+
 ## v0.10.42: no more soldiers stuck in lakes
 - Fixed: recruits from a town on a lakeshore could appear on a water tile and stay there for good, cut off from supply and slowly dying. Recruits and workers now appear only on dry land, and any soldiers pushed into the water at a crowded shore wade back out.
 

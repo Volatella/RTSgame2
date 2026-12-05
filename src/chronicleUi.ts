@@ -101,8 +101,11 @@ function lossBar(e: ChronicleEntry, sideCss: readonly string[]): string {
 export function greatBattlesHtml(s: SimState, sideCss: readonly string[], calendar: (tick: number) => string, n = 5): string {
   const top = s.chronicle.entries.filter((e) => e.kind === 'battle' && (e.dead ?? 0) > 0).sort((a, b) => (b.dead ?? 0) - (a.dead ?? 0)).slice(0, n);
   if (!top.length) return '<span class="muted">⚔ No great battles yet.</span>';
+  const won = battlesWon(s);
+  const wonLine = won.some((v) => v > 0) ? `<div class="muted" style="margin:2px 0 4px">Battles won: ${SIDES.map((sd) => `<span style="color:${sideCss[sd]}">${KINGDOM_NAMES[sd]} ${won[sd]}</span>`).join(' · ')}</div>` : '';
   return (
     '<b>⚔ Greatest battles</b>' +
+    wonLine +
     top
       .map((e, k) => {
         const held = e.held !== undefined && e.held >= 0 ? ` · <span style="color:${sideCss[e.held]}">${KINGDOM_NAMES[e.held]}</span> held` : s.chronicle.battle && s.chronicle.entries[s.chronicle.battle.entry] === e ? ' · <span style="color:#f0c060">raging now</span>' : '';
@@ -118,7 +121,16 @@ export function summaryLine(s: SimState): string {
   const battles = n.filter((e) => e.kind === 'battle').length;
   const sieges = n.filter((e) => e.kind === 'war' && /lays siege/.test(e.text)).length;
   const taken = n.filter((e) => e.kind === 'war' && /takes|burnt/.test(e.text)).length;
-  return `${battles} battles · ${sieges} sieges · ${taken} towns taken or burnt · ${SIDES.map((sd) => `${KINGDOM_NAMES[sd]} lost ${fmt(s.sides[sd].lost)}`).join(' · ')}`;
+  const won = battlesWon(s);
+  const wonText = won.some((v) => v > 0) ? ` · battles won: ${SIDES.map((sd) => `${KINGDOM_NAMES[sd]} ${won[sd]}`).join(', ')}` : '';
+  return `${battles} battles · ${sieges} sieges · ${taken} towns taken or burnt · ${SIDES.map((sd) => `${KINGDOM_NAMES[sd]} lost ${fmt(s.sides[sd].lost)}`).join(' · ')}${wonText}`;
+}
+
+/** Battles each kingdom won: those that ended with it holding the field. */
+export function battlesWon(s: SimState): number[] {
+  const won = SIDES.map(() => 0);
+  for (const e of s.chronicle.entries) if (e.kind === 'battle' && e.held !== undefined && e.held >= 0) won[e.held]++;
+  return won;
 }
 
 // ---------- The time-lapse: who held the land, year by year ----------
