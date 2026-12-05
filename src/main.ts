@@ -16,6 +16,7 @@ import { structureName } from './sim/structures';
 import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
 import { skyIcon } from './render/sky';
+import { loadGame, saveGame, saveInfo, type Slot } from './save';
 import { championTitle } from './sim/champions';
 import { chartsHtml, drawCharts, entriesHtml, summaryLine } from './chronicleUi';
 import pkg from '../package.json';
@@ -26,8 +27,19 @@ document.title = `RTS 2D ${VERSION}`;
 
 // ---------- Setup from the address bar ----------
 const params = new URLSearchParams(location.search);
-const seed = params.has('seed') ? Number(params.get('seed')) : Math.floor(Math.random() * 1e6);
-const me: Side = params.get('side') === '1' ? 1 : params.get('side') === '2' ? 2 : 0;
+// ?load=manual or ?load=auto: carry on a saved game (then forget the flag, so reloading starts afresh).
+const loadSlot = params.get('load') as Slot | null;
+const loaded = loadSlot === 'manual' || loadSlot === 'auto' ? await loadGame(loadSlot).catch(() => null) : null;
+if (loadSlot) {
+  params.delete('load');
+  if (loaded) {
+    params.set('seed', String(loaded.state.seed));
+    params.set('side', String(loaded.me));
+  }
+  history.replaceState(null, '', `?${params.toString()}`);
+}
+const seed = loaded ? loaded.state.seed : params.has('seed') ? Number(params.get('seed')) : Math.floor(Math.random() * 1e6);
+const me: Side = loaded ? loaded.me : params.get('side') === '1' ? 1 : params.get('side') === '2' ? 2 : 0;
 /** The other two kingdoms. */
 const others = SIDES.filter((sd) => sd !== me);
 // ?ai=manual: you command every army yourself. ?ai=none: the others stand still too.
@@ -38,9 +50,11 @@ if (aiMode === 'none') for (const o of others) startAi[o] = false;
 /** A kingdom's name in its colour. */
 const kname = (sd: Side) => `<b style="color:${SIDE_CSS[sd]}">${KINGDOM_NAMES[sd]}</b>`;
 
-const state = createState({ seed, ai: startAi, rebellion: params.get('rebels') !== 'off', mapKind: params.get('map') });
+const state = loaded ? loaded.state : createState({ seed, ai: startAi, rebellion: params.get('rebels') !== 'off', mapKind: params.get('map') });
 const view = new View(state);
-{
+if (loaded) setTimeout(() => toast(`Welcome back: ${loaded.label}.${loaded.version !== VERSION ? ` (Saved with ${loaded.version}; this is ${VERSION}, so some things may differ.)` : ''}`), 400);
+else if (loadSlot) setTimeout(() => toast('That saved game could not be found: a new game has begun.'), 400);
+if (!loaded) {
   const k = cfg.mapKinds.find((m) => m.id === state.map.kind);
   if (k) setTimeout(() => toast(`${k.name}: ${k.blurb}`), 300);
 }
@@ -211,6 +225,10 @@ function frame(now: number): void {
   drawMinimap(miniCtx, view, state, cam, W, H, mini.width);
   updateHud();
   updateChronicle();
+  if (!paused && !state.outcome && now - lastAutosave > cfg.save.autosaveSeconds * 1000) {
+    lastAutosave = now;
+    void save('auto');
+  }
   requestAnimationFrame(frame);
 }
 
@@ -632,7 +650,8 @@ function updateHud(): void {
   const [mf, mo, mt] = riches(me);
   html += `<h3 style="margin-top:10px">Your land</h3><div class="muted">🌾 food ${fmt(mf)} · ⛏ ore ${fmt(mo)} · 🌲 timber ${fmt(mt)}<br>Hover the map to see what a province holds.</div>`;
   html +=
-    `<details style="margin-top:10px"><summary class="muted">Settings</summary>` +
+    saveButtons() +
+    `<details style="margin-top:10px"${settingsOpen ? ' open' : ''}><summary class="muted">Settings</summary>` +
     `<label><input type="checkbox" data-ai="${me}" ${state.sides[me].ai ? 'checked' : ''}> My generals lead my soldiers and civilians</label>` +
     others.map((o) => `<label><input type="checkbox" data-ai="${o}" ${state.sides[o].ai ? 'checked' : ''}> ${KINGDOM_NAMES[o]} plays</label>`).join('') +
     `<label title="Night falls and towns light up, clouds drift over, rain and snow fall by season. Looks only: it changes nothing in the game"><input type="checkbox" data-sky ${view.sky.on ? 'checked' : ''}> Day, night and weather</label>` +
@@ -675,8 +694,28 @@ function updateHover(): void {
       .join('');
 }
 
+// The panel is redrawn often: remember whether Settings is open.
+let settingsOpen = false;
+panel.addEventListener(
+  'toggle',
+  (e) => {
+    if (e.target instanceof HTMLDetailsElement) settingsOpen = e.target.open;
+  },
+  true,
+);
 panel.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
+  const sum = t.closest('summary');
+  if (sum && sum.parentElement instanceof HTMLDetailsElement) settingsOpen = !sum.parentElement.open;
+  if (t.dataset.save !== undefined) {
+    void save('manual');
+    return;
+  }
+  if (t.dataset.load) {
+    params.set('load', t.dataset.load);
+    location.search = params.toString();
+    return;
+  }
   if (t.dataset.newmap !== undefined) {
     // A new game: a fresh seed, on the landscape picked (or any).
     params.set('seed', String(Math.floor(Math.random() * 1e6)));
@@ -820,6 +859,43 @@ chronBox.addEventListener('click', (e) => {
   cam.zoom = Math.max(cam.zoom, 6);
   toggleChronicle();
 });
+
+// ---------- Saving ----------
+let lastAutosave = performance.now();
+let saving = false;
+async function save(slot: Slot): Promise<void> {
+  if (saving) return;
+  saving = true;
+  const label = `${calendar(state.tick)}, ${KINGDOM_NAMES[me]} on ${state.map.kindName}`;
+  try {
+    await saveGame(slot, state, { when: Date.now(), version: VERSION, label, me });
+    toast(slot === 'manual' ? `💾 Game saved: ${label}.` : '💾 Autosaved.');
+  } catch (e) {
+    toast(`Could not save the game (${e instanceof Error ? e.message : 'the browser refused'}).`);
+  }
+  saving = false;
+  panelDirty = true;
+}
+function ago(when: number): string {
+  const m = Math.round((Date.now() - when) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+}
+function saveButtons(): string {
+  const slots: [Slot, string, string][] = [
+    ['manual', '📂 Load', 'your saved game'],
+    ['auto', '↺ Autosave', 'the autosave (every few minutes)'],
+  ];
+  return (
+    `<div style="margin-top:10px"><button data-save title="Save this game in the browser. Saving again replaces it">💾 Save</button>` +
+    slots
+      .map(([slot, name, what]) => {
+        const i = saveInfo(slot);
+        return i ? `<button data-load="${slot}" title="Load ${what}: ${i.label}, saved ${ago(i.when)} (${i.version})">${name}</button>` : '';
+      })
+      .join('') +
+    `</div>`
+  );
+}
 
 let endShown = false;
 function showEnd(): void {

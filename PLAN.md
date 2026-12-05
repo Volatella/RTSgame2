@@ -170,7 +170,7 @@ In this order, one merged version each, all within the rules (headless seeded si
 3. **Living sky.** (done, v0.10.15) Day and night (a soft light cycle, town lights at night), rain and snow by season, drifting cloud shadows. View only.
 4. **Beasts of the wild.** (done, v0.10.16) Monsters in the deep wild (forests, mountains), as a new wild layer. They raid nearby towns and give way to soldiers.
 5. **Champions.** (done, v0.10.17) Rare named heroes rise in great battles. Each is a single marker (not a soldier object) that lifts the morale of the soldiers round it, has a story in the chronicle, and can fall.
-6. **Save and load** to the browser (one slot plus autosave).
+6. **Save and load** (done, v0.10.18) to the browser (one slot plus autosave).
 7. **Sound.** Synthesised placeholder sounds (battle clash, horns at sieges, bells for new towns), with a mute button.
 
 ## Varied maps (user request 2026-12-05: "make maps more varied"; built 0.10.12)

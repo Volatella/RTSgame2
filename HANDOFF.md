@@ -1,6 +1,17 @@
 # Handoff
 
-## Where things stand (overnight roadmap 5/7 done: v0.10.17, champions)
+## Where things stand (overnight roadmap 6/7 done: v0.10.18, save and load)
+
+0.10.18 (PLAN.md "Overnight roadmap" 6):
+- src/save.ts saves to IndexedDB `rts2d`, store `saves`, keys `manual` and `auto`. The record is `{ when, version, label, me, state }`, where `state` is the SimState structured-cloned as is (typed arrays included) with `fields`, `events`, `cleared` and `shocks` emptied. A summary sits in localStorage `rts2d.save.<slot>` for the buttons.
+- A saved game is about 33 MB (256² map), and cloning takes about 35 ms. A cloned state steps on to the same hash as the original (checked in Node). The sim's module-level arrays are all per-tick scratch.
+- main.ts:
+  - `?load=manual|auto` loads before the View is made (top-level await), then removes `load` from the address and sets `seed` and `side`;
+  - autosave every `save.autosaveSeconds` of real time while running;
+  - buttons `data-save` and `data-load` in the panel.
+- Fixed: `<details>` Settings is now kept open across panel redraws (`settingsOpen`, set on the summary click).
+- Known: a save from an older version may lack newer fields. `loadGame` doesn't migrate yet, so it warns when the versions differ.
+
 
 0.10.17 (PLAN.md "Overnight roadmap" 5):
 - sim/champions.ts: `s.champions` (hashed: id, side, x, y, battles). `updateChampions` runs every tick after `updateChronicle`:
