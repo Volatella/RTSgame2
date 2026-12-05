@@ -21,6 +21,7 @@ import { loadGame, saveGame, saveInfo, type Slot } from './save';
 import { championTitle } from './sim/champions';
 import { chartsHtml, drawCharts, entriesHtml, summaryLine } from './chronicleUi';
 import pkg from '../package.json';
+import { showNews } from './news';
 
 /** Version of this build (package.json); bumped every iteration, see CHANGELOG.md. */
 const VERSION = `v${pkg.version}`;
@@ -198,6 +199,8 @@ function useTool(x: number, y: number): void {
 
 // ---------- Simulation loop ----------
 let paused = false;
+// After an update, a panel lists what changed since the version last played; the game waits behind it.
+if (showNews(document.getElementById('news')!, VERSION, () => (paused = false))) paused = true;
 const SPEEDS = [0.5, 1, 2, 4];
 let speedIdx = 1;
 let acc = 0;
@@ -731,6 +734,7 @@ function updateHud(): void {
     `<label title="Night falls and towns light up, clouds drift over, rain and snow fall by season. Looks only: it changes nothing in the game"><input type="checkbox" data-sky ${view.sky.on ? 'checked' : ''}> Day, night and weather</label>` +
     `<label title="Big towns, far from the capital or cut off, may rise up"><input type="checkbox" data-rebels ${state.rebellion ? 'checked' : ''}> Towns may rebel</label>` +
     `<div style="margin-top:6px">New game on a new map:<br>${[{ id: 'any', name: 'Any', blurb: 'The seed picks the landscape' }, ...cfg.mapKinds].map((k) => `<button data-newmap="${k.id}" title="${k.blurb}">${k.name}</button>`).join('')}</div>` +
+    `<div style="margin-top:6px"><button data-news="1" title="The latest changes to the game">📰 What's new</button></div>` +
     `<div class="muted">Landscape: ${state.map.kindName} · seed ${seed} · ${VERSION}</div></details>`;
   panel.innerHTML = html;
   updateHover();
@@ -788,6 +792,12 @@ panel.addEventListener('click', (e) => {
   if (t.dataset.load) {
     params.set('load', t.dataset.load);
     location.search = params.toString();
+    return;
+  }
+  if (t.dataset.news) {
+    const was = paused;
+    paused = true;
+    showNews(document.getElementById('news')!, VERSION, () => (paused = was), true);
     return;
   }
   if (t.dataset.newmap !== undefined) {
