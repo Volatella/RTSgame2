@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–22: wars on every landscape, follow camera)
 
+0.10.28: bridges. Terrain kind 8 `bridge` (speed 1, attack 0.85, defense 1.3). Built in the roads loop of structures.ts (`bridgeable`, `buildBridge`, `cfg.bridges`): needs traffic ≥ `trafficAt` on an owned river or ford tile with no foes, touching a road or bridge, with the river ≤ `maxSpan` across. The view paints them in the terrain image and again over the overlays (`View.drawBridges`). Seed 12345: Isle about 3 tiles by minute 6 and 20 by minute 12; Lakes 15 by minute 12. Only one kingdom (Bluevale) built any there. Bridges are a blob rather than a neat line; a later pass could build them along the crossing direction.
+
 0.10.27: `View.drawFire` (view only, `cfg.fire`) draws flames and smoke puffs, from `drawSiege` (walls under `siegeBurnBelow` or breached) and `drawRuins` (age under `ruinSmokeSeconds`). Dev helpers: `?cam=x,y,zoom`; `window.rts` is the state in dev builds.
 
 0.10.26: battles are named in the sim (`ChronicleEntry.name`, `.dead`; ordinals by place). `View.drawMemorials` draws a stone per battle with at least `chronicle.memorialDeaths` dead, keeping only the biggest within `memorialSpacing`. Dev URL param `?warp=<seconds>` steps the sim before the first frame.

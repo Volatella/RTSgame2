@@ -48,8 +48,10 @@ function paintTile(m: MapData, d: Uint8ClampedArray, W: number, tx: number, ty: 
       if (t === T.MOUNTAIN) k *= 0.9 + hash(X >> 1, Y) * 0.25;
       if (wet) k = 0.95 + 0.1 * Math.sin((X + Y * 0.3) * 0.5) * n;
       if (t === T.MARSH && n > 0.8) k *= 0.8;
+      // A bridge: planks with dark seams, and rails along its edges.
+      if (t === T.BRIDGE) k = (py % 2 === 1 ? 0.7 : 1) * (pxx === 0 || pxx === px - 1 ? 0.75 : 1) * (0.95 + n * 0.1);
       // Cleared land keeps a few stumps.
-      if (stumps && hash(X * 3, Y * 5) > 0.85) k *= 0.6;
+      else if (stumps && hash(X * 3, Y * 5) > 0.85) k *= 0.6;
       const o = ((oy + py) * W + ox + pxx) * 4;
       d[o] = Math.min(255, base[0] * k);
       d[o + 1] = Math.min(255, base[1] * k);

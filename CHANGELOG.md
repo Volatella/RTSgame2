@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.28: bridges
+- **Kingdoms now bridge their rivers.** Where people keep crossing a river in land their kingdom holds in peace, a wooden bridge grows out from the road on the bank, plank by plank. It only happens where the river is narrow enough.
+- Soldiers and civilians cross a bridge as fast as open ground instead of wading at a crawl, so roads start running over them and the busiest crossings become the main routes to the front. The first bridge at each crossing goes in the chronicle.
+- Bridges are drawn above the army colours, so they always show.
+
 ## v0.10.27: towns burn
 - **Fire and smoke:** a besieged town catches fire once its walls are badly damaged, and blazes when they are breached. A razed town or fort keeps burning, then smoulders for two minutes, with smoke rising and drifting off on the wind.
 - For testing: `&cam=x,y,zoom` in the address starts the camera there.

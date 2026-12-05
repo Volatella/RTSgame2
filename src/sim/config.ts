@@ -19,6 +19,7 @@ export const T = {
   WATER: 5,
   FORD: 6,
   RIVER: 7,
+  BRIDGE: 8,
 } as const;
 
 export const TERRAIN_SPEED = Float32Array.from(cfg.terrain.kinds.map((k) => k.speed));
