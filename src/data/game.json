@@ -430,16 +430,34 @@
     "overcast": 0.12,
     "drops": 320
   },
+  "champions": {
+    "//": "Named heroes, single markers. When a battle (see chronicle) has cost riseDeaths lives, the side with most soldiers there may (riseChance) raise a champion, at most perSide living at once. A champion walks at speed tiles a second toward the fiercest fight (own soldiers facing at least fightAt foes) within searchRadius, else its biggest crowd of soldiers. Own soldiers within auraRadius gain auraMorale morale a second. Each second near foes it may fall: riskPerFoe per foe within 2 tiles, divided by (1 + friends × guardPerFriend) and (1 + battles × renownGuard), at most maxRisk; its fall shakes morale like losing a place of level fallShockLevel. Titles after knightAfter and legendAfter battles.",
+    "riseDeaths": 300,
+    "riseChance": 0.7,
+    "perSide": 2,
+    "speed": 2.2,
+    "searchRadius": 30,
+    "fightAt": 5,
+    "auraRadius": 5,
+    "auraMorale": 0.08,
+    "riskPerFoe": 0.0001,
+    "guardPerFriend": 0.01,
+    "renownGuard": 0.15,
+    "maxRisk": 0.02,
+    "fallShockLevel": 2,
+    "knightAfter": 3,
+    "legendAfter": 7
+  },
   "chronicle": {
     "//": "The record of a match. Samples every kingdom's soldiers, people, land and losses every sampleSeconds for the charts (at most maxSamples, thinned when full). Every battleSeconds, if more than battleDeaths fell, a battle is written down near the fiercest fighting; fighting within battleRadius tiles that goes on with gaps under battleGapSeconds is the same battle. Over greatBattleDeaths dead it is a great battle.",
     "sampleSeconds": 10,
     "maxSamples": 400,
     "maxEntries": 300,
     "battleSeconds": 10,
-    "battleDeaths": 250,
-    "battleRadius": 25,
-    "battleGapSeconds": 40,
-    "greatBattleDeaths": 3000,
+    "battleDeaths": 40,
+    "battleRadius": 15,
+    "battleGapSeconds": 30,
+    "greatBattleDeaths": 1000,
     "nearRadius": 30
   },
   "kingdom": {

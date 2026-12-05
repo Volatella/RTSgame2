@@ -1,6 +1,16 @@
 # Handoff
 
-## Where things stand (overnight roadmap 4/7 done: v0.10.16, beasts)
+## Where things stand (overnight roadmap 5/7 done: v0.10.17, champions)
+
+0.10.17 (PLAN.md "Overnight roadmap" 5):
+- sim/champions.ts: `s.champions` (hashed: id, side, x, y, battles). `updateChampions` runs every tick after `updateChronicle`:
+  - **Rise:** when `chronicle.battle.dead` ≥ `riseDeaths` (once per battle, `battle.hero`), the side with most soldiers on the battle tile gets one at `riseChance`, if it has fewer than `perSide`. Names come from NAMES × EPITHETS.
+  - **Every second:** head for the best tile in contact with a foe (`s.contact`) within `searchRadius` (scanning every other tile), else the biggest own crowd. A new chronicle battle nearby counts as a battle fought. Death risk comes from foes against friends within 2 tiles, minus renown; a fall calls `moraleShock`.
+  - **Every tick:** walk at `speed` over passable tiles; within `auraRadius`, raise own morale by `auraMorale`/s.
+- combat.ts `applyLosses` adds deaths on tiles in contact to `s.chronicle.fightDead`. The chronicle's battles now use that, not `lost`, which counts winter and cut-off losses too. Battle spots are the tiles in contact.
+- View: `drawChampion` (star, aura, title). The chronicle panel has a "Living champions" list.
+- **Balance note for the user:** on seed 12345 the landscape is Lakelands, and the kingdoms barely fight before minute 20 (almost no fight deaths; the losses are winter, beasts and bandits). On Green Isle, the same seed has great battles from minute 5, champions from minute 8, and sieges and captures from minute 9. Lakes and rivers keep the kingdoms apart: fewer crossings, or a stronger AI push to attack across, would help.
+
 
 0.10.16 (PLAN.md "Overnight roadmap" 4):
 - Beasts are the existing `'monster'` WildKind: a density layer per den, like bandits. `WildBand.breed` (hashed) indexes `wild.beasts.breeds`; `kindCfg(kind, breed)` merges the breed over `wild.monster`.

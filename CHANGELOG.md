@@ -2,6 +2,14 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.17: champions
+- **Champions rise in great battles.** When a battle has cost a few hundred lives, the kingdom with most soldiers there may raise a named hero, such as Wulf the Bold or Yrsa Stormborn (at most two per kingdom).
+- A champion is a ⭐ in its kingdom's colour with a golden glow. It rides to wherever its soldiers are fighting hardest, and **the soldiers round it don't break as easily**.
+- **Champions gain renown:** after 3 battles they become *Sir*, and after 7 a *Legend* of their kingdom.
+- **They can fall.** It's likelier when foes swarm them and few friends are near. Their fall shakes their soldiers like losing a town. Rises, titles and falls all go in the chronicle.
+- The chronicle panel lists the living champions.
+- Battles in the chronicle now count only soldiers killed in fighting, not those lost to winter or hunger. They are also kept more local, so you see more separate battles.
+
 ## v0.10.16: beasts of the wild
 - **Beasts make dens in the deep wild,** far from every town but within reach of one, from about minute 6. You're warned when a den appears, and it goes in the chronicle. There are three breeds:
 

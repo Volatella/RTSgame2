@@ -6,7 +6,7 @@
 import { cfg, TPS } from './config';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState } from './state';
 
-export type ChronicleKind = 'kingdom' | 'town' | 'war' | 'battle' | 'peace' | 'wild' | 'season';
+export type ChronicleKind = 'kingdom' | 'town' | 'war' | 'battle' | 'peace' | 'wild' | 'season' | 'hero';
 
 export interface ChronicleEntry {
   tick: number;
@@ -30,8 +30,10 @@ export interface Chronicle {
   entries: ChronicleEntry[];
   samples: HistorySample[];
   /** The battle being fought now, if any: grows its entry while the fighting goes on. */
-  battle: { entry: number; x: number; y: number; dead: number; last: number; place: string } | null;
+  battle: { entry: number; x: number; y: number; dead: number; last: number; place: string; hero?: boolean } | null;
   lostAt: number;
+  /** Soldiers killed in fights so far (not hunger, cold or being cut off). */
+  fightDead: number;
 }
 
 /** Write a big moment into the chronicle. */
@@ -87,9 +89,8 @@ export function updateChronicle(s: SimState): void {
     if (c.samples.length > k.maxSamples) c.samples = c.samples.filter((_, i) => i % 2 === 0 || i >= c.samples.length - 8);
   }
   if (s.tick % (k.battleSeconds * TPS) !== 0 || s.tick === 0) return;
-  const lost = SIDES.reduce((p: number, sd) => p + s.sides[sd].lost, 0);
-  const dead = lost - c.lostAt;
-  c.lostAt = lost;
+  const dead = c.fightDead - c.lostAt;
+  c.lostAt = c.fightDead;
   const b = c.battle;
   if (b && s.tick - b.last > k.battleGapSeconds * TPS) c.battle = null;
   if (dead < k.battleDeaths) return;
@@ -99,9 +100,11 @@ export function updateChronicle(s: SimState): void {
   let bv = 0;
   for (const sd of SIDES) {
     const t = s.tot[sd];
-    const f = s.foe[sd];
+    const con = s.contact[sd];
     for (let i = 0; i < t.length; i++) {
-      const v = t[i] < f[i] ? t[i] : f[i];
+      if (con[i] === 0) continue;
+      // Tiles in contact with a foe (as combat counts them).
+      const v = t[i];
       if (v > bv) {
         bv = v;
         bi = i;

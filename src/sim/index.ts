@@ -14,3 +14,4 @@ export * from './diplomacy';
 export * from './militia';
 export * from './crafts';
 export * from './chronicle';
+export * from './champions';

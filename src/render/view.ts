@@ -19,6 +19,7 @@ import { SIDES, type Army, type Side, type Siege, type SimState, type Structure,
 import { kindCfg, wildCentre } from '../sim/wild';
 import { drawTerrain, repaintTiles } from './terrainImage';
 import { Sky } from './sky';
+import { championTitle, type Champion } from '../sim/champions';
 
 export interface Camera {
   /** Centre of the screen, in tile coordinates. */
@@ -647,6 +648,52 @@ export class View {
     this.badges = [];
     for (const a of s.armies) if (!a.zone) this.drawBadge(ctx, a, ox, oy, z, viewer, selected.has(a.id), time);
     for (const wb of s.wilds) this.drawWild(ctx, wb, ox, oy, z);
+    for (const c of s.champions) this.drawChampion(ctx, c, ox, oy, z, time);
+  }
+
+  /** A champion: a golden star in its kingdom's colour, a soft aura, its name when close. */
+  private drawChampion(ctx: CanvasRenderingContext2D, c: Champion, ox: number, oy: number, z: number, time: number): void {
+    const sx = ox + c.x * z;
+    const sy = oy + c.y * z;
+    const [r, g, b] = SIDE_RGB[c.side];
+    const aura = cfg.champions.auraRadius * z;
+    if (aura > 8) {
+      const pulse = 0.12 + 0.05 * Math.sin(time * 3 + c.id);
+      const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, aura);
+      gr.addColorStop(0, `rgba(255,220,120,${pulse.toFixed(3)})`);
+      gr.addColorStop(1, 'rgba(255,220,120,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(sx, sy, aura, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const R = Math.max(7, Math.min(14, z * 1.2));
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 5;
+      const rr = k % 2 ? R * 0.45 : R;
+      ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.strokeStyle = '#ffd86a';
+    ctx.lineWidth = 2;
+    ctx.fill();
+    ctx.stroke();
+    if (z >= 1.5) {
+      const name = championTitle(c);
+      ctx.font = 'bold 11px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const lw = ctx.measureText(name).width;
+      if (this.claim(sx - lw / 2, sy - R - 14, lw, 12)) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+        ctx.strokeText(name, sx, sy - R - 8);
+        ctx.fillStyle = '#ffe9a8';
+        ctx.fillText(name, sx, sy - R - 8);
+      }
+    }
   }
 
   /** A wild band: its camp, and a grey badge with its size and what it is up to. */

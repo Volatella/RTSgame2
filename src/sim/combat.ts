@@ -381,6 +381,7 @@ export function applyLosses(s: SimState): void {
     let lost = 0;
     let hurt = 0;
     const W = s.wounded[a.side];
+    const con = s.contact[a.side];
     for (let k = 0; k < K; k++) {
       if (a.counts[k] <= 0) continue;
       const lr = lossRatio[a.side][k];
@@ -400,6 +401,8 @@ export function applyLosses(s: SimState): void {
           L[i] = v - kk;
           lostK += kk;
           deaths[i] += kk * (1 - w);
+          // Killed in a fight (not by hunger or cold): for the chronicle's battles.
+          if (con[i] > 0) s.chronicle.fightDead += kk * (1 - w);
           W[i] += kk * w;
         }
       }
