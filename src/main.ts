@@ -13,13 +13,13 @@ import { step } from './sim/sim';
 import { armyCentre, zoneRadius, type Command } from './sim/armies';
 import { routingShare } from './sim/morale';
 import { structureName } from './sim/structures';
-import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, View, type Camera } from './render/view';
+import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, SIDE_RGB, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
 import { skyIcon, weather } from './render/sky';
 import { cueFor, Sound } from './sound';
 import { loadGame, saveGame, saveInfo, type Slot } from './save';
 import { championTitle } from './sim/champions';
-import { chartsHtml, drawCharts, entriesHtml, summaryLine } from './chronicleUi';
+import { chartsHtml, drawCharts, drawTimelapse, entriesHtml, playTimelapse, summaryLine, timelapseHtml, timelapsePlaying } from './chronicleUi';
 import pkg from '../package.json';
 import { showNews } from './news';
 
@@ -911,7 +911,7 @@ function toggleChronicle(): void {
   if (!chronBox.hidden) {
     chronBox.innerHTML =
       `<div class="cbox"><div class="chead"><h2>📜 The Chronicle</h2><span class="muted">${calendar(state.tick)} · ${state.map.kindName}</span><button id="chronx">Close (C)</button></div>` +
-      `<div class="cbody"><div>${chartsHtml()}<div class="muted" style="margin-top:6px">${SIDES.map((sd) => kname(sd)).join(' · ')}</div><div id="heroes" style="margin-top:8px"></div></div><div class="clist" id="clist"></div></div></div>`;
+      `<div class="cbody"><div>${chartsHtml()}<div class="muted" style="margin-top:6px">${SIDES.map((sd) => kname(sd)).join(' · ')}</div><div id="heroes" style="margin-top:8px"></div>${timelapseHtml()}</div><div class="clist" id="clist"></div></div></div>`;
     document.getElementById('chronx')!.onclick = toggleChronicle;
     chronAt = 0;
     updateChronicle();
@@ -921,6 +921,7 @@ function updateChronicle(): void {
   if (chronBox.hidden || performance.now() - chronAt < 1000) return;
   chronAt = performance.now();
   drawCharts(chronBox, state, SIDE_CSS);
+  if (!timelapsePlaying()) drawTimelapse(chronBox, state, SIDE_RGB, calendar);
   const heroes = document.getElementById('heroes');
   if (heroes)
     heroes.innerHTML = state.champions.length
@@ -942,6 +943,10 @@ topbar.addEventListener('pointerdown', (e) => {
   }
 });
 chronBox.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('[data-tlplay]')) {
+    playTimelapse(chronBox, state, SIDE_RGB, calendar);
+    return;
+  }
   const row = (e.target as HTMLElement).closest<HTMLElement>('.ce');
   if (!row) return;
   cam.x = Number(row.dataset.x);

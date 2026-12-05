@@ -440,7 +440,7 @@ export function createState(opts: NewGameOptions): SimState {
     events: [],
     cleared: [],
     shocks: [],
-    chronicle: { entries: [], samples: [], battle: null, lostAt: 0, fightDead: 0 },
+    chronicle: { entries: [], samples: [], battle: null, lostAt: 0, fightDead: 0, maps: [] },
     champions: [],
     outcome: null,
   };

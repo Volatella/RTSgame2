@@ -1,7 +1,7 @@
 // The chronicle panel and the charts on the end screen: reads
 // state.chronicle (written by the sim) and draws it.
 
-import { cfg, KINGDOM_NAMES, SIDES, TPS, type ChronicleEntry, type HistorySample, type SimState } from './sim/index';
+import { cfg, KINGDOM_NAMES, SIDES, T, TPS, type ChronicleEntry, type HistorySample, type SimState } from './sim/index';
 
 type Metric = 'alive' | 'people' | 'land' | 'lost';
 const TITLES: Record<Metric, string> = { alive: '⚔ Soldiers', people: '👥 People', land: '🗺 Land (tiles)', lost: '☠ Fallen (all time)' };
@@ -93,3 +93,92 @@ export function summaryLine(s: SimState): string {
   const taken = n.filter((e) => e.kind === 'war' && /takes|burnt/.test(e.text)).length;
   return `${battles} battles · ${sieges} sieges · ${taken} towns taken or burnt · ${SIDES.map((sd) => `${KINGDOM_NAMES[sd]} lost ${fmt(s.sides[sd].lost)}`).join(' · ')}`;
 }
+
+// ---------- The time-lapse: who held the land, year by year ----------
+
+/** A canvas and a play button; fill with drawTimelapse. */
+export function timelapseHtml(): string {
+  return `<div class="tl"><canvas data-tl width="240" height="240"></canvas><div class="tlside"><button data-tlplay>▶ Play the years</button><div class="tllabel" data-tllabel></div><div class="muted">Who held the land, from the first landing to now. Towns are dots; capitals are bigger.</div></div></div>`;
+}
+
+let base: { size: number; img: ImageData } | null = null;
+let playing = 0;
+
+/** The land under the colours: water, rivers, mountains, the rest. */
+function landBase(s: SimState, n: number): ImageData {
+  if (base && base.size === n) return base.img;
+  const img = new ImageData(n, n);
+  const size = s.map.size;
+  const f = size / n;
+  const ter = s.map.terrain;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const t = ter[Math.min(size - 1, Math.floor(y * f + f / 2)) * size + Math.min(size - 1, Math.floor(x * f + f / 2))];
+      const c = t === T.WATER ? [22, 38, 58] : t === T.RIVER || t === T.FORD ? [40, 70, 100] : t === T.MOUNTAIN ? [86, 82, 78] : t === T.FOREST ? [44, 58, 40] : [62, 66, 52];
+      const o = (y * n + x) * 4;
+      img.data[o] = c[0];
+      img.data[o + 1] = c[1];
+      img.data[o + 2] = c[2];
+      img.data[o + 3] = 255;
+    }
+  base = { size: n, img };
+  return img;
+}
+
+/** Draw picture `idx` (default: the latest) of the time-lapse. */
+export function drawTimelapse(root: HTMLElement, s: SimState, sideRgb: readonly (readonly number[])[], calendar: (tick: number) => string, idx = -1): void {
+  const c = root.querySelector<HTMLCanvasElement>('canvas[data-tl]');
+  const maps = s.chronicle.maps ?? [];
+  if (!c || !maps.length) return;
+  const snap = maps[idx < 0 ? maps.length - 1 : Math.min(idx, maps.length - 1)];
+  const n = Math.round(Math.sqrt(snap.own.length));
+  const img = new ImageData(new Uint8ClampedArray(landBase(s, n).data), n, n);
+  const d = img.data;
+  for (let i = 0; i < snap.own.length; i++) {
+    const o = snap.own[i];
+    if (o === 255) continue;
+    const [r, g, b] = sideRgb[o];
+    d[i * 4] = d[i * 4] * 0.35 + r * 0.65;
+    d[i * 4 + 1] = d[i * 4 + 1] * 0.35 + g * 0.65;
+    d[i * 4 + 2] = d[i * 4 + 2] * 0.35 + b * 0.65;
+  }
+  const off = document.createElement('canvas');
+  off.width = off.height = n;
+  off.getContext('2d')!.putImageData(img, 0, 0);
+  const g = c.getContext('2d')!;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(off, 0, 0, c.width, c.height);
+  const k = c.width / s.map.size;
+  for (let i = 0; i < snap.towns.length; i += 4) {
+    const [x, y, sd, lv] = snap.towns.slice(i, i + 4);
+    g.beginPath();
+    g.arc(x * k, y * k, lv >= 4 ? 4.5 : 1.5 + lv * 0.6, 0, Math.PI * 2);
+    g.fillStyle = lv >= 4 ? '#fff' : '#e8e2d0';
+    g.fill();
+    g.lineWidth = 1;
+    g.strokeStyle = sd === 255 ? '#666' : `rgb(${sideRgb[sd].map((v) => v * 0.5).join(',')})`;
+    g.stroke();
+  }
+  const label = root.querySelector<HTMLElement>('[data-tllabel]');
+  if (label) label.textContent = calendar(snap.tick);
+}
+
+/** Play the time-lapse from the start, over a few seconds; stops if the canvas goes away. */
+export function playTimelapse(root: HTMLElement, s: SimState, sideRgb: readonly (readonly number[])[], calendar: (tick: number) => string): void {
+  const maps = s.chronicle.maps ?? [];
+  if (maps.length < 2) return;
+  const run = ++playing;
+  const secs = Math.min(20, Math.max(6, maps.length * 0.12));
+  const t0 = performance.now();
+  const frame = () => {
+    if (run !== playing || !root.isConnected || !root.querySelector('canvas[data-tl]')) return;
+    const f = Math.min(1, (performance.now() - t0) / 1000 / secs);
+    drawTimelapse(root, s, sideRgb, calendar, Math.floor(f * (maps.length - 1)));
+    if (f < 1) requestAnimationFrame(frame);
+    else playing = 0;
+  };
+  requestAnimationFrame(frame);
+}
+
+/** True while the time-lapse is playing (so the live redraw leaves it alone). */
+export const timelapsePlaying = () => playing !== 0;

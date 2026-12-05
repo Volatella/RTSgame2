@@ -500,7 +500,11 @@
     "nearRadius": 30,
     "//memorial": "Battles where at least memorialDeaths fell leave a named memorial on the map (zoomed out a little); within memorialSpacing tiles only the bigger one is shown.",
     "memorialDeaths": 300,
-    "memorialSpacing": 10
+    "memorialSpacing": 10,
+    "//map": "For the time-lapse in the chronicle: every mapSeconds, who holds the land is recorded, one cell per mapScale tiles (at most maxMaps pictures, thinned when full).",
+    "mapSeconds": 20,
+    "mapScale": 4,
+    "maxMaps": 300
   },
   "kingdom": {
     "secondsPerSeason": 60,

@@ -37,6 +37,15 @@ export interface Chronicle {
   lostAt: number;
   /** Soldiers killed in fights so far (not hunger, cold or being cut off). */
   fightDead: number;
+  /** Who held the land, now and then, for the time-lapse (missing in old saves). */
+  maps?: MapSnap[];
+}
+
+/** A coarse picture of who holds the land: one cell per mapScale tiles (255: no one), and the towns. */
+export interface MapSnap {
+  tick: number;
+  own: Uint8Array;
+  towns: number[];
 }
 
 /** Write a big moment into the chronicle. */
@@ -91,6 +100,7 @@ export function updateChronicle(s: SimState): void {
     // Keep the record bounded: thin out every other old sample.
     if (c.samples.length > k.maxSamples) c.samples = c.samples.filter((_, i) => i % 2 === 0 || i >= c.samples.length - 8);
   }
+  if (s.tick % (k.mapSeconds * TPS) === 0) snapMap(s);
   if (s.tick % (k.battleSeconds * TPS) !== 0 || s.tick === 0) return;
   const dead = c.fightDead - c.lostAt;
   c.lostAt = c.fightDead;
@@ -150,4 +160,25 @@ function battleName(c: Chronicle, place: string): string {
 function battleText(dead: number, name: string): string {
   const great = dead >= cfg.chronicle.greatBattleDeaths ? ', one of the great battles of the age' : '';
   return name ? `${name}: ${fmt(dead)} fell${great}.` : `A battle in the wilds: ${fmt(dead)} fell${great}.`;
+}
+
+/** Record who holds the land (coarsely) and where the towns are, for the time-lapse. */
+function snapMap(s: SimState): void {
+  const k = cfg.chronicle;
+  const c = s.chronicle;
+  const size = s.map.size;
+  const f = k.mapScale;
+  const n = Math.ceil(size / f);
+  const own = new Uint8Array(n * n);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = Math.min(size - 1, y * f + (f >> 1)) * size + Math.min(size - 1, x * f + (f >> 1));
+      own[y * n + x] = s.owner[i] >= 0 ? s.owner[i] : 255;
+    }
+  const towns: number[] = [];
+  for (const st of s.structures) if (st.kind === 'town' && st.progress >= 1) towns.push(Math.round(st.x), Math.round(st.y), st.rebel ? 255 : st.side, st.level);
+  for (const sd of SIDES) if (s.sides[sd].founded && !s.sides[sd].fallen) towns.push(Math.round(s.map.bases[sd].x), Math.round(s.map.bases[sd].y), sd, 4);
+  const maps = (c.maps ??= []);
+  maps.push({ tick: s.tick, own, towns });
+  if (maps.length > k.maxMaps) c.maps = maps.filter((_, i) => i % 2 === 0 || i >= maps.length - 8);
 }

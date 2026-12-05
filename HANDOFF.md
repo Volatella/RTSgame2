@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–22: wars on every landscape, follow camera)
 
+0.10.30: time-lapse. `chronicle.maps` (optional; `MapSnap` {tick, own: Uint8Array at 1/`mapScale` resolution, towns: flat [x, y, side, level]...}) recorded every `chronicle.mapSeconds`, thinned past `maxMaps`. The UI is in chronicleUi.ts (`timelapseHtml`, `drawTimelapse`, `playTimelapse`).
+
 0.10.29: `src/news.ts` reads CHANGELOG.md (`?raw` import) and shows the entries newer than localStorage `rts2d.seen` (or the newest 15 if none) in `#news`, pausing the game until closed. Headless screenshot scripts should set `rts2d.seen` to the current version in an init script, or the panel covers the map.
 
 0.10.28: bridges. Terrain kind 8 `bridge` (speed 1, attack 0.85, defense 1.3). Built in the roads loop of structures.ts (`bridgeable`, `buildBridge`, `cfg.bridges`): needs traffic ≥ `trafficAt` on an owned river or ford tile with no foes, touching a road or bridge, with the river ≤ `maxSpan` across. The view paints them in the terrain image and again over the overlays (`View.drawBridges`). Seed 12345: Isle about 3 tiles by minute 6 and 20 by minute 12; Lakes 15 by minute 12. Only one kingdom (Bluevale) built any there. Bridges are a blob rather than a neat line; a later pass could build them along the crossing direction.
