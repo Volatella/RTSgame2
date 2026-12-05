@@ -719,6 +719,7 @@ export class View {
     // Army badges: size, what they are doing and where they are going.
     this.badges = [];
     for (const a of s.armies) if (!a.zone) this.drawBadge(ctx, a, ox, oy, z, viewer, selected.has(a.id), time);
+    this.drawRaidSmoke(ctx, s, ox, oy, z, time);
     for (const wb of s.wilds) this.drawWild(ctx, wb, ox, oy, z);
     for (const c of s.champions) this.drawChampion(ctx, c, ox, oy, z, time);
   }
@@ -1680,6 +1681,38 @@ export class View {
       ctx.fillRect(sx + 13, sy - h - 3, ctx.measureText(label).width + 6, 13);
       ctx.fillStyle = '#ffe9a0';
       ctx.fillText(label, sx + 16, sy - h + 3.5);
+    }
+    ctx.restore();
+  }
+
+  /** Fires in the fields round a town a raid party is burning, and a horse badge beside the party's label. */
+  private drawRaidSmoke(ctx: CanvasRenderingContext2D, s: SimState, ox: number, oy: number, z: number, time: number): void {
+    ctx.save();
+    for (const a of s.armies) {
+      if (a.raid === undefined || a.x0 > a.x1) continue;
+      const px = ox + ((a.x0 + a.x1 + 1) / 2) * z + 20;
+      const py = oy + ((a.y0 + a.y1 + 1) / 2) * z - 14;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.beginPath();
+      ctx.arc(px, py, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = SIDE_CSS[a.side];
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🐎', px, py + 0.5);
+      if (a.raidAt === undefined || a.raidAt < 0 || a.raidHome) continue;
+      const t = s.structures.find((q) => q.id === a.raid);
+      if (!t) continue;
+      // Three fields burning round the town.
+      for (let k = 0; k < 3; k++) {
+        const ang = k * 2.1 + t.id;
+        const fx = ox + (t.x + 0.5 + Math.cos(ang) * 4) * z;
+        const fy = oy + (t.y + 0.5 + Math.sin(ang) * 4) * z;
+        this.drawFire(ctx, fx, fy, Math.max(6, z * 1.1), 1, time, t.id * 7 + k);
+      }
     }
     ctx.restore();
   }
