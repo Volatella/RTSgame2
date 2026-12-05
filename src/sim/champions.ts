@@ -122,6 +122,8 @@ export function updateChampions(s: SimState): void {
         const place = nearPlace(s, c.x, c.y);
         const killer = SIDES.filter((o) => s.war[side][o]).reduce((p: Side, q: Side) => (s.tot[q][cy * size + cx] > s.tot[p][cy * size + cx] ? q : p), side);
         chronicle(s, 'hero', `${championTitle(c)} of ${KINGDOM_NAMES[side]} falls ${place ? `near ${place}` : 'in the wilds'}, after ${c.battles} battle${c.battles === 1 ? '' : 's'}.`, c.x, c.y, side);
+        // A grave where they fell, for the map.
+        s.chronicle.entries[s.chronicle.entries.length - 1].grave = championTitle(c);
         for (const sd of SIDES)
           s.events.push({ side: sd, text: sd === side ? `Our champion ${championTitle(c)} has fallen! Our soldiers waver.` : `${KINGDOM_NAMES[side]}'s champion ${championTitle(c)} has fallen!`, x: c.x, y: c.y });
         moraleShock(s, c.x, c.y, k.fallShockLevel, side, killer);
