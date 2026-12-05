@@ -513,7 +513,7 @@ const ICON = { town: '🏠', fort: '🏰', tower: '🗼' };
 
 /** The capital's name and health, or "Settlers' camp" before the first town. */
 function seat(st: { founded: boolean; courtName: string; capitalHp: number }): string {
-  if (!st.founded) return 'No capital yet';
+  if (!st.founded) return '♜ none yet';
   return `♜ ${st.courtName || 'Capital'} ${Math.ceil((st.capitalHp / cfg.capital.hp) * 100)}%`;
 }
 
@@ -534,19 +534,19 @@ function updateHud(): void {
   const vs = (f: (sd: Side) => string) => `<b>${f(me)}</b> v ${others.map((o) => `<span style="color:${SIDE_CSS[o]}">${f(o)}</span>`).join(' · ')}`;
   const al = state.alliance;
   const pact = !al
-    ? `<span title="When one kingdom grows far stronger than the others, the two weaker ones ally against it">⚔ Every kingdom for itself</span>`
+    ? `<span title="Every kingdom for itself. When one kingdom grows far stronger than the others, the two weaker ones ally against it">🤝 none</span>`
     : al.allies.includes(me)
       ? `<span title="Allies do not fight each other">🤝 Allied with ${kname(al.allies.find((a) => a !== me)!)} against ${kname(al.against)}</span>`
       : `<span title="They allied because you grew too strong">⚠ ${kname(al.allies[0])} and ${kname(al.allies[1])} are allied against you</span>`;
   topbar.innerHTML =
     `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b> ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
-    `<span title="You are ${KINGDOM_NAMES[me]}">Soldiers ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
+    `<span title="Soldiers in each kingdom (you are ${KINGDOM_NAMES[me]} first)">⚔ ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
     pact +
-    `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s</span>` +
-    `<span title="Provinces each kingdom holds more than half of, joined to its capital">Provinces ${vs((sd) => String(held(sd)))}</span>` +
-    `<span title="People living in each kingdom's towns; they bring recruits">People ${vs((sd) => fmt(state.sides[sd].people))}</span>` +
+    `<span title="Recruits a second. ${why}"><b>+${my.rate.toFixed(0)}</b>/s</span>` +
+    `<span title="Provinces each kingdom holds more than half of, joined to its capital">🗺 ${vs((sd) => String(held(sd)))}</span>` +
+    `<span title="People living in each kingdom's towns; they bring recruits">👥 ${vs((sd) => fmt(state.sides[sd].people))}</span>` +
     `<span title="Everyone killed so far: ${SIDES.map((sd) => `${KINGDOM_NAMES[sd]} ${fmt(state.sides[sd].lost)}`).join(', ')}">☠ <b>${fmt(SIDES.reduce((p: number, sd) => p + state.sides[sd].lost, 0))}</b> fallen</span>` +
-    `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b> wounded</span>` +
+    `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b></span>` +
     `<span title="Workers build forts, watchtowers and roads, and trade between towns">⚒ <b>${fmt(my.workers)}</b></span>` +
     `<span>🏠 <b>${towns(me)}</b> · 🏰 <b>${forts(me)}</b></span>` +
     `<span title="Your capital is your biggest town; until one of your towns grows rich (2,000 people and a market) you have no capital">${seat(my)}</span>`;
