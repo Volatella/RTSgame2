@@ -59,6 +59,70 @@ export function foeBounds(s: SimState, side: Side): Int32Array | undefined {
   return boxesOf === s ? foeBox[side] : undefined;
 }
 
+let rowV = new Float32Array(0);
+let rowI = new Int32Array(0);
+let winV = new Float32Array(0);
+let winI = new Int32Array(0);
+let dq = new Int32Array(0);
+
+/**
+ * For each tile of the box [x0..x1] x [y0..y1], the largest value of `v`
+ * within R tiles (a square, clipped to the map) into winV, and in winI the
+ * first tile in row order holding it: the same choice as a row-by-row scan
+ * that keeps the first strictly bigger value. Two passes with a monotone queue.
+ */
+function windowMax(v: Float32Array, size: number, R: number, x0: number, y0: number, x1: number, y1: number): void {
+  const N = size * size;
+  if (rowV.length !== N) {
+    rowV = new Float32Array(N);
+    rowI = new Int32Array(N);
+    winV = new Float32Array(N);
+    winI = new Int32Array(N);
+    dq = new Int32Array(size);
+  }
+  // Rows: max over [x-R, x+R] for every row the columns' windows touch.
+  const ya = Math.max(0, y0 - R);
+  const yb = Math.min(size - 1, y1 + R);
+  for (let y = ya; y <= yb; y++) {
+    const row = y * size;
+    let h = 0;
+    let t = 0;
+    let next = Math.max(0, x0 - R);
+    for (let x = x0; x <= x1; x++) {
+      const hi = Math.min(size - 1, x + R);
+      for (; next <= hi; next++) {
+        const val = v[row + next];
+        // Pop only strictly smaller: on a tie the earlier tile stays in front.
+        while (t > h && v[row + dq[t - 1]] < val) t--;
+        dq[t++] = next;
+      }
+      const lo = x - R;
+      while (dq[h] < lo) h++;
+      rowV[row + x] = v[row + dq[h]];
+      rowI[row + x] = row + dq[h];
+    }
+  }
+  // Columns: max over rows [y-R, y+R] of the row maxima; ties keep the earlier row.
+  for (let x = x0; x <= x1; x++) {
+    let h = 0;
+    let t = 0;
+    let next = ya;
+    for (let y = y0; y <= y1; y++) {
+      const hi = Math.min(size - 1, y + R);
+      for (; next <= hi; next++) {
+        const val = rowV[next * size + x];
+        while (t > h && rowV[dq[t - 1] * size + x] < val) t--;
+        dq[t++] = next;
+      }
+      const lo = y - R;
+      while (dq[h] < lo) h++;
+      const j = dq[h] * size + x;
+      winV[y * size + x] = rowV[j];
+      winI[y * size + x] = rowI[j];
+    }
+  }
+}
+
 /** Soldiers per tile per side, in total and per unit type, and each side's foes per tile. */
 let cleared = new Uint8Array(0);
 /** Per side, the box the contact counts were last kept in (outside it they are all zero). */
@@ -363,21 +427,28 @@ export function fight(s: SimState): void {
       if (sp <= 0) continue;
       const R = RANGE[k];
       const crews = s.totK[side][k];
-      for (let y = 0; y < size; y++)
-        for (let x = 0; x < size; x++) {
+      // Crews stand inside the side's box; find each crew tile's target with a sliding-window max.
+      const b = totBounds(s, side);
+      const cx0 = b ? b[0] : 0;
+      const cy0 = b ? b[1] : 0;
+      const cx1 = b ? b[2] : size - 1;
+      const cy1 = b ? b[3] : size - 1;
+      let any = false;
+      for (let y = cy0; y <= cy1 && !any; y++)
+        for (let i = y * size + cx0, e = y * size + cx1; i <= e; i++)
+          if (crews[i] > 0.05 && !routing[i]) {
+            any = true;
+            break;
+          }
+      if (!any) continue;
+      windowMax(foes, size, R, cx0, cy0, cx1, cy1);
+      for (let y = cy0; y <= cy1; y++)
+        for (let x = cx0; x <= cx1; x++) {
           const i = y * size + x;
           const n = crews[i];
           if (n <= 0.05 || routing[i]) continue;
-          let best = -1;
-          let bv = 1;
-          for (let yy = Math.max(0, y - R); yy <= Math.min(size - 1, y + R); yy++)
-            for (let xx = Math.max(0, x - R); xx <= Math.min(size - 1, x + R); xx++) {
-              const v = foes[yy * size + xx];
-              if (v > bv) {
-                bv = v;
-                best = yy * size + xx;
-              }
-            }
+          // The most crowded foe tile within R (the first in row order on a tie), if over 1.
+          const best = winV[i] > 1 ? winI[i] : -1;
           if (best < 0) continue;
           const blast = (Math.min(n, CAP) * RANGED_DPS[k] * TERRAIN_ATTACK[terrain[i]] * DT) / CAP;
           const bx = best % size;
