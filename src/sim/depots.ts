@@ -71,7 +71,7 @@ function bestSpot(s: SimState, side: Side): number {
   }
   const F = s.healField[side];
   const mine = s.tot[side];
-  const sNear = cfg.supply.near;
+  const sNear = cfg.supply.near * c.hungerShare;
   let any = false;
   for (let i = 0; i < N; i++) {
     const v = mine[i] > 0 && F[i] > sNear ? mine[i] : 0;
