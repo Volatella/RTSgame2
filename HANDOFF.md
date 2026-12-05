@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.61: speed. `boxSum` takes optional bounds [x0, y0, x1, y1] and then skips its scan for the occupied rectangle (the scan was about 70% of boxSum's time). `sumArmies` records `totBox` per side (union of army boxes) and `foeBox` (union over warring sides); `totBounds(s, side)` / `foeBounds(s, side)` return them only for the state they were made for (else undefined: boxSum scans as before). Used by fight (own sums, arrows), morale (routing) and armies (archer range). Same hash; late game 20.8 → 19.8 ms per tick on seed 12345.
+
 0.10.60: main.ts `yearReview` counts chronicle 'push' entries.
 
 0.10.59: winter quarters reverted (ai.ts, game.json, world.ts news, PLAN line back to 0.10.57). Deaths from minute 4 to 12, by season Sp/Su/Au/Wi: seed 12345 without 6426/6683/6570/12979, with (also a home need at pri 58 for 0.5 of the soldiers) 6999/10164/14027/18109; seed 777 without 10840/14232/18310/22463, with 8396/11703/18966/22940. No winter ebb: winter deaths are mostly attrition. A real winter lull would need soldiers to leave far fronts, probably by making attrition visible to the generals, not by lowering attack needs.
@@ -525,11 +527,11 @@ Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type tha
 - `src/render/view.ts` drawing; `src/main.ts` loop, tools, selection, top bar (calendar, workers), panel, settings (rebellion), tips, end screen.
 
 ### Known problems and loose ends
-- Tick cost is ~20–25 ms late in a game: fine at 1×, heavy at 4× in the browser. Phase 6 step 7.
-- The map at full zoom-out is crowded with badges (30 bands a side plus workers). Grouping nearby badges when zoomed out would help.
+- Tick cost is ~20 ms late in a game (0.10.61, seed 12345, Node): fine at 1×, heavy at 4× in the browser. Phase 6 step 7.
+- (Stale since Phase 10: the free-flow crowds have no badges, so badges no longer crowd the zoomed-out map.)
 - The player's generals and the enemy's are the same AI: without goals a game is an even AI v AI.
 - Rebellions start around minute 15 and come in clusters; numbers are first guesses.
-- Seasons have no effect yet.
+- Seasons change marching speed, attrition, recruiting and frozen rivers (0.10.4, 0.10.44). Winter quarters for the generals was tried in 0.10.58 and taken out in 0.10.59 (no lull).
 - Frame rate not measured on a real machine.
 
 ## Next session: ambitious plan

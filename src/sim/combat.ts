@@ -43,6 +43,22 @@ const SPLASH = KINDS.map((k) => k.splash);
 /** Artillery shots this tick, for the view: [from tile, to tile] pairs. */
 export const blasts: number[] = [];
 
+/**
+ * Per side, a rectangle [x0, y0, x1, y1] holding every soldier counted in
+ * s.tot (the union of its armies' boxes), and the same for its foes; made by
+ * sumArmies for the state in `boxesOf`. Empty when x0 > x1.
+ */
+export const totBox = SIDES.map(() => new Int32Array(4));
+export const foeBox = SIDES.map(() => new Int32Array(4));
+let boxesOf: SimState | null = null;
+/** The bounds above if they are for this state, else undefined (boxSum then scans). */
+export function totBounds(s: SimState, side: Side): Int32Array | undefined {
+  return boxesOf === s ? totBox[side] : undefined;
+}
+export function foeBounds(s: SimState, side: Side): Int32Array | undefined {
+  return boxesOf === s ? foeBox[side] : undefined;
+}
+
 /** Soldiers per tile per side, in total and per unit type, and each side's foes per tile. */
 export function sumArmies(s: SimState): void {
   const size = s.map.size;
@@ -50,9 +66,19 @@ export function sumArmies(s: SimState): void {
   for (const side of SIDES) {
     s.tot[side].fill(0);
     for (let k = 0; k < K; k++) s.totK[side][k].fill(0);
+    const b = totBox[side];
+    b[0] = size;
+    b[1] = size;
+    b[2] = -1;
+    b[3] = -1;
   }
   for (const a of s.armies) {
     if (a.x0 > a.x1) continue;
+    const bb = totBox[a.side];
+    if (a.x0 < bb[0]) bb[0] = a.x0;
+    if (a.y0 < bb[1]) bb[1] = a.y0;
+    if (a.x1 > bb[2]) bb[2] = a.x1;
+    if (a.y1 > bb[3]) bb[3] = a.y1;
     const t = s.tot[a.side];
     for (let k = 0; k < K; k++) {
       if (a.counts[k] <= 0) continue;
@@ -70,6 +96,23 @@ export function sumArmies(s: SimState): void {
     }
   }
   // Foes: everyone each side is at war with.
+  for (const side of SIDES) {
+    const fb = foeBox[side];
+    fb[0] = size;
+    fb[1] = size;
+    fb[2] = -1;
+    fb[3] = -1;
+    for (const e of SIDES) {
+      if (!s.war[side][e]) continue;
+      const b = totBox[e];
+      if (b[0] > b[2]) continue;
+      fb[0] = Math.min(fb[0], b[0]);
+      fb[1] = Math.min(fb[1], b[1]);
+      fb[2] = Math.max(fb[2], b[2]);
+      fb[3] = Math.max(fb[3], b[3]);
+    }
+  }
+  boxesOf = s;
   for (const side of SIDES) {
     const f = s.foe[side];
     f.fill(0);
@@ -125,7 +168,7 @@ export function fight(s: SimState): void {
   // Foes within one tile of each tile, for each side.
   // Box sums are linear: sum each side's own soldiers once, then add up the enemies'.
   if (nearTot.length !== 3 || nearTot[0].length !== N) nearTot = SIDES.map(() => new Float32Array(N));
-  for (const side of SIDES) boxSum(s.tot[side], nearTot[side], size, 1);
+  for (const side of SIDES) boxSum(s.tot[side], nearTot[side], size, 1, totBounds(s, side));
   for (const side of SIDES) {
     const n = near[side];
     n.fill(0);
@@ -231,7 +274,7 @@ export function fight(s: SimState): void {
       const R = RANGE[k];
       if (R <= 0 || SPLASH[k] > 0) continue;
       const shooters = mineK[k];
-      boxSum(foes, inRange, size, R);
+      boxSum(foes, inRange, size, R, foeBounds(s, side));
       const enR = inRange;
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
