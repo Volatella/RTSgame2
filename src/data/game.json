@@ -605,7 +605,7 @@
     "plugAt": 25,
     "plugOdds": 1.5,
     "plugNewsSeconds": 40,
-    "flankOut": 9,
+    "//break": "Breakthroughs: a front cell where our soldiers number at least breakMin and breakOdds times the hostiles there (the strongest breakFronts of them) gets a need breakDepth tiles beyond it, toward the nearest enemy place, wanting breakShare of our soldiers in the cell (pri.breakthrough). News at most every breakNewsSeconds.", "breakMin": 300, "breakOdds": 3, "breakFronts": 1, "breakDepth": 10, "breakShare": 0.5, "breakNewsSeconds": 90, "flankOut": 9,
     "flankBehind": 5,
     "flankNeed": 150,
     "//haul": "Civilians wear paths civilianTraffic times as fast as soldiers. With two towns or more, haulShare of them carry goods to the biggest town (priority haul), so roads grow between towns.",
@@ -614,7 +614,7 @@
     "civilianSafeRadius": 8,
     "haulShare": 0.15,
     "pri": {
-      "goalAttack": 95, "goalDefend": 90, "relief": 85, "plug": 80, "invaded": 75, "siegeHold": 70, "front": 60, "reserve": 40,
+      "goalAttack": 95, "goalDefend": 90, "relief": 85, "plug": 80, "invaded": 75, "siegeHold": 70, "front": 60, "breakthrough": 65, "reserve": 40,
       "offense": 45, "offenseWeak": 25, "campaign": 85, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "raid": 60, "flank": 55,
       "site": 90, "craft": 60, "settle": 50, "settleUnfounded": 75, "haul": 30, "home": 15
     }

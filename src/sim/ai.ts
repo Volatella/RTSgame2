@@ -170,6 +170,7 @@ function think(s: SimState, side: Side): void {
   const fronts: P[] = [];
   const frontWeight: number[] = [];
   const broken = s.broken[side];
+  const breaks: { p: P; own: number; odds: number }[] = [];
   for (let cy = 0; cy < cn; cy++)
     for (let cx = 0; cx < cn; cx++) {
       let hostile = 0;
@@ -200,6 +201,8 @@ function think(s: SimState, side: Side): void {
         add(p.x, p.y, hostile * f.frontOdds, pr.front, 'Holding the front', false);
         fronts.push(p);
         frontWeight.push(hostile);
+        // Far stronger here than the enemy: a chance to break through.
+        if (own >= f.breakMin && own >= hostile * f.breakOdds) breaks.push({ p, own, odds: own / hostile });
       }
       // Our line is breaking here: the reserves rush in to shore it up.
       if (routing >= f.plugAt) {
@@ -210,6 +213,36 @@ function think(s: SimState, side: Side): void {
         }
       }
     }
+  // Breakthroughs: where we far outnumber them, a strong push goes on past the
+  // line toward their nearest place, so the front bulges into a salient.
+  if (breaks.length) {
+    const enemyPlaces = places(s).filter((q) => s.war[side][q.side]);
+    for (const b of breaks.sort((a, c) => c.odds - a.odds).slice(0, f.breakFronts)) {
+      const p = b.p;
+      let ux = 0;
+      let uy = 0;
+      if (enemyPlaces.length) {
+        const q = enemyPlaces.reduce((a, c) => (dist(a, p) <= dist(c, p) ? a : c));
+        const d = dist(q, p) || 1;
+        ux = (q.x - p.x) / d;
+        uy = (q.y - p.y) / d;
+      } else {
+        const h = homes.reduce((a, c) => (dist(a, p) <= dist(c, p) ? a : c));
+        const d = dist(p, h) || 1;
+        ux = (p.x - h.x) / d;
+        uy = (p.y - h.y) / d;
+      }
+      const tx = Math.min(size - 1.5, Math.max(1.5, p.x + ux * f.breakDepth));
+      const ty = Math.min(size - 1.5, Math.max(1.5, p.y + uy * f.breakDepth));
+      add(tx, ty, b.own * f.breakShare, pr.breakthrough, 'Breaking through', false);
+      if (s.tick - (st.breakSince ?? -1e9) > f.breakNewsSeconds * TPS) {
+        st.breakSince = s.tick;
+        s.events.push({ side, text: `Our soldiers break through the enemy line and push on!`, x: tx, y: ty });
+        const victim = s.owner[tileOf(s.map, { x: tx, y: ty })];
+        if (victim >= 0 && victim !== side && s.war[side][victim]) s.events.push({ side: victim as Side, text: `The enemy has broken through our line!`, x: tx, y: ty });
+      }
+    }
+  }
   // Reserves: a share of the soldiers held back behind the busiest fronts, ready to move.
   {
     // One reserve per stretch of front: spots closer than reserveMin to one already chosen are merged into it.

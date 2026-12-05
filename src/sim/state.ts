@@ -210,6 +210,8 @@ export interface SideState {
   raidSince: number;
   /** When we last told the player reserves rushed to a breaking line (tick). */
   plugSince: number;
+  /** When we last told of a breakthrough (tick). */
+  breakSince?: number;
   raidArrived: number;
   /** How far behind the average in land (0 = level or ahead, 1 = none): recruits and holds its land better. */
   underdog: number;
