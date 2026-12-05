@@ -5,7 +5,7 @@ import { cfg, KINGDOM_NAMES, SIDES, TPS, type ChronicleEntry, type HistorySample
 
 type Metric = 'alive' | 'people' | 'land' | 'lost';
 const TITLES: Record<Metric, string> = { alive: '⚔ Soldiers', people: '👥 People', land: '🗺 Land (tiles)', lost: '☠ Fallen (all time)' };
-const ICONS: Record<ChronicleEntry['kind'], string> = { kingdom: '♛', town: '🏠', war: '⚔', battle: '☠', peace: '🤝', wild: '🐺', season: '❄' };
+const ICONS: Record<ChronicleEntry['kind'], string> = { kingdom: '♛', town: '🏠', war: '⚔', battle: '☠', peace: '🤝', wild: '🐺', season: '❄', hero: '⭐' };
 
 const fmt = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toLocaleString('en'));
 

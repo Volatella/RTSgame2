@@ -16,6 +16,7 @@ import { structureName } from './sim/structures';
 import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
 import { skyIcon } from './render/sky';
+import { championTitle } from './sim/champions';
 import { chartsHtml, drawCharts, entriesHtml, summaryLine } from './chronicleUi';
 import pkg from '../package.json';
 
@@ -787,7 +788,7 @@ function toggleChronicle(): void {
   if (!chronBox.hidden) {
     chronBox.innerHTML =
       `<div class="cbox"><div class="chead"><h2>📜 The Chronicle</h2><span class="muted">${calendar(state.tick)} · ${state.map.kindName}</span><button id="chronx">Close (C)</button></div>` +
-      `<div class="cbody"><div>${chartsHtml()}<div class="muted" style="margin-top:6px">${SIDES.map((sd) => kname(sd)).join(' · ')}</div></div><div class="clist" id="clist"></div></div></div>`;
+      `<div class="cbody"><div>${chartsHtml()}<div class="muted" style="margin-top:6px">${SIDES.map((sd) => kname(sd)).join(' · ')}</div><div id="heroes" style="margin-top:8px"></div></div><div class="clist" id="clist"></div></div></div>`;
     document.getElementById('chronx')!.onclick = toggleChronicle;
     chronAt = 0;
     updateChronicle();
@@ -797,6 +798,11 @@ function updateChronicle(): void {
   if (chronBox.hidden || performance.now() - chronAt < 1000) return;
   chronAt = performance.now();
   drawCharts(chronBox, state, SIDE_CSS);
+  const heroes = document.getElementById('heroes');
+  if (heroes)
+    heroes.innerHTML = state.champions.length
+      ? `<b>⭐ Living champions</b><br>${state.champions.map((c) => `<span style="color:${SIDE_CSS[c.side]}">${championTitle(c)}</span> <span class="muted">${c.battles} battle${c.battles === 1 ? '' : 's'}, ${c.doing.toLowerCase()}</span>`).join('<br>')}`
+      : '<span class="muted">⭐ No champions live. They rise in great battles.</span>';
   const list = document.getElementById('clist');
   if (list && list.dataset.n !== String(state.chronicle.entries.length) + state.chronicle.entries.at(-1)?.text) {
     list.dataset.n = String(state.chronicle.entries.length) + state.chronicle.entries.at(-1)?.text;

@@ -11,6 +11,7 @@ import { buildField } from './field';
 import { generateMap, tileOf, type MapData } from './map';
 import { seedRng, type RngState } from './rng';
 import type { Chronicle } from './chronicle';
+import type { Champion } from './champions';
 
 export type Side = 0 | 1 | 2;
 /** Every kingdom, in order. */
@@ -343,6 +344,8 @@ export interface SimState {
   shocks: { x: number; y: number; winner: Side; loser: Side }[];
   /** The record of the match: big moments and charts (see chronicle.ts). Not hashed. */
   chronicle: Chronicle;
+  /** Named heroes (single markers, see champions.ts). */
+  champions: Champion[];
   outcome: Outcome | null;
 }
 
@@ -437,7 +440,8 @@ export function createState(opts: NewGameOptions): SimState {
     events: [],
     cleared: [],
     shocks: [],
-    chronicle: { entries: [], samples: [], battle: null, lostAt: 0 },
+    chronicle: { entries: [], samples: [], battle: null, lostAt: 0, fightDead: 0 },
+    champions: [],
     outcome: null,
   };
   for (const sd of SIDES) {
