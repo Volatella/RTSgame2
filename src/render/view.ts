@@ -13,7 +13,7 @@ import { maxHp } from '../sim/structures';
 import { siegeDays } from '../sim/siege';
 import { BUILDINGS, has } from '../sim/crafts';
 import { blasts, deaths } from '../sim/combat';
-import { cfg, K, KIND, KINDS, seasonAt, TPS } from '../sim/config';
+import { cfg, K, KIND, KINDS, seasonAt, T, TPS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
 import { SIDES, type Army, type Side, type Siege, type SimState, type Structure, type WildBand } from '../sim/state';
 import { kindCfg, wildCentre } from '../sim/wild';
@@ -153,9 +153,28 @@ export class View {
   /** Day and night, clouds and weather (see sky.ts). */
   readonly sky = new Sky();
 
+  private autumn: HTMLCanvasElement;
+
   constructor(private s: SimState) {
     const size = s.map.size;
     this.terrain = drawTerrain(s.map);
+    // Autumn leaves: every forest tile in a warm colour, faded in during autumn.
+    {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const g = c.getContext('2d')!;
+      const img = g.createImageData(size, size);
+      const LEAVES = [[214, 120, 38], [190, 72, 30], [226, 168, 52], [160, 60, 34], [204, 140, 40]];
+      for (let i = 0; i < size * size; i++) {
+        if (s.map.terrain[i] !== T.FOREST) continue;
+        const h = Math.imul(i ^ 0x5bd1e995, 0x27d4eb2d) >>> 0;
+        const col = LEAVES[h % LEAVES.length];
+        img.data.set([col[0], col[1], col[2], 255], i * 4);
+      }
+      g.putImageData(img, 0, 0);
+      this.autumn = c;
+    }
     const mk = () => {
       const c = document.createElement('canvas');
       c.width = size;
@@ -488,6 +507,8 @@ export class View {
     ctx.setTransform(z * dpr, 0, 0, z * dpr, ox * dpr, oy * dpr);
     if (this.s.cleared.length) {
       repaintTiles(this.terrain, this.s.map, this.s.cleared);
+      const ag = this.autumn.getContext('2d')!;
+      for (const i of this.s.cleared) ag.clearRect(i % size, Math.floor(i / size), 1, 1);
       this.s.cleared.length = 0;
     }
     ctx.imageSmoothingEnabled = z < 4;
@@ -499,6 +520,13 @@ export class View {
       const into = secs % (per * 4);
       const fade = 6;
       const frost = into >= per * 3 ? Math.min(1, (into - per * 3) / fade) : secs >= per * 4 && into < fade ? 1 - into / fade : 0;
+      // Autumn turns the forests red and gold.
+      const fall = into >= per * 2 && into < per * 3 ? Math.min(1, (into - per * 2) / fade, (per * 3 - into) / fade + 0.3) : 0;
+      if (fall > 0) {
+        ctx.globalAlpha = cfg.sky.autumnLeaves * Math.min(1, fall);
+        ctx.drawImage(this.autumn, 0, 0, size, size);
+        ctx.globalAlpha = 1;
+      }
       if (frost > 0) {
         ctx.fillStyle = `rgba(232,240,250,${(0.32 * Math.min(1, frost)).toFixed(3)})`;
         ctx.fillRect(0, 0, size, size);
