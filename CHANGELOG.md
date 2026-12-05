@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.90: notes
+- HANDOFF.md: five ways of getting more raids through to their towns were tried on a second map (seed 777) and none helped, so none is in the game. Written up for later.
+
 ## v0.10.89: every kingdom builds waystations
 - Fix: only the first kingdom (Redmarch) ever raised waystations; Bluevale and Duskmoor never got their turn. Now all three do.
 
