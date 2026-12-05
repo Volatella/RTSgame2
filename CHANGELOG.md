@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.93: faster again
+- Crowding and morale bookkeeping now only look at the ground where armies stand. Same results, late game about 16.4 ms a tick (from 17.8).
+
 ## v0.10.92: a little faster
 - The soldier counts behind combat are cleared and added up only where armies stand, not over the whole map. Same results, about 1–2 ms a tick less late in the game (seed 12345: 19.6 → 17.8 ms).
 

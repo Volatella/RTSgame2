@@ -11,7 +11,7 @@
 import { cfg, DT, K, KIND, KIND_COST, KIND_SIZE, KIND_SPEED, seasonAt, TERRAIN_SPEED } from './config';
 import { NEIGHBOURS, UNREACHABLE } from './field';
 import { boxSum } from './grid';
-import { foeBounds } from './combat';
+import { foeBounds, totBox } from './combat';
 import { beginMoraleMoves, moraleCount, moraleMass, moraleRout } from './morale';
 import { passable, tileOf } from './map';
 import { addArmy, fieldTo, garrisonOf, SIDES, type Army, type ArmyMode, type GoalKind, type ShareLevel, type Side, type SimState, type StructureKind } from './state';
@@ -62,17 +62,29 @@ export function moveArmies(s: SimState): void {
   }
   // Room taken on each tile, both sides.
   {
-    const t0 = s.tot[0];
-    const t1 = s.tot[1];
-    const t2 = s.tot[2];
-    for (let i = 0; i < N; i++) occ[i] = t0[i] + t1[i] + t2[i];
-    for (const side of SIDES)
+    // The totals are zero outside each side's box (sumArmies), so only the boxes are added up
+    // (in the same order as over the whole map: the same sums to the last bit).
+    occ.fill(0);
+    for (const side of SIDES) {
+      const t = s.tot[side];
+      const b = totBox[side];
+      for (let y = b[1]; y <= b[3]; y++) {
+        const r1 = y * size + b[2];
+        for (let i = y * size + b[0]; i <= r1; i++) occ[i] += t[i];
+      }
+    }
+    for (const side of SIDES) {
+      const b = totBox[side];
       for (let k = 0; k < K; k++) {
         const extra = KIND_SIZE[k] - 1;
         if (extra === 0) continue;
         const t = s.totK[side][k];
-        for (let i = 0; i < N; i++) if (t[i] > 0) occ[i] += t[i] * extra;
+        for (let y = b[1]; y <= b[3]; y++) {
+          const r1 = y * size + b[2];
+          for (let i = y * size + b[0]; i <= r1; i++) if (t[i] > 0) occ[i] += t[i] * extra;
+        }
       }
+    }
   }
   // Enemies within archer range of each tile (per side: the enemies of that side).
   const R = cfg.kinds.archerHoldRange;

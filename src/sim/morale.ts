@@ -13,7 +13,7 @@
 import { cfg, DT, K } from './config';
 import { lossRatio } from './combat';
 import { boxSum } from './grid';
-import { nearFoes, nearTot, totBounds } from './combat';
+import { nearFoes, nearTot, totBounds, totBox } from './combat';
 import { SIDES, type Side, type SimState } from './state';
 
 /** Morale carried (morale x soldiers) and soldiers moved, per side per tile, during movement. */
@@ -27,13 +27,52 @@ let routing = new Float32Array(0);
 let nearFoe: Float32Array[] = [];
 
 /** Before movement: every tile's soldiers carry the tile's morale. */
+// The rectangles each side's tiles were last worked over in (beginMoraleMoves, settleMorale).
+// Outside them every tile already holds its default (no soldiers: no mass, morale 1, steady),
+// so the next pass only needs the union of those and the side's box now. Whole map at first.
+let beginRect: Int32Array[] = [];
+let settleRect: Int32Array[] = [];
+let rectsOf: SimState | null = null;
+const work = new Int32Array(4);
+
+function resetRects(s: SimState): void {
+  if (rectsOf === s) return;
+  rectsOf = s;
+  const m = s.map.size - 1;
+  beginRect = SIDES.map(() => Int32Array.of(0, 0, m, m));
+  settleRect = SIDES.map(() => Int32Array.of(0, 0, m, m));
+}
+
+/** work = a ∪ b ∪ c (empty boxes, x0 > x1, add nothing), clamped to the map. */
+function union(size: number, a: ArrayLike<number>, b: ArrayLike<number>, c?: ArrayLike<number>): Int32Array {
+  work[0] = size;
+  work[1] = size;
+  work[2] = -1;
+  work[3] = -1;
+  for (const r of c ? [a, b, c] : [a, b]) {
+    if (r[0] > r[2]) continue;
+    if (r[0] < work[0]) work[0] = r[0];
+    if (r[1] < work[1]) work[1] = r[1];
+    if (r[2] > work[2]) work[2] = r[2];
+    if (r[3] > work[3]) work[3] = r[3];
+  }
+  work[0] = Math.max(0, work[0]);
+  work[1] = Math.max(0, work[1]);
+  work[2] = Math.min(size - 1, work[2]);
+  work[3] = Math.min(size - 1, work[3]);
+  return work;
+}
+
 export function beginMoraleMoves(s: SimState): void {
-  const N = s.map.size * s.map.size;
+  const size = s.map.size;
+  const N = size * size;
   if (moraleMass[0].length !== N) {
     moraleMass = SIDES.map(() => new Float32Array(N));
     moraleCount = SIDES.map(() => new Float32Array(N));
     moraleRout = SIDES.map(() => new Float32Array(N));
+    rectsOf = null;
   }
+  resetRects(s);
   for (const side of SIDES) {
     const t = s.tot[side];
     const m = s.morale[side];
@@ -41,10 +80,26 @@ export function beginMoraleMoves(s: SimState): void {
     const C = moraleCount[side];
     const R = moraleRout[side];
     const br = s.broken[side];
-    for (let i = 0; i < N; i++) {
-      C[i] = t[i];
-      M[i] = t[i] * m[i];
-      R[i] = br[i] ? t[i] : 0;
+    // Mass carried last tick lies inside the box after that move (settleRect).
+    const r = union(size, beginRect[side], settleRect[side], totBox[side]);
+    for (let y = r[1]; y <= r[3]; y++) {
+      const i1 = y * size + r[2];
+      for (let i = y * size + r[0]; i <= i1; i++) {
+        C[i] = t[i];
+        M[i] = t[i] * m[i];
+        R[i] = br[i] ? t[i] : 0;
+      }
+    }
+    // Movement carries mass at most one tile past the box (and dust swept up after it can leave
+    // some where no soldier stands): the next passes cover the box grown by one.
+    const b = totBox[side];
+    const g = beginRect[side];
+    if (b[0] > b[2]) g.set(b);
+    else {
+      g[0] = b[0] - 1;
+      g[1] = b[1] - 1;
+      g[2] = b[2] + 1;
+      g[3] = b[3] + 1;
     }
   }
 }
@@ -52,7 +107,8 @@ export function beginMoraleMoves(s: SimState): void {
 /** After movement: each tile's morale is the average of the soldiers now on it (new recruits are steady). */
 export function settleMorale(s: SimState): void {
   if (moraleMass[0].length !== s.map.size * s.map.size) return;
-  const N = s.map.size * s.map.size;
+  const size = s.map.size;
+  resetRects(s);
   for (const side of SIDES) {
     const t = s.tot[side];
     const m = s.morale[side];
@@ -61,7 +117,10 @@ export function settleMorale(s: SimState): void {
     const R = moraleRout[side];
     const br = s.broken[side];
     const rally = cfg.morale.rallyAt;
-    for (let i = 0; i < N; i++) {
+    // Where soldiers stood before the move and stand now (and last time's), nowhere else.
+    const r = union(size, beginRect[side], settleRect[side], totBox[side]);
+    for (let y = r[1]; y <= r[3]; y++)
+    for (let i = y * size + r[0], i1 = y * size + r[2]; i <= i1; i++) {
       const c = C[i];
       if (t[i] <= 0 || c <= 0.01) {
         m[i] = 1;
@@ -75,6 +134,7 @@ export function settleMorale(s: SimState): void {
       // Mostly routers here: the tile is routing until it rallies.
       br[i] = m[i] < rally && R[i] > 0.5 * c ? 1 : m[i] < cfg.morale.breakAt ? 1 : 0;
     }
+    settleRect[side].set(totBox[side]);
   }
 }
 
