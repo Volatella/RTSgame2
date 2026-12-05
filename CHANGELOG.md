@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.97: the weather matters
+- Rain and snow are no longer just scenery. In a downpour everyone marches more slowly (85% pace) and arrows and catapults hit at 60%; in a snowstorm, 85% pace and 80%. A storm can blunt an archer line or slow down a relief army. The news tells you when heavy rain or a snowstorm sets in. It is the same for every kingdom.
+- Winter's slower marching now applies to the free-flowing crowds too (before, only the old marching blocks felt it).
+- Numbers in `weather` in game.json.
+
 ## v0.10.96: campfires
 - After dark, armies in the field light campfires: a small flickering glow wherever a kingdom has soldiers camped (outside its towns), brighter where more of them stand, with a spark when you zoom in. You can follow the fronts across the map at night by their fires. Numbers in `sky` (camp…) in game.json. View only.
 

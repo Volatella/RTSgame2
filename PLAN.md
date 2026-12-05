@@ -167,7 +167,7 @@ In this order, one merged version each, all within the rules (headless seeded si
 2. **The chronicle.** (done, v0.10.14) The realm's history:
    - a dated list of the big moments (towns founded and taken, sieges, battles, alliances, winters, defections);
    - charts of each kingdom's soldiers, people, land and losses over time, in a panel you can open, and on the end screen.
-3. **Living sky.** (done, v0.10.15) Day and night (a soft light cycle, town lights at night), rain and snow by season, drifting cloud shadows. View only.
+3. **Living sky.** (done, v0.10.15) Day and night (a soft light cycle, town lights at night), rain and snow by season, drifting cloud shadows. View only. Since 0.10.97 the weather is in the sim too (src/sim/weather.ts, the same clock-driven rain and snow): foul weather slows marching and dulls arrows and catapults, alike for every kingdom; campfires at night since 0.10.96.
 4. **Beasts of the wild.** (done, v0.10.16) Monsters in the deep wild (forests, mountains), as a new wild layer. They raid nearby towns and give way to soldiers.
 5. **Champions.** (done, v0.10.17) Rare named heroes rise in great battles. Each is a single marker (not a soldier object) that lifts the morale of the soldiers round it, has a story in the chronicle, and can fall.
 6. **Save and load** (done, v0.10.18) to the browser (one slot plus autosave).

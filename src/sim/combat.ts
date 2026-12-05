@@ -19,6 +19,7 @@ import { kindLayers, SIDES, type Side, type SimState } from './state';
 import { fortCover } from './structures';
 import { wildFight } from './wild';
 import { militiaFight } from './militia';
+import { weatherEffect } from './weather';
 import { hit, hitCount, hitList, resetHits } from './hits';
 
 /** Foes within one tile of each tile, per side (built in fight; morale reads it too). */
@@ -257,6 +258,8 @@ export function fight(s: SimState): void {
   const F = cfg.army.frontage;
   const terrain = s.map.terrain;
   const chargeTicks = cfg.kinds.chargeSeconds * TPS;
+  // Rain and snow dull arrows and catapults.
+  const wet = weatherEffect(s.tick).ranged;
   // Foes within one tile of each tile, for each side.
   // Box sums are linear: sum each side's own soldiers once, then add up the enemies'.
   if (nearTot.length !== 3 || nearTot[0].length !== N) nearTot = SIDES.map(() => new Float32Array(N));
@@ -403,7 +406,7 @@ export function fight(s: SimState): void {
           const i = y * size + x;
           const n = shooters[i];
           if (n <= 0 || enR[i] <= 0 || routing[i]) continue;
-          const shot = Math.min(n, cfg.army.tileCapacity) * RANGED_DPS[k] * TERRAIN_ATTACK[terrain[i]] * DT;
+          const shot = Math.min(n, cfg.army.tileCapacity) * RANGED_DPS[k] * TERRAIN_ATTACK[terrain[i]] * DT * wet;
           const per = shot / enR[i];
           for (let yy = Math.max(0, y - R); yy <= Math.min(size - 1, y + R); yy++)
             for (let xx = Math.max(0, x - R); xx <= Math.min(size - 1, x + R); xx++) {
@@ -450,7 +453,7 @@ export function fight(s: SimState): void {
           // The most crowded foe tile within R (the first in row order on a tie), if over 1.
           const best = winV[i] > 1 ? winI[i] : -1;
           if (best < 0) continue;
-          const blast = (Math.min(n, CAP) * RANGED_DPS[k] * TERRAIN_ATTACK[terrain[i]] * DT) / CAP;
+          const blast = (Math.min(n, CAP) * RANGED_DPS[k] * TERRAIN_ATTACK[terrain[i]] * DT * wet) / CAP;
           const bx = best % size;
           const by = (best - bx) / size;
           for (let yy = Math.max(0, by - sp); yy <= Math.min(size - 1, by + sp); yy++)

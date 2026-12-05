@@ -22,6 +22,7 @@ import { updateCrafts } from './crafts';
 import { updateDiplomacy } from './diplomacy';
 import { updateChronicle } from './chronicle';
 import { updateChampions } from './champions';
+import { updateWeatherNews } from './weather';
 import type { SimState } from './state';
 import { checkOutcome, cutOffLosses, updateClaims, updateLandscape, updateTerritory } from './world';
 
@@ -67,5 +68,6 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   updateRaids(s);
   updateChronicle(s);
   updateChampions(s);
+  updateWeatherNews(s);
   s.tick++;
 }

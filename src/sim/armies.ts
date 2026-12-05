@@ -14,6 +14,7 @@ import { boxSum } from './grid';
 import { foeBounds, totBox } from './combat';
 import { beginMoraleMoves, moraleCount, moraleMass, moraleRout } from './morale';
 import { passable, tileOf } from './map';
+import { weatherEffect } from './weather';
 import { addArmy, fieldTo, garrisonOf, SIDES, type Army, type ArmyMode, type GoalKind, type ShareLevel, type Side, type SimState, type StructureKind } from './state';
 import { addStructure } from './structures';
 
@@ -53,6 +54,8 @@ let inRange: Float32Array[] = [];
 
 export function moveArmies(s: SimState): void {
   const season = seasonAt(s.tick);
+  // Winter and foul weather slow everyone, crowds and marching blocks alike.
+  const slow = cfg.kingdom.seasonMove[season] * weatherEffect(s.tick).move;
   const size = s.map.size;
   const N = size * size;
   if (occ.length !== N || next.length !== K) {
@@ -129,7 +132,7 @@ export function moveArmies(s: SimState): void {
     let mult = 1;
     if (a.zone) {
       // A crowd: every type walks at its own pace, no marching block.
-      moveArmy(s, a, DT, 0, flip);
+      moveArmy(s, a, DT * slow, 0, flip);
       refreshArmy(s, a, 1);
       continue;
     }
@@ -137,7 +140,7 @@ export function moveArmies(s: SimState): void {
       if ((s.tick + a.id) % 2 !== 0) continue;
       mult = 2;
     }
-    const step = armyPace(a) * DT * mult * cfg.kingdom.seasonMove[season];
+    const step = armyPace(a) * DT * mult * slow;
     const zone = zoneRadius(a);
     marchCentre(s, a, zone);
     moveArmy(s, a, step, zone, flip);
