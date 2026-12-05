@@ -506,8 +506,9 @@
     "legendAfter": 7
   },
   "chronicle": {
-    "//": "The record of a match. When a battle with memorialDeaths dead ends, a report card shows for reportSeconds. Samples every kingdom's soldiers, people, land and losses every sampleSeconds for the charts (at most maxSamples, thinned when full). Every battleSeconds, if more than battleDeaths fell, a battle is written down near the fiercest fighting; fighting within battleRadius tiles that goes on with gaps under battleGapSeconds is the same battle. Over greatBattleDeaths dead it is a great battle.",
+    "//": "The record of a match. When a battle with memorialDeaths dead ends, a report card shows for reportSeconds. In the time-lapse, battles show as crosses for timelapseBattleSeconds after they began. Samples every kingdom's soldiers, people, land and losses every sampleSeconds for the charts (at most maxSamples, thinned when full). Every battleSeconds, if more than battleDeaths fell, a battle is written down near the fiercest fighting; fighting within battleRadius tiles that goes on with gaps under battleGapSeconds is the same battle. Over greatBattleDeaths dead it is a great battle.",
     "reportSeconds": 12,
+    "timelapseBattleSeconds": 90,
     "sampleSeconds": 10,
     "maxSamples": 400,
     "maxEntries": 300,

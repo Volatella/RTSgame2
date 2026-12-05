@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.45: `drawTimelapse` draws battle entries begun within `cfg.chronicle.timelapseBattleSeconds` (90) before the snapshot as crosses, sized by dead and faded by age.
+
 0.10.44: frozen rivers. config `setSeasonTerrain(tick)` (called first in `step`) sets TERRAIN_SPEED and TERRAIN_DEFENSE of RIVER and FORD from `cfg.kingdom.ice` in winter and back otherwise. This is global mutable state, set from the tick alone, so it stays deterministic even with several states in one process. Cached fields pick up the change as they are rebuilt. view `iceImage()` (rebuilt when terrain changes) is drawn at frost alpha. PLAN: seasons now also change the terrain.
 
 0.10.43: chronicleUi `battlesWon` (battles by `held`), shown in `greatBattlesHtml` and `summaryLine`. Speed notes from this session: one `buildFieldMany` takes about 4.5 ms (full-map Dijkstra, about 8 ns per edge). A precomputed per-tile speed made it slower, and an indexed heap (decrease-key) gained only 2%, so both were dropped. The only real gain would be fewer rebuilds (the AI's flowTo runs every 20 ticks per side for three crowds, about 0.45 fields a tick, 2 ms a tick).
