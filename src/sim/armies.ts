@@ -544,7 +544,11 @@ export function recruit(s: SimState): void {
     const townRate = st.townRate;
     capN += st.townCap;
     st.income = [sp.baseRate, landRate, regionRate, townRate];
-    st.rate = sp.baseRate + landRate + regionRate + townRate;
+    // The underdog: a kingdom with less land than the average recruits faster.
+    const avgLand = SIDES.reduce((p: number, sd) => p + (s.sides[sd].fallen ? 0 : s.sides[sd].land), 0) / Math.max(1, SIDES.filter((sd) => !s.sides[sd].fallen).length);
+    const behind = avgLand > 0 ? Math.max(0, 1 - st.land / avgLand) : 0;
+    st.underdog = behind;
+    st.rate = (sp.baseRate + landRate + regionRate + townRate) * sp.rateScale * (1 + sp.underdog.recruitBonus * behind);
     st.cap = Math.min(sp.maxSoldiers, capN);
     let alive = 0;
     let workers = 0;

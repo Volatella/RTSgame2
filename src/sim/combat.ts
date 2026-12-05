@@ -12,6 +12,7 @@
 // Damage dealt depends on the attacker's ground; damage taken on the
 // defender's ground and on how dug in they are.
 
+import { capitalWallTake } from './siege';
 import { cfg, DT, K, KIND, KIND_HP, KINDS, TERRAIN_ATTACK, TERRAIN_DEFENSE, TPS } from './config';
 import { boxSum } from './grid';
 import { kindLayers, SIDES, type Side, type SimState } from './state';
@@ -241,7 +242,7 @@ export function fight(s: SimState): void {
           if (enemy[j] > 0) hitFoes(s, side, j, per);
         }
     }
-    if (atWalls > 0) st.capitalHp = Math.max(0, st.capitalHp - atWalls * cc.damagePerFighter * DT);
+    if (atWalls > 0) st.capitalHp = Math.max(0, st.capitalHp - atWalls * cc.damagePerFighter * capitalWallTake(s, side) * DT);
     else st.capitalHp = Math.min(cc.hp * (st.founded ? 1 : cfg.kingdom.campHp), st.capitalHp + cc.regenPerSecond * DT);
   }
 
@@ -300,6 +301,9 @@ export function fight(s: SimState): void {
     const hasCover = cover.length === N;
     const own = s.tot[side];
     const capT = cfg.army.tileCapacity;
+    // The underdog holds its own land harder.
+    const homeDef = 1 - cfg.spawning.underdog.homeBonus * s.sides[side].underdog;
+    const owner = s.owner;
     for (let k = 0; k < K; k++) {
       const d = dmg[side][k];
       const t = s.totK[side][k];
@@ -310,7 +314,7 @@ export function fight(s: SimState): void {
         // Rock: a packed tile holds together and takes less.
         const packed = Math.min(1, Math.max(0, (own[i] / capT - c.rockFrom) / (1 - c.rockFrom)));
         const def =
-          TERRAIN_DEFENSE[terrain[i]] * (1 - c.entrenchDefense * ent[i]) * (1 - c.rockDefense * packed) * (routing[i] ? routHit : 1) * (hasCover ? fortHit[cover[i]] : 1);
+          TERRAIN_DEFENSE[terrain[i]] * (1 - c.entrenchDefense * ent[i]) * (1 - c.rockDefense * packed) * (routing[i] ? routHit : 1) * (hasCover ? fortHit[cover[i]] : 1) * (owner[i] === side ? homeDef : 1);
         // Flanked: foes pressing from more than one side, or from behind, hit harder.
         const fl = flankSides(s.foe[side], size, i);
         const killed = Math.min(t[i], (d[i] * def * (fl > 1 ? 1 + c.flankDamage * (fl - 1) : 1)) / hp);

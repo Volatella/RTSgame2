@@ -65,6 +65,29 @@ export interface Structure {
   threat?: number;
   /** Tick the town last called its people to arms. */
   alarm?: number;
+  /** Towns and forts: the siege it is under, if any. */
+  siege?: Siege | null;
+}
+
+/** A siege of a town, fort or capital (see siege.ts). */
+export interface Siege {
+  /** The besieging side. */
+  by: Side;
+  /** Seconds it has lasted. */
+  time: number;
+  /** Siege engines built (fractional while building). */
+  engines: number;
+  /** Food left inside, 0..1. */
+  food: number;
+  /** Besiegers and defenders round it at the last count. */
+  besiegers: number;
+  defenders: number;
+  /** Ringed round or out of supply: eating its stores. */
+  cut: boolean;
+  breached: boolean;
+  starving: boolean;
+  /** A relief army has been sent. */
+  relief: boolean;
 }
 
 export type WildKind = 'bandit' | 'undead' | 'monster';
@@ -176,6 +199,10 @@ export interface SideState {
   raidBand: number;
   raidSince: number;
   raidArrived: number;
+  /** How far behind the average in land (0 = level or ahead, 1 = none): recruits and holds its land better. */
+  underdog: number;
+  /** The siege of the capital, if any. */
+  capSiege: Siege | null;
   /** People living at the capital (it was a town once); the court moves to a town much bigger than this. */
   courtPeople: number;
   /** The capital's name (the town it was). */
@@ -313,6 +340,8 @@ export function createState(opts: NewGameOptions): SimState {
     raidBand: -1,
     raidSince: -1e9,
     raidArrived: -1,
+    capSiege: null,
+    underdog: 0,
     courtPeople: 0,
     courtName: '',
     rate: 0,

@@ -10,11 +10,12 @@
 import { armyCentre, armyPace, zoneRadius } from '../sim/armies';
 import { routingShare } from '../sim/morale';
 import { maxHp } from '../sim/structures';
+import { siegeDays } from '../sim/siege';
 import { BUILDINGS, has } from '../sim/crafts';
 import { deaths } from '../sim/combat';
 import { cfg, K, KIND, KINDS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
-import { SIDES, type Army, type Side, type SimState, type Structure, type WildBand } from '../sim/state';
+import { SIDES, type Army, type Side, type Siege, type SimState, type Structure, type WildBand } from '../sim/state';
 import { kindCfg, wildCentre } from '../sim/wild';
 import { drawTerrain } from './terrainImage';
 
@@ -499,11 +500,15 @@ export class View {
         ctx.fillStyle = frac > 0.5 ? '#6c6' : frac > 0.25 ? '#dc4' : '#e44';
         ctx.fillRect(sx - r, sy - r - 9, r * 2 * frac, 5);
       }
+      if (st.capSiege) this.drawSiege(ctx, st.capSiege, sx, sy, z, r, time, st.capitalHp / cfg.capital.hp);
     }
 
     // Ruins, then forts and towns.
     this.drawRuins(ctx, ox, oy, z);
-    for (const st of s.structures) this.drawStructure(ctx, st, ox + st.x * z, oy + st.y * z, z);
+    for (const st of s.structures) {
+      this.drawStructure(ctx, st, ox + st.x * z, oy + st.y * z, z);
+      if (st.siege) this.drawSiege(ctx, st.siege, ox + st.x * z, oy + st.y * z, z, Math.max(8, z * 1.2), time, st.hp / maxHp(st));
+    }
 
     // Battles (zoomed out): crossed swords and who has more soldiers there.
     if (z < 9) {
@@ -781,6 +786,91 @@ export class View {
     ctx.fillRect(sx - tw / 4, sy - tw / 4, tw / 2, tw / 2);
     ctx.globalAlpha = 1;
     return tw / 2;
+  }
+
+  /** A siege: a ring of tents and engines round the place, stones in the air, and a banner with walls and food. */
+  private drawSiege(ctx: CanvasRenderingContext2D, g: Siege, sx: number, sy: number, z: number, r: number, time: number, walls: number): void {
+    const R = Math.max(r + 12, z * (cfg.siege.radius - 1.5));
+    const col = `rgb(${SIDE_RGB[g.by].join(',')})`;
+    // Siege lines: a dashed ring in the besiegers' colour.
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sx, sy, R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    // Tents round the ring.
+    const tents = Math.min(16, 4 + Math.round(g.besiegers / 60));
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    for (let q = 0; q < tents; q++) {
+      const a = (q / tents) * Math.PI * 2 + 0.2;
+      const tx = sx + Math.cos(a) * (R + 6);
+      const ty = sy + Math.sin(a) * (R + 6);
+      ctx.fillStyle = q % 2 ? '#e8dcc0' : col;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty - 5);
+      ctx.lineTo(tx + 4, ty + 3);
+      ctx.lineTo(tx - 4, ty + 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Engines inside the ring, each lobbing a stone at the walls now and then.
+    const n = Math.floor(g.engines);
+    for (let q = 0; q < n; q++) {
+      const a = (q / Math.max(1, n)) * Math.PI * 2 + 0.6;
+      const ex = sx + Math.cos(a) * (R - 5);
+      const ey = sy + Math.sin(a) * (R - 5);
+      ctx.fillStyle = '#6b4a2b';
+      ctx.fillRect(ex - 4, ey - 2, 8, 5);
+      ctx.strokeStyle = '#3a2615';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ex - 3, ey);
+      ctx.lineTo(ex + 3, ey - 7);
+      ctx.stroke();
+      const t = (time * 0.7 + q * 0.37) % 1;
+      if (t < 0.6) {
+        const k = t / 0.6;
+        const px = ex + (sx - ex) * k;
+        const py = ey + (sy - ey) * k - Math.sin(k * Math.PI) * R * 0.5;
+        ctx.fillStyle = '#ddd';
+        ctx.beginPath();
+        ctx.arc(px, py, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (t < 0.7) {
+        ctx.fillStyle = 'rgba(200,180,150,0.6)';
+        ctx.beginPath();
+        ctx.arc(sx + Math.cos(a) * r * 0.6, sy + Math.sin(a) * r * 0.6, 3 + (t - 0.6) * 60, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // Banner: SIEGE, days, walls and food.
+    const label = g.breached ? `BREACHED · day ${siegeDays(g)}` : g.starving ? `STARVING · day ${siegeDays(g)}` : `SIEGE · day ${siegeDays(g)}`;
+    const by = sy - R - 16;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const bw = Math.max(70, ctx.measureText(label).width + 12);
+    ctx.fillStyle = 'rgba(20,14,10,0.85)';
+    ctx.fillRect(sx - bw / 2, by - 9, bw, 26);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(sx - bw / 2, by - 9, bw, 26);
+    ctx.fillStyle = g.breached || g.starving ? '#ff8a6a' : '#ffe9a8';
+    ctx.fillText(label, sx, by);
+    const bar = (y: number, f: number, c: string) => {
+      ctx.fillStyle = '#111';
+      ctx.fillRect(sx - bw / 2 + 5, y, bw - 10, 3);
+      ctx.fillStyle = c;
+      ctx.fillRect(sx - bw / 2 + 5, y, (bw - 10) * Math.max(0, Math.min(1, f)), 3);
+    };
+    bar(by + 7, walls, '#bbb');
+    bar(by + 12, g.food, g.cut ? '#e0a040' : '#7c4');
   }
 
   private drawStructure(ctx: CanvasRenderingContext2D, st: Structure, sx: number, sy: number, z: number): void {

@@ -225,13 +225,20 @@ export function updateTerritory(s: SimState): void {
 export function cutOffLosses(s: SimState): void {
   const N = s.map.size * s.map.size;
   const k = cfg.territory.cutOffLossPerSecond * DT;
+  const sc = cfg.supply;
+  const att = sc.attritionPerSecond * DT;
   for (const side of SIDES) {
     const sup = s.supplied[side];
     const tot = s.tot[side];
     const lrs = lossRatio[side];
+    const heal = s.healField[side];
     for (let i = 0; i < N; i++) {
-      if (tot[i] <= 0 || sup[i]) continue;
-      for (let u = 0; u < K; u++) lrs[u][i] = 1 - (1 - lrs[u][i]) * (1 - k);
+      if (tot[i] <= 0) continue;
+      // Far from a depot: attrition (disease, hunger, desertion), growing with the distance.
+      let loss = heal[i] > sc.near ? att * Math.min(1, (heal[i] - sc.near) / (sc.far - sc.near)) : 0;
+      if (!sup[i]) loss = 1 - (1 - loss) * (1 - k);
+      if (loss <= 0) continue;
+      for (let u = 0; u < K; u++) lrs[u][i] = 1 - (1 - lrs[u][i]) * (1 - loss);
     }
   }
 }
@@ -328,6 +335,7 @@ export function checkOutcome(s: SimState): void {
     b.y = town.y;
     s.home[side] = buildField(s.map, b.x, b.y);
     st.capitalHp = cfg.capital.hp * cfg.kingdom.newCapitalHp;
+    st.capSiege = null;
     const g = s.armies.find((a) => a.side === side && a.garrison);
     if (g) applyCommand(s, { type: 'move', side, army: g.id, x: b.x, y: b.y, mode: 'attack' });
     s.events.push({ side, text: 'Your capital has fallen! The court moves to your biggest town.', x: b.x, y: b.y });
@@ -344,6 +352,7 @@ function fall(s: SimState, side: Side): void {
   if (st.fallen) return;
   st.fallen = true;
   st.capitalHp = 0;
+  st.capSiege = null;
   s.armies = s.armies.filter((a) => a.side !== side);
   for (const t of s.structures) if (t.side === side) t.rebel = true;
   for (const o of SIDES) {

@@ -72,7 +72,7 @@ for (let t = 1; t <= minutes * 60 * TPS && !s.outcome; t++) {
   const t0 = performance.now();
   step(s);
   const dt = performance.now() - t0;
-  for (const e of s.events) if ((e.side === 0 || /take up arms|has built/.test(e.text)) && /raid|blight|arms|has built|rebel|court|taken|took|fallen|andit|desert|utlaw|alliance|allied|hamlet|abandoned|risen|kingdom/.test(e.text)) log.push(`${(t / 600).toFixed(1)} min: ${e.text}`);
+  for (const e of s.events) if ((e.side === 0 || /take up arms|has built|siege/.test(e.text)) && /siege|breach|starv|relief|raid|blight|arms|has built|rebel|court|taken|took|fallen|andit|desert|utlaw|alliance|allied|hamlet|abandoned|risen|kingdom/.test(e.text)) log.push(`${(t / 600).toFixed(1)} min: ${e.text}`);
   total += dt;
   worst = Math.max(worst, dt);
   if (t % (60 * TPS) === 0) {
@@ -85,6 +85,6 @@ for (let t = 1; t <= minutes * 60 * TPS && !s.outcome; t++) {
     );
   }
 }
-for (const e of log.slice(-12)) console.log('  ' + e);
+for (const e of log.slice(-40)) console.log('  ' + e);
 console.log(s.outcome ? `kingdom ${s.outcome.winner} is the last standing at ${(s.outcome.tick / 600).toFixed(1)} min` : 'no winner');
 console.log(`average ${(total / s.tick).toFixed(2)} ms/tick, worst ${worst.toFixed(1)} ms (budget ${(1000 / TPS).toFixed(0)} ms)`);

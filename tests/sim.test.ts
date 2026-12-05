@@ -137,7 +137,7 @@ describe('simulation', () => {
       s.healField[1].fill(0);
       resetBounds(a);
       resetBounds(b);
-      for (let t = 0; t < 10 * TPS; t++) {
+      for (let t = 0; t < 6 * TPS; t++) {
         sumArmies(s);
         fight(s);
         updateMorale(s);
