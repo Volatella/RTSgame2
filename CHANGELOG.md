@@ -2,6 +2,14 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.19: sound
+- **The game has sound.** It's all made on the fly (no sound files), so it's placeholder. Click or press a key once and it starts (browsers only allow sound after that):
+  - the **din of battle** wherever the camera looks, louder the bigger the fight (and quieter zoomed out), with the clang of steel;
+  - **rain** and **winter wind** with the weather;
+  - a **war horn** when a siege begins, **bells** when a town is named or grows, a **fanfare** when a champion rises, a **drum** when a town or champion falls, and a short **alarm** for raids and breaking lines.
+- **🔊 / 🔇** at the left of the top bar turns sound on and off; the game remembers.
+- The **📜 Chronicle** button moved there too, and now works with the mouse (before, only the C key opened it).
+
 ## v0.10.18: save and load
 - **💾 Save** (right-hand panel, above Settings) keeps your game in the browser. Saving again replaces it.
 - **📂 Load** carries on from your saved game. Hover the button to see what it is and when you saved it.

@@ -15,7 +15,8 @@ import { routingShare } from './sim/morale';
 import { structureName } from './sim/structures';
 import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
-import { skyIcon } from './render/sky';
+import { skyIcon, weather } from './render/sky';
+import { cueFor, Sound } from './sound';
 import { loadGame, saveGame, saveInfo, type Slot } from './save';
 import { championTitle } from './sim/champions';
 import { chartsHtml, drawCharts, entriesHtml, summaryLine } from './chronicleUi';
@@ -225,6 +226,11 @@ function frame(now: number): void {
   drawMinimap(miniCtx, view, state, cam, W, H, mini.width);
   updateHud();
   updateChronicle();
+  if (now - lastSound > 250) {
+    lastSound = now;
+    const wx = view.sky.on ? weather(state.tick) : { rain: 0, snow: 0 };
+    sound.ambience(fightingInView(), wx.rain, wx.snow, !paused && !state.outcome);
+  }
   if (!paused && !state.outcome && now - lastAutosave > cfg.save.autosaveSeconds * 1000) {
     lastAutosave = now;
     void save('auto');
@@ -240,7 +246,12 @@ let lastCapitalAlert = -1e9;
 let lastCapHp = state.sides[me].capitalHp;
 const breaking = new Set<number>();
 function afterTick(): void {
-  for (const e of state.events) if (e.side === me) toast(e.text, e);
+  for (const e of state.events)
+    if (e.side === me) {
+      toast(e.text, e);
+      const c = cueFor(e.text);
+      if (c) sound.cue(c);
+    }
   state.regions.forEach((r, k) => {
     const reg = state.map.regions[k];
     const mine = r.held[me] >= 0.5;
@@ -571,7 +582,10 @@ function updateHud(): void {
       ? `<span title="Allies do not fight each other">🤝 Allied with ${kname(al.allies.find((a) => a !== me)!)} against ${kname(al.against)}</span>`
       : `<span title="They allied because you grew too strong">⚠ ${kname(al.allies[0])} and ${kname(al.allies[1])} are allied against you</span>`;
   topbar.innerHTML =
-    `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span><span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter (turn off in Settings)">${skyIcon(state.tick)}</span>` : ''} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
+    `<span style="color:#d8c27a" title="Game version (see CHANGELOG.md)">RTS 2D ${VERSION}</span>` +
+    `<span class="btn" data-chron title="The chronicle: big moments and charts of every kingdom (C)">📜 Chronicle</span>` +
+    `<span class="btn" data-mute title="Sound on or off">${sound.muted ? '🔇' : '🔊'}</span>` +
+    `<span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter (turn off in Settings)">${skyIcon(state.tick)}</span>` : ''} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span title="Soldiers in each kingdom (you are ${KINGDOM_NAMES[me]} first)">⚔ ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
     pact +
     `<span title="Recruits a second. ${why}"><b>+${my.rate.toFixed(0)}</b>/s</span>` +
@@ -581,8 +595,7 @@ function updateHud(): void {
     `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b></span>` +
     `<span title="Workers build forts, watchtowers and roads, and trade between towns">⚒ <b>${fmt(my.workers)}</b></span>` +
     `<span>🏠 <b>${towns(me)}</b> · 🏰 <b>${forts(me)}</b></span>` +
-    `<span title="Your capital is your biggest town; until one of your towns grows rich (2,000 people and a market) you have no capital">${seat(my)}</span>` +
-    `<span class="btn" data-chron title="The chronicle: big moments and charts of every kingdom (C)">📜 Chronicle</span>`;
+    `<span title="Your capital is your biggest town; until one of your towns grows rich (2,000 people and a market) you have no capital">${seat(my)}</span>`;
 
   // Your people: two crowds, no bands. Below, what needs them now.
   let html = '';
@@ -848,8 +861,13 @@ function updateChronicle(): void {
     list.innerHTML = entriesHtml(state, SIDE_CSS, calendar);
   }
 }
-topbar.addEventListener('click', (e) => {
+// Mouse down, not click: the bar is redrawn often and a click could land on a new copy.
+topbar.addEventListener('pointerdown', (e) => {
   if ((e.target as HTMLElement).closest('[data-chron]')) toggleChronicle();
+  if ((e.target as HTMLElement).closest('[data-mute]')) {
+    sound.setMuted(!sound.muted);
+    panelDirty = true;
+  }
 });
 chronBox.addEventListener('click', (e) => {
   const row = (e.target as HTMLElement).closest<HTMLElement>('.ce');
@@ -859,6 +877,33 @@ chronBox.addEventListener('click', (e) => {
   cam.zoom = Math.max(cam.zoom, 6);
   toggleChronicle();
 });
+
+// ---------- Sound ----------
+const sound = new Sound();
+let lastSound = 0;
+const wake = () => sound.start();
+window.addEventListener('pointerdown', wake);
+window.addEventListener('keydown', wake);
+/** Soldiers in contact with a foe on the screen (sampled), for the din of battle. */
+function fightingInView(): number {
+  const x0 = Math.max(0, Math.floor(cam.x - W / 2 / cam.zoom));
+  const x1 = Math.min(size - 1, Math.ceil(cam.x + W / 2 / cam.zoom));
+  const y0 = Math.max(0, Math.floor(cam.y - H / 2 / cam.zoom));
+  const y1 = Math.min(size - 1, Math.ceil(cam.y + H / 2 / cam.zoom));
+  const stepT = Math.max(1, Math.floor((x1 - x0) / 90));
+  let n = 0;
+  for (const sd of SIDES) {
+    const con = state.contact[sd];
+    const tot = state.tot[sd];
+    for (let y = y0; y <= y1; y += stepT)
+      for (let x = x0; x <= x1; x += stepT) {
+        const i = y * size + x;
+        if (con[i]) n += tot[i];
+      }
+  }
+  // Zoomed out, the same fighting is quieter: it is further away.
+  return n * stepT * stepT * Math.min(1, cam.zoom / 4);
+}
 
 // ---------- Saving ----------
 let lastAutosave = performance.now();
