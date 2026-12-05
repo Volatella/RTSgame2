@@ -904,6 +904,10 @@ const TIPS = [
   'Pale dots are civilians: they build villages, forts and watchtowers, settle new land and wear paths into roads. They run from enemies, so guard them.',
   'Places get names once people have lived there a while. Big towns far from the capital, or cut off, may rebel ✊: send soldiers to take them back.',
   'This is a kingdom, not a match: if your capital falls, the court moves to your biggest town. You only lose when you have no town left.',
+  'Press <kbd>F</kbd> (or 🎥) and the camera follows the action on its own: battles, sieges, champions. Pan or zoom to take over again.',
+  'Press <kbd>C</kbd> (or 📜) for the chronicle: every battle, siege and champion so far, charts of each kingdom, and a time-lapse of who held the land.',
+  'Great battles leave a named memorial stone on the map, and a cross on the minimap. Champions ⭐ rise in them and lift the soldiers round them.',
+  'Where people keep crossing a narrow river in peace, they bridge it, and armies cross there fast. In battle, bridges can burn.',
 ];
 let tip = 0;
 function showTip(): void {
@@ -919,7 +923,7 @@ function showControls(): void {
   help.className = '';
   help.innerHTML =
     '<kbd>1</kbd>–<kbd>6</kbd> markers and buildings, then click the map · <b>right-click</b> or <kbd>Esc</kbd> put the tool down<br>' +
-    '<kbd>WASD</kbd>/arrows/edges pan · wheel zoom · <kbd>M</kbd> whole map · <kbd>Space</kbd> pause · <kbd>-</kbd>/<kbd>=</kbd> speed · click a message or a need to look';
+    '<kbd>WASD</kbd>/arrows/edges pan · wheel zoom · <kbd>M</kbd> whole map · <kbd>Space</kbd> pause · <kbd>-</kbd>/<kbd>=</kbd> speed · <kbd>F</kbd> follow the action · <kbd>C</kbd> chronicle · click a message or a need to look';
 }
 showTip();
 
