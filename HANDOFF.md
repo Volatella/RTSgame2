@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.62: speed. `wildFight(s, dmg, nearTot)`: its box sums take the union of the wild bands' boxes (`wildBox`, grown by one for `q`), and the per-tile soldier count round wild hits uses fight's `nearTot` (sum of the three sides) instead of a full-map boxSum. fight's foe-near sum adds only inside each side's `totBounds` grown by one; territory influence passes `totBounds`. Same hash 5344ccdd; late game about 18.8 → 17.5 ms per tick (seed 12345, Node, quiet machine).
+
 0.10.61: speed. `boxSum` takes optional bounds [x0, y0, x1, y1] and then skips its scan for the occupied rectangle (the scan was about 70% of boxSum's time). `sumArmies` records `totBox` per side (union of army boxes) and `foeBox` (union over warring sides); `totBounds(s, side)` / `foeBounds(s, side)` return them only for the state they were made for (else undefined: boxSum scans as before). Used by fight (own sums, arrows), morale (routing) and armies (archer range). Same hash; late game 20.8 → 19.8 ms per tick on seed 12345.
 
 0.10.60: main.ts `yearReview` counts chronicle 'push' entries.
@@ -527,7 +529,7 @@ Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type tha
 - `src/render/view.ts` drawing; `src/main.ts` loop, tools, selection, top bar (calendar, workers), panel, settings (rebellion), tips, end screen.
 
 ### Known problems and loose ends
-- Tick cost is ~20 ms late in a game (0.10.61, seed 12345, Node): fine at 1×, heavy at 4× in the browser. Phase 6 step 7.
+- Tick cost is ~17–18 ms late in a game (0.10.62, seed 12345, Node): fine at 1×, heavy at 4× in the browser. Phase 6 step 7.
 - (Stale since Phase 10: the free-flow crowds have no badges, so badges no longer crowd the zoomed-out map.)
 - The player's generals and the enemy's are the same AI: without goals a game is an even AI v AI.
 - Rebellions start around minute 15 and come in clusters; numbers are first guesses.

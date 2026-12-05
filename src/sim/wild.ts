@@ -154,14 +154,36 @@ export function sumWild(s: SimState): void {
  * damage layers (turned into losses with everything else) and takes the
  * wild's own losses at once. Called from `fight`.
  */
-export function wildFight(s: SimState, dmg: Float32Array[][]): void {
+const wildBox = new Int32Array(4);
+const wildGrown = new Int32Array(4);
+
+export function wildFight(s: SimState, dmg: Float32Array[][], nearTot?: Float32Array[]): void {
   if (!s.wilds.length) return;
   const size = s.map.size;
   const N = size * size;
   grow(N);
   const W = s.wildTot;
+  // Every wild fighter is inside this box (the union of the bands' boxes); `wg` is it grown by one.
+  const wb = wildBox;
+  wb[0] = size;
+  wb[1] = size;
+  wb[2] = -1;
+  wb[3] = -1;
+  for (const w of s.wilds) {
+    if (w.x0 > w.x1) continue;
+    wb[0] = Math.min(wb[0], w.x0);
+    wb[1] = Math.min(wb[1], w.y0);
+    wb[2] = Math.max(wb[2], w.x1);
+    wb[3] = Math.max(wb[3], w.y1);
+  }
+  const wg = wildGrown;
+  wg[0] = Math.max(0, wb[0] - 1);
+  wg[1] = Math.max(0, wb[1] - 1);
+  wg[2] = Math.min(size - 1, wb[2] + 1);
+  wg[3] = Math.min(size - 1, wb[3] + 1);
+  if (wb[0] > wb[2]) wg[0] = size;
   // Kingdom soldiers next to wild ones: what they hit is spread over the wild tiles round them.
-  boxSum(W, scratch, size, 1); // wild within one tile
+  boxSum(W, scratch, size, 1, wb); // wild within one tile
   q.fill(0);
   p.fill(0);
   hpTot.fill(0);
@@ -208,15 +230,26 @@ export function wildFight(s: SimState, dmg: Float32Array[][]): void {
       }
   }
   // Wild hits: spread over the kingdom soldiers within one tile.
-  const all = scratch; // reused: soldiers of both sides within one tile
-  for (let i = 0; i < N; i++) qs[i] = s.tot[0][i] + s.tot[1][i] + s.tot[2][i];
-  boxSum(qs, all, size, 1);
-  for (let i = 0; i < N; i++) {
-    if (p[i] <= 0) continue;
-    if (all[i] > 0) p[i] /= all[i];
-    else p[i] = 0;
+  const all = scratch; // reused: soldiers of every side within one tile
+  if (nearTot && nearTot.length === 3 && nearTot[0].length === N) {
+    // The same sums fight() made this tick, one per side; only wild tiles need them.
+    const [n0, n1, n2] = nearTot;
+    for (let i = 0; i < N; i++) {
+      if (p[i] <= 0) continue;
+      const a = n0[i] + n1[i] + n2[i];
+      if (a > 0) p[i] /= a;
+      else p[i] = 0;
+    }
+  } else {
+    for (let i = 0; i < N; i++) qs[i] = s.tot[0][i] + s.tot[1][i] + s.tot[2][i];
+    boxSum(qs, all, size, 1);
+    for (let i = 0; i < N; i++) {
+      if (p[i] <= 0) continue;
+      if (all[i] > 0) p[i] /= all[i];
+      else p[i] = 0;
+    }
   }
-  boxSum(p, ps, size, 1);
+  boxSum(p, ps, size, 1, wb);
   for (const e of SIDES) {
     const t = s.tot[e];
     for (let j = 0; j < N; j++) {
@@ -227,7 +260,7 @@ export function wildFight(s: SimState, dmg: Float32Array[][]): void {
   }
   // Wild losses.
   if (!any) return;
-  boxSum(q, qs, size, 1);
+  boxSum(q, qs, size, 1, wg);
   for (const w of s.wilds) {
     if (w.x0 > w.x1) continue;
     for (let y = w.y0; y <= w.y1; y++)
