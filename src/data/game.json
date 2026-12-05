@@ -614,7 +614,7 @@
     "civilianSafeRadius": 8,
     "haulShare": 0.15,
     "pri": {
-      "goalAttack": 95, "goalDefend": 90, "relief": 85, "plug": 80, "invaded": 75, "siegeHold": 70, "front": 60, "breakthrough": 65, "reserve": 40,
+      "goalAttack": 95, "goalDefend": 90, "relief": 85, "plug": 80, "invaded": 75, "siegeHold": 70, "front": 60, "breakthrough": 78, "reserve": 40,
       "offense": 45, "offenseWeak": 25, "campaign": 85, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "raid": 60, "flank": 55,
       "site": 90, "craft": 60, "settle": 50, "settleUnfounded": 75, "haul": 30, "home": 15
     }

@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.56: `flow.pri.breakthrough` 65 → 78 (below plug 80, campaign/relief 85). Seed 12345, 12 minutes, sampled every 2 s: breakthrough needs had 8 of 323 wanted soldiers on average at 65, 52 of 470 at 78.
+
 0.10.55: `Need.from` marks a breakthrough's start; view `drawBreakthroughs` draws a broad arrow per side (before the capitals). Seed 12345 at 410 s: Redmarch breaks through at Roston, but the need sat at 0 soldiers while 'Marching on Roston' (pri 85) took them; to look at: whether breakthroughs should borrow from a campaign there.
 
 0.10.54: breakthroughs (ai.ts `think`). Front cells with own soldiers ≥ `flow.breakMin` (300) and ≥ `breakOdds` (3) × hostiles are candidates; the best `breakFronts` (1) by odds gets a 'Breaking through' need `breakDepth` (10) tiles beyond, toward the nearest enemy place (else away from home), wanting `breakShare` (0.5) of own soldiers there at `pri.breakthrough` 65. News every `breakNewsSeconds` (`SideState.breakSince`, not hashed). Seed 12345: 9 breakthroughs in 15 minutes; seed 777: 0. Untuned.
