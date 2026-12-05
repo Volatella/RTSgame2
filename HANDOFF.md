@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.41: waystations, src/sim/depots.ts `updateDepots` (once a second, after updateStructures). `s.depots?: Depot[]` {x, y, side, built} (hashed) and `s.depotsBurnt` (for smoke). Every `cfg.depots.everySeconds` per side (staggered), `bestSpot` boxSums that side's soldiers beyond hungerShare × supply.near (radius `reach`) and picks the own road tile with the most (at least minHungry), clear of foes, water, other depots (`spacing`) and towns or forts (spacing/2). Depots are extra places in `updateHealFields`, so supply and healing reach further; the side's field is rebuilt when one is built or burnt. Burnt when the owner loses the tile or foes > burnEnemy. view `drawDepots` (tents, labels at z ≥ 4, smoke) and minimap squares. Seed 12345: first depot at minute 8, four by minute 13 (all Redmarch). Early on only about 5% of soldiers are more than 10 from supply, because towns are dense.
+
 0.10.40: chronicleUi `greatBattlesHtml` (top 5 by dead, in `#greatb` below the time-lapse) and `lossBar` (thin bar split by `losses`, also on finished battle rows).
 
 0.10.39: battle reports. `applyLosses` also adds fight deaths per kingdom to `chronicle.fightBy` (not hashed); the running battle keeps `by` (deaths per side), and `endBattle` (when the gap passes or a new battle starts elsewhere) writes `losses`, `held` (the owner of the battle tile) and `endedAt` on the entry and adds "X held the field." main.ts `battleReports()` shows a card (`#report`, `cfg.chronicle.reportSeconds`) for battles with at least memorialDeaths dead whose `endedAt` is this tick. To test it in a dev build, set those three fields on a battle entry with `endedAt = rts.tick + 2`.
@@ -497,7 +499,7 @@ Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type tha
    - keep per-row "anything here" masks and skip empty rows in fight and morale;
    - share the radius-1 sums between fight and morale (boxSum is linear: the foe sum is the sum of enemy tot sums);
    - think in a Web Worker so drawing never waits.
-2. **Bridges:** (lines since 0.10.31; burn in war since 0.10.33) waystations (depots) along roads extending supply (PLAN Direction 7).
+2. **Logistics:** bridges (0.10.31, burning 0.10.33) and waystations (0.10.41) are done. Next: should the AI march armies along roads (the march cost already favours roads)? Should waystations also send recruits forward?
 3. **Fronts that bend** (PLAN Phase 9 leftovers): salients, breakthroughs, flanking marches by the generals.
 4. **Plague or famine** as per-tile or per-town rules (ask the user first: it is a new punishing mechanic).
 5. **Heraldry and an art pass**, only when the user asks for art.

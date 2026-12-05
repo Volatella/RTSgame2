@@ -631,8 +631,9 @@ export class View {
       this.burning = this.burning.filter((b) => b.until > time);
       for (const b of this.burning) this.drawFire(ctx, ox + ((b.i % size) + 0.5) * z, oy + (Math.floor(b.i / size) + 0.5) * z, Math.max(5, z * 0.8), Math.min(1, (b.until - time) / 10), time, b.i);
     }
-    // Old battlefields, then ruins, then forts and towns.
+    // Old battlefields, then ruins, then waystations, then forts and towns.
     this.drawMemorials(ctx, ox, oy, z, w, h);
+    this.drawDepots(ctx, ox, oy, z, time);
     this.drawRuins(ctx, ox, oy, z);
     for (const st of s.structures) {
       this.drawStructure(ctx, st, ox + st.x * z, oy + st.y * z, z);
@@ -921,6 +922,48 @@ export class View {
    * name and toll, like the battle sites on an old map. Within a few tiles,
    * only the bloodiest is shown.
    */
+  /** Waystations: a small tent in the kingdom's colour by the road; smoke where one was burnt. */
+  private drawDepots(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number, time: number): void {
+    const s = this.s;
+    for (const b of s.depotsBurnt ?? []) {
+      const k = 1 - (s.tick - b.tick) / (cfg.depots.smokeSeconds * TPS);
+      if (k > 0) this.drawFire(ctx, ox + (b.x + 0.5) * z, oy + (b.y + 0.5) * z, Math.max(5, z * 0.7), k, time, b.x * 13 + b.y, k > 0.6);
+    }
+    if (z < 1.2 || !s.depots?.length) return;
+    const r = Math.max(4, Math.min(12, z * 0.8));
+    ctx.lineWidth = 1.2;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = '10px sans-serif';
+    for (const d of s.depots) {
+      const sx = ox + (d.x + 0.5) * z;
+      const sy = oy + (d.y + 0.5) * z;
+      ctx.fillStyle = SIDE_CSS[d.side];
+      ctx.strokeStyle = 'rgba(20,15,10,0.9)';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r);
+      ctx.lineTo(sx + r, sy + r * 0.7);
+      ctx.lineTo(sx - r, sy + r * 0.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // The tent's door.
+      ctx.fillStyle = 'rgba(30,20,10,0.85)';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r * 0.1);
+      ctx.lineTo(sx + r * 0.3, sy + r * 0.7);
+      ctx.lineTo(sx - r * 0.3, sy + r * 0.7);
+      ctx.closePath();
+      ctx.fill();
+      if (z >= 4) {
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillText('Waystation', sx + 1, sy + r + 3);
+        ctx.fillStyle = '#eee';
+        ctx.fillText('Waystation', sx, sy + r + 2);
+      }
+    }
+  }
+
   private drawMemorials(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number, w: number, h: number): void {
     if (z < 1.5) return;
     const k = cfg.chronicle;
@@ -1986,6 +2029,11 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, view: View, s: SimSta
     ctx.lineTo(x - r, y + r);
   }
   ctx.stroke();
+  // Waystations: small squares in the kingdom's colour.
+  for (const d of s.depots ?? []) {
+    ctx.fillStyle = SIDE_CSS[d.side];
+    ctx.fillRect((d.x + 0.5) * k - 1.5, (d.y + 0.5) * k - 1.5, 3, 3);
+  }
   // Fighting now: a pulsing ring.
   const b = s.chronicle.battle;
   if (b && s.tick - b.last < cfg.chronicle.battleGapSeconds * TPS) {
