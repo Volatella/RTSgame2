@@ -264,7 +264,7 @@
     "//": "Each founded kingdom keeps `bands` warden bands of up to `size` (mostly riders and archers, `mix`), who hunt bandits and the dead; their hits on wild fighters count `vsWild` times. Field armies are only sent after the wild when a group is bigger than `helpAbove` times all the wardens.",
     "bands": 2,
     "size": 300,
-    "mix": [1, 0, 2, 3, 0],
+    "mix": [1, 0, 2, 3, 0, 0],
     "vsWild": 3,
     "helpAbove": 1.5
   },
@@ -469,17 +469,20 @@
     "formUpDistance": 4
   },
   "kinds": {
+    "//artillery": "Artillery (splash > 0) does not shoot like archers: each crew fires at the most crowded enemy tile within range, and every enemy within splash tiles of it takes rangedDps/tileCapacity a second for each crew firing, so crowds suffer most. Generals add artilleryMix to their recipe once the kingdom is founded.",
+    "artilleryMix": 1,
     "//": "Unit types. speed: tiles per second. size: tile room taken (a tile holds army.tileCapacity). cost: recruit points per soldier. dps: melee damage per second. vs: melee damage multiplier against each type, in list order. range/rangedDps: archers shoot enemies this many tiles away. chargeDps: extra melee damage during the first chargeSeconds of contact on a tile.",
     "list": [
-      { "id": "sword", "name": "Swordsmen", "speed": 1.6, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.5, "vs": [1, 1.1, 1.4, 1, 1.5], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "⚔" },
-      { "id": "spear", "name": "Spearmen", "speed": 1.5, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.2, "vs": [0.9, 1, 1.3, 2.8, 1.5], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "↑" },
-      { "id": "archer", "name": "Archers", "speed": 1.6, "size": 1, "cost": 1.3, "hp": 7, "dps": 0.525, "vs": [1, 1, 1, 0.6, 1.5], "range": 4, "rangedDps": 1.05, "chargeDps": 0, "symbol": "➶" },
-      { "id": "cavalry", "name": "Cavalry", "speed": 2.8, "size": 2, "cost": 2.5, "hp": 22, "dps": 2.4, "vs": [1.1, 0.4, 2.2, 1, 2], "range": 0, "rangedDps": 0, "chargeDps": 4.5, "symbol": "♞" },
-      { "id": "worker", "name": "Workers", "speed": 1.8, "size": 1, "cost": 1.0, "hp": 5, "dps": 0.05, "vs": [1, 1, 1, 1, 1], "range": 0, "rangedDps": 0, "chargeDps": 0, "symbol": "⚒" }
+      { "id": "sword", "name": "Swordsmen", "speed": 1.6, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.5, "vs": [1, 1.1, 1.4, 1, 1.5, 1.5], "range": 0, "rangedDps": 0, "splash": 0, "chargeDps": 0, "symbol": "⚔" },
+      { "id": "spear", "name": "Spearmen", "speed": 1.5, "size": 1, "cost": 1.0, "hp": 10, "dps": 1.2, "vs": [0.9, 1, 1.3, 2.8, 1.5, 1.3], "range": 0, "rangedDps": 0, "splash": 0, "chargeDps": 0, "symbol": "↑" },
+      { "id": "archer", "name": "Archers", "speed": 1.6, "size": 1, "cost": 1.3, "hp": 7, "dps": 0.525, "vs": [1, 1, 1, 0.6, 1.5, 1.2], "range": 4, "rangedDps": 1.05, "splash": 0, "chargeDps": 0, "symbol": "➶" },
+      { "id": "cavalry", "name": "Cavalry", "speed": 2.8, "size": 2, "cost": 2.5, "hp": 22, "dps": 2.4, "vs": [1.1, 0.4, 2.2, 1, 2, 2.5], "range": 0, "rangedDps": 0, "splash": 0, "chargeDps": 4.5, "symbol": "♞" },
+      { "id": "worker", "name": "Workers", "speed": 1.8, "size": 1, "cost": 1.0, "hp": 5, "dps": 0.05, "vs": [1, 1, 1, 1, 1, 1], "range": 0, "rangedDps": 0, "splash": 0, "chargeDps": 0, "symbol": "⚒" },
+      { "id": "artillery", "name": "Artillery", "speed": 0.9, "size": 2, "cost": 4.0, "hp": 14, "dps": 0.3, "vs": [0.5, 0.5, 0.5, 0.4, 1, 1], "range": 8, "rangedDps": 0.8, "splash": 1, "chargeDps": 0, "symbol": "✸" }
     ],
     "chargeSeconds": 4,
     "archerHoldRange": 3,
-    "defaultMix": [3, 1, 2, 0, 0],
+    "defaultMix": [3, 1, 2, 0, 0, 0],
     "maxMix": 5
   },
   "wounded": {

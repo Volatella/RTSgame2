@@ -135,6 +135,13 @@ This replaces bands, flags and badges (Phases 2–9) and the settlers' camp.
 - **Dots at every zoom.** Zoomed in, a dot for every soldier and civilian. Zoomed out, a fair sample of them, so you always see figures moving and dying instead of a heat map.
 - Wardens, the garrison, raids and flanking bands go away with bands. Raids and flanks come back as needs only cavalry answer (a cavalry field). Artillery comes later in Phase 10 as its own unit type.
 
+Built in 0.10.1 (user: "have battle artillery", "battle artillery should start having aoe", "make death more visual"):
+- Artillery is unit type 6 (index 5, after workers): speed 0.9, size 2, cost 4, hp 14, range 8.
+  - Each crew fires at the most crowded enemy tile within range. Every enemy within 1 tile of it takes 0.8 ÷ 40 damage a second for each crew firing, so the blast scales with how crowded the target is.
+  - Crews hold like archers once enemies are close.
+  - Generals add 1 artillery to the recipe once founded.
+- View: shells on a high arc with a burst of fire and smoke; fallen soldiers leave bodies that fade over 30 s.
+
 ## Direction, 2026-12-05 night (user requests, to plan next)
 - "I kinda don't like how everything is built around these formations. Redesign all of it to be more free flowing", "particularly civilians"; "instead of 'settlers' as a class, have it all just be civilians whom are doing all the building"; "stop building the capital directly on spawn".
 - "I want to see each unit". "let roads be diagonal". "have battle artillery", "battle artillery should start having aoe". "make death more visual". "visualize the progression and development of the world more, instead of just having static icons". "add more things that can shift lines".

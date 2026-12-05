@@ -1,6 +1,15 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.0, free flow)
+## Where things stand (Phase 10: v0.10.1, artillery and the fallen)
+
+0.10.1:
+- Artillery: `KIND.ARTILLERY` = 5. Every `vs` list has 6 entries. `splash` is set per kind.
+- combat.ts runs an artillery pass after the arrows: a 17 × 17 scan per crew tile picks the target, then 3 × 3 splash via `hitFoes`. It exports `blasts` (from and to tile pairs) for the view.
+- armies.ts: artillery holds like archers.
+- ai.ts `pickRecipe` adds `kinds.artilleryMix` once founded.
+- view.ts: `shells` and `bodies` effects.
+- Seed 12345: 17.7 ms per tick at minute 15 (artillery scan included); about 850 crews a side by then.
+
 
 0.10.0 (PLAN.md "Phase 10"):
 - Each side has two crowds in `s.armies`:

@@ -309,6 +309,8 @@ function pickRecipe(s: SimState, side: Side, host: Army | undefined): void {
       }
   const share = (k: number) => (seenAll > 0 ? seen[k] / seenAll : 0);
   const mix = [...cfg.kinds.defaultMix];
+  // Artillery once there is a kingdom to build it.
+  if (s.sides[side].founded) mix[KIND.ARTILLERY] += cfg.kinds.artilleryMix;
   if (cfg.ai.counterMix) {
     if (share(KIND.CAVALRY) > 0.12) mix[KIND.SPEAR] += 2;
     if (share(KIND.ARCHER) > 0.35) mix[KIND.CAVALRY] += 1;
