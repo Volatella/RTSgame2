@@ -2,14 +2,17 @@
 
 ## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
 
-**Summary of the night for the user (0.10.38 → 0.10.68):**
+**Summary of the night for the user (0.10.38 → 0.10.69):**
 - War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
 - A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
+- Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69).
 - Fronts that bend: breakthroughs where one side far outnumbers the other, with arrows (0.10.54–56); flanking marches by foot soldiers, with curved arrows (0.10.63); both also on the minimap (0.10.65).
 - Fixes: soldiers no longer get stuck in lakes (0.10.42).
 - Speed: late game on seed 12345 from about 22 to about 17.5 ms per tick, with the same results (0.10.52, 0.10.53, 0.10.61, 0.10.62).
 - Tried and taken out: winter quarters (0.10.58–59: no winter lull); pulling back cut-off soldiers and sealing an enemy's breach (never shipped). Both written up below.
 - For the user to decide: courts that move back and forth (courtMoveMargin); how strong breakthroughs and flanks should be (flow.pri.breakthrough 78, footFlank 65).
+
+0.10.69: veterans, a seventh unit type (`KIND.VETERAN`, `cfg.kinds.list` id 'veteran': hp 16, dps 2.2, never recruited: mix 0 in defaultMix and wardens). combat.ts `applyLosses`: on tiles in contact (`s.contact` > 0) taking losses, `kinds.promotePerSecond` (0.08) of the surviving swordsmen and spearmen move to the veteran layer each second. New src/sim/veterans.ts `updateVeterans` (once a second): chronicle and news when a side first has `kinds.veteransNews` (500); `SideState.veterans` (not hashed). View: veterans drawn slightly larger in half-gilded kingdom colour (`veteranCss`); KIND_TINT also gets artillery's entry (it was missing). save.ts pads old saves' armies to K layers. Seed 12345: promoted 150 / 1,800 / 4,100 by minutes 6 / 8 / 10; standing veterans 590/40/60 at minute 10 (they die on the front, and wounded veterans heal back as ordinary soldiers); first news at 9.1 min; 17.6 → 18.2 ms per tick late. At 0.004 and 0.02 a second there were only 50–100. Not used specially by the generals yet (the plan asks for 'the most important missions': that needs a field of their own).
 
 0.10.68: notes only. Tried and dropped: 'Sealing the breach' (ai.ts `think`: for each enemy breakthrough need whose point lies in our land, a need there wanting `breachOdds` (1) × its want at `pri.breach` 79). Seed 12345, 12 minutes, sampled every 2 s: breach needs had 967 soldiers on average against 320 wanted (they were already standing there), and breakthroughs fell from about 52 to 6 soldiers. Defenders already crowd the point a breakthrough aims at, so the counter only starves breakthroughs.
 

@@ -468,6 +468,7 @@ export function applyLosses(s: SimState): void {
   if (deaths.length !== size * size) deaths = new Float32Array(size * size);
   deaths.fill(0);
   const ws = cfg.wounded.share;
+  const promoteRate = cfg.kinds.promotePerSecond * DT;
   for (const a of s.armies) {
     if (a.x0 > a.x1) continue;
     let lost = 0;
@@ -481,7 +482,11 @@ export function applyLosses(s: SimState): void {
       const L = a.layers[k];
       // Soldiers (not workers) are often only wounded: out of the fight, they walk home to heal.
       const w = k === KIND.WORKER ? 0 : ws;
+      // Swordsmen and spearmen who live through real fighting may become veterans.
+      const promote = k === KIND.SWORD || k === KIND.SPEAR ? promoteRate : 0;
+      const V = a.layers[KIND.VETERAN];
       let lostK = 0;
+      let upK = 0;
       for (let y = a.y0; y <= a.y1; y++) {
         const row = y * size;
         for (let x = a.x0; x <= a.x1; x++) {
@@ -497,9 +502,16 @@ export function applyLosses(s: SimState): void {
           // Killed in a fight (not by hunger or cold): for the chronicle's battles.
           if (con[i] > 0) fd += kk * (1 - w);
           W[i] += kk * w;
+          if (promote > 0 && con[i] > 0) {
+            const up = (v - kk) * promote;
+            L[i] -= up;
+            V[i] += up;
+            upK += up;
+          }
         }
       }
-      a.counts[k] -= lostK;
+      a.counts[k] -= lostK + upK;
+      a.counts[KIND.VETERAN] += upK;
       lost += lostK;
       hurt += lostK * w;
     }

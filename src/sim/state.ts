@@ -212,6 +212,8 @@ export interface SideState {
   plugSince: number;
   /** When we last told of a breakthrough (tick). */
   breakSince?: number;
+  /** The chronicle has told of this kingdom's first veterans. */
+  veterans?: boolean;
   raidArrived: number;
   /** How far behind the average in land (0 = level or ahead, 1 = none): recruits and holds its land better. */
   underdog: number;

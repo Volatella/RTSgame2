@@ -79,7 +79,11 @@ export function armyColor(a: Army): string {
 /** Each unit type a little lighter or darker than its army's colour. */
 /** Zoom (pixels per tile) at which structures are drawn as built things, not icons. */
 const BUILT_ZOOM = 2.5;
-const KIND_TINT = [0, 0.25, 0.5, -0.35, 0.65];
+const KIND_TINT = [0, 0.25, 0.5, -0.35, 0.65, -0.2, 0];
+/** Veterans: the kingdom's colour, half gilded. */
+function veteranCss(rgb: ArrayLike<number>): string {
+  return `rgb(${Math.round((rgb[0] + 240) / 2)},${Math.round((rgb[1] + 200) / 2)},${Math.round((rgb[2] + 90) / 2)})`;
+}
 const WILD_COLOUR: Record<string, string> = { bandit: 'rgb(48,40,52)', undead: 'rgb(150,170,140)', monster: 'rgb(110,60,30)' };
 
 function tint([r, g, b]: [number, number, number], t: number): string {
@@ -1945,8 +1949,9 @@ export class View {
     const perDot = Math.pow(2, Math.ceil(Math.log2(rawPer) - 0.05));
     const d = Math.max(1.5, Math.min(4.5, z / 6));
     // Mark size per type: swordsmen square, spearmen tall, archers small, cavalry wide.
-    const shapeW = [d, d * 0.55, d * 0.75, d * 1.7, d * 0.6, d * 1.9];
-    const shapeH = [d, d * 1.6, d * 0.75, d * 1.1, d * 0.6, d * 1.3];
+    // Artillery wide and low; veterans a little larger than swordsmen, in gold.
+    const shapeW = [d, d * 0.55, d * 0.75, d * 1.7, d * 0.6, d * 1.9, d * 1.15];
+    const shapeH = [d, d * 1.6, d * 0.75, d * 1.1, d * 0.6, d * 1.3, d * 1.15];
     const dir = new Float32Array(2);
     for (const a of s.armies) {
       if (a.x0 > a.x1) continue;
@@ -2055,7 +2060,7 @@ export class View {
             }
           }
         }
-        ctx.fillStyle = sel ? tint([255, 236, 140], KIND_TINT[k] * 0.4) : tint(rgb, KIND_TINT[k]);
+        ctx.fillStyle = k === KIND.VETERAN ? (sel ? 'rgb(255,250,210)' : veteranCss(rgb)) : sel ? tint([255, 236, 140], KIND_TINT[k] * 0.4) : tint(rgb, KIND_TINT[k]);
         ctx.fill();
         if (anyRout) {
           // Running soldiers: washed out.
