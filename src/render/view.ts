@@ -592,6 +592,8 @@ export class View {
       }
     }
 
+    this.drawBreakthroughs(ctx, s, ox, oy, z, time);
+
     // Capitals.
     for (const side of SIDES) {
       const b = s.map.bases[side];
@@ -1634,6 +1636,43 @@ export class View {
       ctx.fillRect(sx - r, sy - r - 8, r * 2, 4);
       ctx.fillStyle = f > 0.5 ? '#6c6' : f > 0.25 ? '#dc4' : '#e44';
       ctx.fillRect(sx - r, sy - r - 8, r * 2 * f, 4);
+    }
+  }
+
+  /** Breakthroughs: a broad arrow in the kingdom's colour from the front to where the push is going. */
+  private drawBreakthroughs(ctx: CanvasRenderingContext2D, s: SimState, ox: number, oy: number, z: number, time: number): void {
+    for (const side of SIDES) {
+      const [r, g, b] = SIDE_RGB[side];
+      for (const n of s.sides[side].needs) {
+        if (!n.from) continue;
+        const sx = ox + n.from.x * z;
+        const sy = oy + n.from.y * z;
+        const fx = ox + n.x * z;
+        const fy = oy + n.y * z;
+        const L = Math.hypot(fx - sx, fy - sy);
+        if (L < 8) continue;
+        const ux = (fx - sx) / L;
+        const uy = (fy - sy) / L;
+        const w = Math.max(4, Math.min(14, z * 1.2));
+        const head = w * 2.2;
+        const pulse = 0.55 + 0.25 * Math.sin(time * 4);
+        const bx = fx - ux * head;
+        const by = fy - uy * head;
+        ctx.beginPath();
+        ctx.moveTo(sx - uy * w * 0.5, sy + ux * w * 0.5);
+        ctx.lineTo(bx - uy * w * 0.5, by + ux * w * 0.5);
+        ctx.lineTo(bx - uy * w * 1.3, by + ux * w * 1.3);
+        ctx.lineTo(fx, fy);
+        ctx.lineTo(bx + uy * w * 1.3, by - ux * w * 1.3);
+        ctx.lineTo(bx + uy * w * 0.5, by - ux * w * 0.5);
+        ctx.lineTo(sx + uy * w * 0.5, sy - ux * w * 0.5);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${r},${g},${b},${pulse.toFixed(2)})`;
+        ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.fill();
+        ctx.stroke();
+      }
     }
   }
 

@@ -2,6 +2,8 @@
 
 ## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
+0.10.55: `Need.from` marks a breakthrough's start; view `drawBreakthroughs` draws a broad arrow per side (before the capitals). Seed 12345 at 410 s: Redmarch breaks through at Roston, but the need sat at 0 soldiers while 'Marching on Roston' (pri 85) took them; to look at: whether breakthroughs should borrow from a campaign there.
+
 0.10.54: breakthroughs (ai.ts `think`). Front cells with own soldiers ≥ `flow.breakMin` (300) and ≥ `breakOdds` (3) × hostiles are candidates; the best `breakFronts` (1) by odds gets a 'Breaking through' need `breakDepth` (10) tiles beyond, toward the nearest enemy place (else away from home), wanting `breakShare` (0.5) of own soldiers there at `pri.breakthrough` 65. News every `breakNewsSeconds` (`SideState.breakSince`, not hashed). Seed 12345: 9 breakthroughs in 15 minutes; seed 777: 0. Untuned.
 
 0.10.53: speed. New `src/sim/hits.ts`: `hit(side, j)` records tiles where a side took damage (melee, `hitFoes`, capital towers, militia, wild fights) or a cut-off loss (`cutOffLosses`). `fight` clears `dmg` and `lossRatio` only on last tick's hit tiles and runs the loss pass over the hit list instead of K × N. Any new writer to `dmg` or `lossRatio` must call `hit`. Same hash 0baa2f6a; about 1 ms per tick saved late on (noisy machine: 21–23 ms).
