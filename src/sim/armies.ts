@@ -276,7 +276,7 @@ function moveArmy(s: SimState, a: Army, step: number, zone: number, flip: boolea
         const L = a.layers[k];
         const v = L[i];
         if (v <= 0) continue;
-        if (k === KIND.ARCHER ? archerHold : meleeHold) continue;
+        if (k === KIND.ARCHER || k === KIND.ARTILLERY ? archerHold : meleeHold) continue;
         const B = next[k];
         const room = KIND_SIZE[k];
 

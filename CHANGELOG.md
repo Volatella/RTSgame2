@@ -2,6 +2,15 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.1: battle artillery, and the fallen
+- **Artillery** is a new unit type. It's a slow crew that kingdoms start recruiting once they have a capital.
+  - Each crew fires at the most crowded enemy spot within 8 tiles.
+  - The shot hits that tile and every tile round it, and the more crowded they are, the more die.
+  - Packed lines suffer; thin, spread-out ones barely notice.
+  - Crews stop and fire as soon as enemies come near rather than walking into melee, and melee troops (cavalry most of all) cut them down fast.
+- **You see artillery fire:** dark shells on a high arc, then a burst of fire and smoke where they land.
+- **Death is visible:** each fallen soldier flashes, then lies on the ground as a dark body for half a minute before fading.
+
 ## v0.10.0: free flow (no more bands)
 - **No more bands.** Each kingdom's soldiers are one free-flowing crowd, and its civilians another. There are no flags, badges, band numbers, splitting or merging.
 - **People go where they are needed.** Every couple of seconds each kingdom works out what needs people.

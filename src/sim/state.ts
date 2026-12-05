@@ -6,7 +6,7 @@
 // number). Moving, fighting and capturing all work on tiles, so the cost does
 // not grow with the head count.
 
-import { cfg, K } from './config';
+import { cfg, K, KIND } from './config';
 import { buildField } from './field';
 import { generateMap, tileOf, type MapData } from './map';
 import { seedRng, type RngState } from './rng';
@@ -428,11 +428,11 @@ export function createState(opts: NewGameOptions): SimState {
     folk.civilian = true;
     folk.share = 0;
     folk.doing = 'Civilians';
-    folk.mix = folk.mix.map((_, k) => (k === K - 1 ? 1 : 0));
+    folk.mix = folk.mix.map((_, k) => (k === KIND.WORKER ? 1 : 0));
     folk.field = buildField(map, b.x, b.y);
     folk.zone = new Float32Array(N).fill(1e9);
     for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) folk.layers[K - 1][tileOf(map, { x: b.x + dx, y: b.y + dy })] += cfg.workers.startCivilians / 25;
+      for (let dx = -2; dx <= 2; dx++) folk.layers[KIND.WORKER][tileOf(map, { x: b.x + dx, y: b.y + dy })] += cfg.workers.startCivilians / 25;
     resetBounds(folk);
     // Starting soldiers, spread on the 5x5 round the landing place, mixed by the default recipe.
     const mix = cfg.kinds.defaultMix;

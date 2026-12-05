@@ -35,6 +35,10 @@ const DPS = KINDS.map((k) => k.dps);
 const CHARGE = KINDS.map((k) => k.chargeDps);
 const RANGE = KINDS.map((k) => k.range);
 const RANGED_DPS = KINDS.map((k) => k.rangedDps);
+const SPLASH = KINDS.map((k) => k.splash);
+
+/** Artillery shots this tick, for the view: [from tile, to tile] pairs. */
+export const blasts: number[] = [];
 
 /** Soldiers per tile per side, in total and per unit type, and each side's foes per tile. */
 export function sumArmies(s: SimState): void {
@@ -192,7 +196,7 @@ export function fight(s: SimState): void {
     // Arrows.
     for (let k = 0; k < K; k++) {
       const R = RANGE[k];
-      if (R <= 0) continue;
+      if (R <= 0 || SPLASH[k] > 0) continue;
       const shooters = mineK[k];
       boxSum(foes, inRange, size, R);
       const enR = inRange;
@@ -210,6 +214,47 @@ export function fight(s: SimState): void {
             }
         }
       }
+    }
+  }
+
+  // Artillery: each crew fires at the most crowded enemy tile in range; the
+  // blast hurts every enemy within splash tiles of it, more where they crowd.
+  blasts.length = 0;
+  const CAP = cfg.army.tileCapacity;
+  for (const side of SIDES) {
+    const foes = s.foe[side];
+    const routing = s.broken[side];
+    for (let k = 0; k < K; k++) {
+      const sp = SPLASH[k];
+      if (sp <= 0) continue;
+      const R = RANGE[k];
+      const crews = s.totK[side][k];
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) {
+          const i = y * size + x;
+          const n = crews[i];
+          if (n <= 0.05 || routing[i]) continue;
+          let best = -1;
+          let bv = 1;
+          for (let yy = Math.max(0, y - R); yy <= Math.min(size - 1, y + R); yy++)
+            for (let xx = Math.max(0, x - R); xx <= Math.min(size - 1, x + R); xx++) {
+              const v = foes[yy * size + xx];
+              if (v > bv) {
+                bv = v;
+                best = yy * size + xx;
+              }
+            }
+          if (best < 0) continue;
+          const blast = (Math.min(n, CAP) * RANGED_DPS[k] * TERRAIN_ATTACK[terrain[i]] * DT) / CAP;
+          const bx = best % size;
+          const by = (best - bx) / size;
+          for (let yy = Math.max(0, by - sp); yy <= Math.min(size - 1, by + sp); yy++)
+            for (let xx = Math.max(0, bx - sp); xx <= Math.min(size - 1, bx + sp); xx++) {
+              const j = yy * size + xx;
+              if (foes[j] > 0) hitFoes(s, side, j, blast);
+            }
+          if (blasts.length < 400) blasts.push(i, best);
+        }
     }
   }
 

@@ -12,7 +12,7 @@ import { routingShare } from '../sim/morale';
 import { maxHp } from '../sim/structures';
 import { siegeDays } from '../sim/siege';
 import { BUILDINGS, has } from '../sim/crafts';
-import { deaths } from '../sim/combat';
+import { blasts, deaths } from '../sim/combat';
 import { cfg, K, KIND, KINDS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
 import { SIDES, type Army, type Side, type Siege, type SimState, type Structure, type WildBand } from '../sim/state';
@@ -127,6 +127,8 @@ export class View {
   private roadPaths: [Path2D, Path2D] | null = null;
   private arrows: Arrow[] = [];
   private flashes: Flash[] = [];
+  private shells: Arrow[] = [];
+  private bodies: { x: number; y: number; t0: number; r: boolean }[] = [];
   front: HTMLCanvasElement;
   private frontCtx: CanvasRenderingContext2D;
   private frontImg: ImageData;
@@ -384,9 +386,21 @@ export class View {
           const dd = deaths[y * size + x];
           if (dd <= 0) continue;
           const n = Math.min(3, Math.floor(dd * 1.5 + Math.random()));
-          for (let k = 0; k < n && this.flashes.length < 900; k++)
+          for (let k = 0; k < n && this.flashes.length < 1500; k++)
             this.flashes.push({ x: x + Math.random(), y: y + Math.random(), t0: now + Math.random() * 0.1 });
         }
+    // Artillery shells (every shot this tick that lands or starts on screen).
+    for (let q = 0; q < blasts.length && this.shells.length < 300; q += 2) {
+      const a = blasts[q];
+      const b = blasts[q + 1];
+      const ax = a % size;
+      const ay = (a - ax) / size;
+      const bx = b % size;
+      const by = (b - bx) / size;
+      if ((bx < vx0 || bx > vx1 || by < vy0 || by > vy1) && (ax < vx0 || ax > vx1 || ay < vy0 || ay > vy1)) continue;
+      if (Math.random() > 0.35) continue;
+      this.shells.push({ x0: ax + 0.5, y0: ay + 0.5, x1: bx + Math.random(), y1: by + Math.random(), t0: now + Math.random() * 0.1, dur: 0.7 + Math.random() * 0.3 });
+    }
     // Arrows from archer tiles toward enemies in range.
     const R = KINDS[KIND.ARCHER].range;
     for (const side of SIDES) {
@@ -1120,11 +1134,54 @@ export class View {
     }
     this.arrows.length = keep;
     ctx.stroke();
-    // Flashes: a quick bright spark, then a red speck.
+    // Shells: a dark ball on a high arc, then a burst of fire and smoke where it lands.
+    keep = 0;
+    for (const a of this.shells) {
+      const t = (time - a.t0) / a.dur;
+      if (t > 1.6) continue;
+      this.shells[keep++] = a;
+      if (t < 0) continue;
+      if (t <= 1) {
+        const len = Math.hypot(a.x1 - a.x0, a.y1 - a.y0);
+        const px = a.x0 + (a.x1 - a.x0) * t;
+        const py = a.y0 + (a.y1 - a.y0) * t - Math.sin(t * Math.PI) * len * 0.35;
+        ctx.fillStyle = '#1b1712';
+        ctx.beginPath();
+        ctx.arc(ox + px * z, oy + py * z, Math.max(1.5, z * 0.12), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const k = (t - 1) / 0.6;
+        const r = Math.max(4, z * 1.6) * (0.4 + k);
+        ctx.fillStyle = k < 0.35 ? `rgba(255,200,90,${(0.9 - k).toFixed(2)})` : `rgba(90,80,70,${(0.6 * (1 - k)).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(ox + a.x1 * z, oy + a.y1 * z, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    this.shells.length = keep;
+    // The fallen: they lie where they fell, fading over half a minute.
+    keep = 0;
+    const lie = Math.max(1, z * 0.09);
+    for (const b of this.bodies) {
+      const t = time - b.t0;
+      if (t > 30) continue;
+      this.bodies[keep++] = b;
+      if (t < 0) continue;
+      ctx.fillStyle = `rgba(70,22,16,${(0.75 * (1 - t / 30)).toFixed(2)})`;
+      const sx = ox + b.x * z;
+      const sy = oy + b.y * z;
+      if (b.r) ctx.fillRect(sx - lie * 2, sy - lie * 0.6, lie * 4, lie * 1.2);
+      else ctx.fillRect(sx - lie * 0.6, sy - lie * 2, lie * 1.2, lie * 4);
+    }
+    this.bodies.length = keep;
+    // Flashes: a quick bright spark, then a red speck, then a body.
     keep = 0;
     for (const f of this.flashes) {
       const t = time - f.t0;
-      if (t > 0.5) continue;
+      if (t > 0.5) {
+        if (this.bodies.length < 6000) this.bodies.push({ x: f.x, y: f.y, t0: time, r: (f.x * 7 + f.y * 13) % 1 < 0.5 });
+        continue;
+      }
       this.flashes[keep++] = f;
       if (t < 0) continue;
       const sx = ox + f.x * z;
@@ -1165,8 +1222,8 @@ export class View {
     const perDot = Math.max(1, visible / (z >= 5 ? 25000 : 14000), 3 / Math.max(1, z / 4));
     const d = Math.max(1.5, Math.min(4.5, z / 6));
     // Mark size per type: swordsmen square, spearmen tall, archers small, cavalry wide.
-    const shapeW = [d, d * 0.55, d * 0.75, d * 1.7, d * 0.6];
-    const shapeH = [d, d * 1.6, d * 0.75, d * 1.1, d * 0.6];
+    const shapeW = [d, d * 0.55, d * 0.75, d * 1.7, d * 0.6, d * 1.9];
+    const shapeH = [d, d * 1.6, d * 0.75, d * 1.1, d * 0.6, d * 1.3];
     const dir = new Float32Array(2);
     for (const a of s.armies) {
       if (a.x0 > a.x1) continue;
