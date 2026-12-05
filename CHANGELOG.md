@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.41: waystations
+- **Workers raise waystations** (small tents in the kingdom's colour) on roads near soldiers who are getting far from towns. A waystation counts as a place of supply and healing, so armies fighting deep in enemy land stay fed and hit harder, and their wounded heal closer to the front.
+- Each kingdom has at most 4. **Enemies who reach a waystation burn it** (you get a warning), and it smokes for a while.
+- Waystations show on the minimap as small squares. A new tip explains them.
+
 ## v0.10.40: greatest battles
 - **The chronicle (C) lists the five greatest battles** of the match, with when they were fought, how many fell, who held the field (or "raging now"), and a bar showing what each kingdom lost. Click one to fly there.
 - Finished battles in the chronicle list get the same coloured bar of losses.
