@@ -2,6 +2,26 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.3: riders, towns you can see grow, a death count
+- **Riders.** Each kingdom's cavalry now moves as its own crowd with its own jobs:
+  - riding down enemies that cross its border;
+  - raiding the richest poorly guarded enemy town (you're told when they set out);
+  - going round the ends of the front lines.
+  - Kingdoms recruit some cavalry from the start.
+- **Civilians keep away from fighting.** They don't take building or hauling jobs within 8 tiles of enemy soldiers.
+- **Towns look like towns.** Zoomed in:
+  - houses of different sizes with ridged roofs in the kingdom's colour, packed tighter as people move in;
+  - streets running out from a square, and a town hall;
+  - a wooden palisade at level 2, stone walls and towers for a city;
+  - chimneys smoke;
+  - each building looks like itself: a windmill with turning sails, striped market stalls, a smithy with a glowing forge and smoke, a barn by a tilled field, an inn with a lit window.
+  - Zoomed out, a town is a little cluster of roofed houses that grows with it, instead of an emoji in a circle.
+- **Death counter.** The top bar shows "☠ N fallen", everyone killed so far. Hover over it for each kingdom's share.
+- **Calmer battles.** The screen is less cluttered in a big battle:
+  - fewer and fainter wounded crosses (a cross is a wounded soldier walking home);
+  - fewer fallen bodies, which fade in 6 seconds;
+  - smaller artillery bursts, with fewer shells in the air.
+
 ## v0.10.2: diagonal roads, calmer screen
 - **Roads run diagonally.** Staircase steps in a road are smoothed into straight diagonal lines.
 - **More roads.** Civilians wear paths four times as fast as soldiers, tracks and roads form at lower traffic, and with two or more towns some civilians haul goods to the biggest town. Roads now grow between towns.

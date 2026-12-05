@@ -128,6 +128,8 @@ export class View {
   private arrows: Arrow[] = [];
   private flashes: Flash[] = [];
   private shells: Arrow[] = [];
+  /** Seconds, for animations drawn outside draw()'s own loops. */
+  private now = 0;
   private bodies: { x: number; y: number; t0: number; r: boolean }[] = [];
   front: HTMLCanvasElement;
   private frontCtx: CanvasRenderingContext2D;
@@ -391,7 +393,7 @@ export class View {
             this.flashes.push({ x: x + Math.random(), y: y + Math.random(), t0: now + Math.random() * 0.1 });
         }
     // Artillery shells (every shot this tick that lands or starts on screen).
-    for (let q = 0; q < blasts.length && this.shells.length < 300; q += 2) {
+    for (let q = 0; q < blasts.length && this.shells.length < 120; q += 2) {
       const a = blasts[q];
       const b = blasts[q + 1];
       const ax = a % size;
@@ -424,6 +426,7 @@ export class View {
   }
 
   draw(ctx: CanvasRenderingContext2D, cam: Camera, w: number, h: number, dpr: number, viewer: Side, selected: ReadonlySet<number>, time: number): void {
+    this.now = time;
     const s = this.s;
     const size = s.map.size;
     this.updateHeat();
@@ -764,30 +767,134 @@ export class View {
     ctx.globalAlpha = p >= 1 ? 1 : 0.7;
     if (st.kind === 'town') {
       const spread = 1 + st.level * 0.9;
-      const houses = p < 1 ? Math.max(1, Math.round(p * 6)) : Math.max(6, Math.min(90, Math.round(st.people / 25)));
-      const hw = Math.max(2, z * 0.55);
+      const now = this.now;
+      const R = spread * z;
+      // Trodden ground and a few streets running out from the square.
+      ctx.fillStyle = 'rgba(120,96,60,0.28)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, R * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      if (p >= 1) {
+        ctx.strokeStyle = 'rgba(196,170,120,0.75)';
+        ctx.lineWidth = Math.max(1, z * 0.22);
+        ctx.beginPath();
+        const streets = 2 + st.level;
+        for (let q = 0; q < streets; q++) {
+          const ang = hash01(st.id * 13 + q) * 0.6 + (q / streets) * Math.PI * 2;
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + Math.cos(ang) * R * 1.2, sy + Math.sin(ang) * R * 1.2);
+        }
+        ctx.stroke();
+      }
+      // Walls: a palisade for a town, stone with towers for a city.
+      if (p >= 1 && st.level >= 2) {
+        const wr = R * 1.22;
+        ctx.strokeStyle = st.level >= 3 ? '#a8a294' : '#7a5a32';
+        ctx.lineWidth = Math.max(1.5, z * (st.level >= 3 ? 0.35 : 0.22));
+        ctx.beginPath();
+        ctx.arc(sx, sy, wr, 0, Math.PI * 2);
+        ctx.stroke();
+        if (st.level >= 3) {
+          ctx.fillStyle = '#8f897b';
+          const tw = Math.max(3, z * 0.55);
+          for (let q = 0; q < 8; q++) {
+            const ang = (q / 8) * Math.PI * 2;
+            ctx.fillRect(sx + Math.cos(ang) * wr - tw / 2, sy + Math.sin(ang) * wr - tw / 2, tw, tw);
+          }
+        }
+      }
+      // Houses: more as people come, each its own size, roofs in the kingdom's colour with a ridge.
+      const houses = p < 1 ? Math.max(1, Math.round(p * 6)) : Math.max(6, Math.min(110, Math.round(st.people / 22)));
+      const hs = Math.max(2, z * 0.55);
+      const ridge = `rgba(0,0,0,0.25)`;
       for (let q = 0; q < houses; q++) {
-        // A spiral out from the middle, each house a little off the grid.
         const ang = q * 2.39996;
-        const rad = Math.sqrt((q + 0.5) / houses) * spread * (houses < 30 ? 0.6 + houses / 75 : 1);
+        const rad = 0.35 + Math.sqrt((q + 0.5) / houses) * spread * (houses < 30 ? 0.6 + houses / 75 : 1);
         const jx = (hash01(st.id * 97 + q) - 0.5) * 0.4;
         const jy = (hash01(st.id * 61 + q * 3) - 0.5) * 0.4;
         const hx = sx + (Math.cos(ang) * rad + jx) * z;
         const hy = sy + (Math.sin(ang) * rad + jy) * z;
+        const w = hs * (0.75 + hash01(st.id + q * 7) * 0.6);
+        const h = hs * (0.7 + hash01(st.id * 3 + q * 5) * 0.4);
         ctx.fillStyle = wall;
-        ctx.fillRect(hx - hw / 2, hy - hw / 2, hw, hw);
+        ctx.fillRect(hx - w / 2, hy - h / 2, w, h);
         ctx.fillStyle = roof;
-        ctx.fillRect(hx - hw / 2, hy - hw / 2, hw, hw * 0.55);
+        ctx.fillRect(hx - w / 2, hy - h / 2, w, h * 0.6);
+        ctx.fillStyle = ridge;
+        ctx.fillRect(hx - w / 2, hy - h / 2 + h * 0.28, w, Math.max(0.6, h * 0.08));
+        // Now and then a chimney smokes.
+        if (p >= 1 && z >= 6 && q % 9 === 0) {
+          const k = (now * 0.35 + hash01(q + st.id)) % 1;
+          ctx.fillStyle = `rgba(215,210,200,${(0.45 * (1 - k)).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(hx + w * 0.3 + k * z * 0.4, hy - h / 2 - k * z * 1.2, Math.max(1, z * (0.1 + k * 0.25)), 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
-      if (st.level >= 2 && p >= 1) {
-        // A hall in the middle.
-        ctx.fillStyle = '#e9dfc4';
-        ctx.fillRect(sx - hw * 0.8, sy - hw * 0.8, hw * 1.6, hw * 1.6);
-        ctx.fillStyle = roof;
-        ctx.fillRect(sx - hw * 0.8, sy - hw * 0.8, hw * 1.6, hw * 0.7);
+      if (p >= 1) {
+        // The square, and the town's buildings round it, each with its own look.
+        const hw = Math.max(2.5, z * 0.6);
+        ctx.fillStyle = '#d9cba6';
+        ctx.fillRect(sx - hw, sy - hw, hw * 2, hw * 2);
+        if (st.level >= 2) {
+          ctx.fillStyle = '#efe6cf';
+          ctx.fillRect(sx - hw * 0.7, sy - hw * 0.7, hw * 1.4, hw * 1.4);
+          ctx.fillStyle = roof;
+          ctx.fillRect(sx - hw * 0.7, sy - hw * 0.7, hw * 1.4, hw * 0.6);
+        }
+        const spot = (k: number) => {
+          const ang = k * 1.26 + 0.4;
+          return [sx + Math.cos(ang) * hw * 2.4, sy + Math.sin(ang) * hw * 2.4];
+        };
+        const B = Math.max(3, z * 0.75);
+        BUILDINGS.forEach((bd, k) => {
+          if (!has(st, k)) return;
+          const [bx, by] = spot(k);
+          ctx.fillStyle = bd.colour;
+          if (bd.name === 'mill') {
+            // A windmill whose sails turn.
+            ctx.fillRect(bx - B * 0.35, by - B * 0.35, B * 0.7, B * 0.7);
+            ctx.strokeStyle = '#efe6cf';
+            ctx.lineWidth = Math.max(1, z * 0.12);
+            ctx.beginPath();
+            for (let q = 0; q < 4; q++) {
+              const a = now * 1.5 + (q * Math.PI) / 2;
+              ctx.moveTo(bx, by);
+              ctx.lineTo(bx + Math.cos(a) * B * 0.9, by + Math.sin(a) * B * 0.9);
+            }
+            ctx.stroke();
+          } else if (bd.name === 'market') {
+            // Striped stall awnings.
+            for (let q = 0; q < 3; q++) {
+              ctx.fillStyle = q % 2 ? '#efe6cf' : bd.colour;
+              ctx.fillRect(bx - B * 0.6 + q * B * 0.4, by - B * 0.3, B * 0.4, B * 0.6);
+            }
+          } else if (bd.name === 'smithy') {
+            ctx.fillStyle = '#5b5752';
+            ctx.fillRect(bx - B * 0.45, by - B * 0.35, B * 0.9, B * 0.7);
+            ctx.fillStyle = '#ff9a3a';
+            ctx.fillRect(bx - B * 0.12, by - B * 0.05, B * 0.24, B * 0.2);
+            const k2 = (now * 0.5) % 1;
+            ctx.fillStyle = `rgba(90,88,85,${(0.5 * (1 - k2)).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(bx + k2 * z * 0.4, by - B * 0.4 - k2 * z * 1.4, Math.max(1, z * (0.12 + k2 * 0.3)), 0, Math.PI * 2);
+            ctx.fill();
+          } else if (bd.name === 'farmstead') {
+            // A barn by a patch of tilled field.
+            ctx.fillStyle = '#b89a52';
+            ctx.fillRect(bx - B * 0.9, by - B * 0.2, B * 0.9, B * 0.9);
+            ctx.fillStyle = '#9e3d2a';
+            ctx.fillRect(bx, by - B * 0.3, B * 0.6, B * 0.6);
+          } else {
+            // The inn: a big house with a warm lit window.
+            ctx.fillRect(bx - B * 0.55, by - B * 0.4, B * 1.1, B * 0.8);
+            ctx.fillStyle = '#ffe08a';
+            ctx.fillRect(bx - B * 0.12, by + B * 0.05, B * 0.24, B * 0.2);
+          }
+        });
       }
       ctx.globalAlpha = 1;
-      return spread * z;
+      return spread * z * 1.2;
     }
     if (st.kind === 'fort') {
       const half = (1 + st.level * 0.6) * z;
@@ -929,6 +1036,44 @@ export class View {
       return;
     }
     const r = Math.max(9, Math.min(18, z * 1.4)) * (0.85 + 0.15 * st.level);
+    if (st.kind === 'town') {
+      // A little cluster of roofed houses: more and closer packed as it grows, walled once it is a town.
+      ctx.globalAlpha = done ? 1 : 0.55;
+      const rgb = st.rebel ? [120, 120, 110] : SIDE_RGB[st.side];
+      const roof = `rgb(${rgb.join(',')})`;
+      const n = !done ? 1 : Math.min(9, 2 + st.level * 2 + Math.floor(st.people / 800));
+      const hs = r * 0.55;
+      if (done && st.level >= 2) {
+        ctx.strokeStyle = st.level >= 3 ? '#d8d2c4' : '#a07a46';
+        ctx.lineWidth = st.level >= 3 ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 1.05, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let q = 0; q < n; q++) {
+        const ang = q * 2.39996 + st.id;
+        const rad = n === 1 ? 0 : Math.sqrt((q + 0.5) / n) * r * 0.62;
+        const hx = sx + Math.cos(ang) * rad;
+        const hy = sy + Math.sin(ang) * rad;
+        const w = hs * (0.8 + hash01(st.id + q * 7) * 0.4);
+        ctx.fillStyle = '#e8dcc0';
+        ctx.fillRect(hx - w / 2, hy - w / 2, w, w);
+        ctx.fillStyle = roof;
+        ctx.fillRect(hx - w / 2, hy - w / 2, w, w * 0.55);
+        ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(hx - w / 2, hy - w / 2, w, w);
+      }
+      ctx.globalAlpha = 1;
+      if (st.rebel) {
+        ctx.font = `${Math.round(r)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(st.bandits ? '☠' : '✊', sx + r, sy - r);
+      }
+      this.structureLabel(ctx, st, sx, sy, r);
+      return;
+    }
     ctx.globalAlpha = done ? 1 : 0.55;
     ctx.fillStyle = st.rebel ? 'rgb(120,120,110)' : `rgb(${SIDE_RGB[st.side].join(',')})`;
     ctx.strokeStyle = st.rebel ? '#e8d24a' : '#111';
@@ -1172,7 +1317,7 @@ export class View {
         ctx.fill();
       } else {
         const k = (t - 1) / 0.6;
-        const r = Math.max(4, z * 1.6) * (0.4 + k);
+        const r = Math.max(3, z * 1.0) * (0.4 + k);
         ctx.fillStyle = k < 0.35 ? `rgba(255,200,90,${(0.9 - k).toFixed(2)})` : `rgba(90,80,70,${(0.6 * (1 - k)).toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(ox + a.x1 * z, oy + a.y1 * z, r, 0, Math.PI * 2);
@@ -1185,10 +1330,10 @@ export class View {
     const lie = Math.max(1, z * 0.09);
     for (const b of this.bodies) {
       const t = time - b.t0;
-      if (t > 10) continue;
+      if (t > 6) continue;
       this.bodies[keep++] = b;
       if (t < 0) continue;
-      ctx.fillStyle = `rgba(70,40,30,${(0.45 * (1 - t / 10)).toFixed(2)})`;
+      ctx.fillStyle = `rgba(70,40,30,${(0.3 * (1 - t / 6)).toFixed(2)})`;
       const sx = ox + b.x * z;
       const sy = oy + b.y * z;
       if (b.r) ctx.fillRect(sx - lie * 2, sy - lie * 0.6, lie * 4, lie * 1.2);
@@ -1201,7 +1346,7 @@ export class View {
       const t = time - f.t0;
       if (t > 0.5) {
         // Only some of the fallen stay on the ground a while.
-        if (this.bodies.length < 1500 && (f.x * 7.31 + f.y * 3.17) % 1 < 0.3) this.bodies.push({ x: f.x, y: f.y, t0: time, r: (f.x * 7 + f.y * 13) % 1 < 0.5 });
+        if (this.bodies.length < 600 && (f.x * 7.31 + f.y * 3.17) % 1 < 0.15) this.bodies.push({ x: f.x, y: f.y, t0: time, r: (f.x * 7 + f.y * 13) % 1 < 0.5 });
         continue;
       }
       this.flashes[keep++] = f;
@@ -1388,7 +1533,8 @@ export class View {
     }
 
     // The wounded, walking home to heal: small pale crosses.
-    const cw = Math.max(1, d * 0.45);
+    const cw = Math.max(0.8, d * 0.3);
+    const woundPer = perDot * 4;
     for (const side of SIDES) {
       const W = s.wounded[side];
       ctx.beginPath();
@@ -1397,7 +1543,7 @@ export class View {
           const i = y * size + x;
           const v = W[i];
           if (v <= 0) continue;
-          const want = v / perDot;
+          const want = v / woundPer;
           let n = Math.floor(want);
           if (hash01(i * 37 + side) < want - n) n++;
           for (let q = 0; q < n; q++) {
@@ -1407,8 +1553,10 @@ export class View {
             ctx.rect(sx - cw / 2, sy - cw * 1.5, cw, cw * 3);
           }
         }
+      ctx.globalAlpha = 0.55;
       ctx.fillStyle = tint(SIDE_RGB[side], 0.75);
       ctx.fill();
+      ctx.globalAlpha = 1;
     }
   }
 }

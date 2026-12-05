@@ -1,6 +1,28 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.2, diagonal roads, calmer screen)
+## Where things stand (Phase 10: v0.10.3, riders, towns, death count)
+
+0.10.3:
+- The riders crowd: `Army.riders`, found with `ai.ts ridersOf`. Recruited cavalry go into it. Its needs:
+  - riding down invaders (`pri.ridersInvaded`);
+  - a raid on the best enemy town (`flow.raidNeed`; `SideState.raidBand` and `raidSince` throttle the news);
+  - flanks of the first `flow.flankFronts` fronts;
+  - home.
+- Civilians skip non-home needs within `flow.civilianSafeRadius` of hostiles.
+- `defaultMix` has cavalry 1.
+- view.ts:
+  - `drawBuilt` for towns draws streets, palisade or stone walls, varied houses with chimney smoke, and an animated look per building, using `this.now`;
+  - `drawStructure` draws zoomed-out towns as house clusters;
+  - wounded are drawn at a quarter of the dot rate and 55% alpha;
+  - bodies are 15% of the flashes (at most 600) and last 6 s;
+  - blasts are smaller and capped at 120 shells.
+- main.ts: the "☠ fallen" top bar item sums `SideState.lost`.
+- Seed 12345: 13.0 ms per tick over 6 minutes. The user saw 36 fps with 31.8 ms ticks in a big Year 3 battle in the browser.
+- Next:
+  - the world visibly developing: farm fields round towns, building sites rising;
+  - more things that shift lines (supply wagons, morale from lost towns, weather or seasons);
+  - keep the sim under 20 ms late in the game, where the artillery scan and crowd fields cost most.
+
 
 0.10.2:
 - view.ts `drawRoads` removes stair steps.
