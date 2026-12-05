@@ -51,6 +51,10 @@ export function updateWounded(s: SimState): void {
     band ??= s.armies.find((a) => a.side === side && a.garrison) ?? null;
     let mixSum = 0;
     if (band) for (let k = 0; k < K; k++) if (k !== KIND.WORKER) mixSum += band.mix[k];
+    // The share of the wounded who are veterans (one figure per side, not per tile).
+    let before = 0;
+    if (st.woundedVets) for (let i = 0; i < N; i++) before += W[i];
+    const vf = before > 0 ? Math.min(1, (st.woundedVets ?? 0) / before) : 0;
     next.fill(0);
     let total = 0;
     for (let i = 0; i < N; i++) {
@@ -67,7 +71,7 @@ export function updateWounded(s: SimState): void {
       if (F[i] <= c.healRadius) {
         const h = w * Math.min(1, c.healPerSecond * dt);
         if (band && h > 0) {
-          rejoin(s, band, mixSum, i, h);
+          rejoin(s, band, mixSum, i, h, vf);
           w -= h;
           st.healed += h;
         }
@@ -101,17 +105,23 @@ export function updateWounded(s: SimState): void {
     }
     W.set(next);
     st.wounded = total;
+    if (st.woundedVets) st.woundedVets = vf * total;
   }
 }
 
 /** Healed soldiers rejoin a band (where the band is), by its recipe. */
-function rejoin(s: SimState, a: Army, mixSum: number, at: number, n: number): void {
+function rejoin(s: SimState, a: Army, mixSum: number, at: number, n: number, vf: number): void {
   const size = s.map.size;
   // They join the band where it stands, so it stays compact.
   const i = a.hub >= 0 ? a.hub : at;
+  // Veterans heal back as veterans; the rest by the band's recipe.
+  if (vf > 0) {
+    a.layers[KIND.VETERAN][i] += n * vf;
+    a.counts[KIND.VETERAN] += n * vf;
+  }
   for (let k = 0; k < K; k++) {
     if (k === KIND.WORKER) continue;
-    const share = mixSum > 0 ? a.mix[k] / mixSum : k === 0 ? 1 : 0;
+    const share = (mixSum > 0 ? a.mix[k] / mixSum : k === 0 ? 1 : 0) * (1 - vf);
     if (share <= 0) continue;
     a.layers[k][i] += n * share;
     a.counts[k] += n * share;

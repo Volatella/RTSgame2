@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.70: veterans come back
+- Wounded veterans who heal at a town go back to the army as veterans, not as raw recruits, so kingdoms keep more of their hardened soldiers.
+
 ## v0.10.69: veterans
 - Swordsmen and spearmen who live through hand-to-hand fighting slowly become veterans: tougher (16 health instead of 10) and harder-hitting. They show as slightly bigger gold-tinted marks in their kingdom's colour, and as ★ in the army panel. The chronicle tells when a kingdom first has 500 of them.
 

@@ -212,6 +212,8 @@ export interface SideState {
   plugSince: number;
   /** When we last told of a breakthrough (tick). */
   breakSince?: number;
+  /** How many of the wounded on the road are veterans (they heal back as veterans). */
+  woundedVets?: number;
   /** The chronicle has told of this kingdom's first veterans. */
   veterans?: boolean;
   raidArrived: number;
