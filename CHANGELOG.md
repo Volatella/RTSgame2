@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.71: veterans in the year's review
+- The message at the end of each year also counts each kingdom's veterans (★).
+
 ## v0.10.70: veterans come back
 - Wounded veterans who heal at a town go back to the army as veterans, not as raw recruits, so kingdoms keep more of their hardened soldiers.
 
