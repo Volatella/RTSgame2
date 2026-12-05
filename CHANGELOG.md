@@ -2,6 +2,11 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.13: reserves
+- **Generals keep reserves.** About a fifth of each kingdom's soldiers wait behind its busiest fronts, up to three stretches of front ("In reserve" in the needs list).
+- **Reserves shore up a breaking line.** Where a kingdom's soldiers start to run, its nearest free soldiers rush in ("Shoring up the line", a high priority). You're told: "Our line is breaking! Reserves rush in to shore it up."
+- So a collapse doesn't simply run on: fresh troops arrive to plug the hole. Fronts bend, break and get patched instead of just sliding.
+
 ## v0.10.12: varied maps
 - **Six landscapes.** Every map is now one of:
 
