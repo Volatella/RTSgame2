@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.101: weather tips
+- Two new tips in the help bar: what rain, snow, floods and fog do, and the campfires at night.
+
 ## v0.10.100: morning fog
 - On about one day in three a fog lies over the land from before dawn into the morning: the map goes pale (🌫 in the top bar), and archers and catapults can only shoot half as far at its thickest, so lines can close in without being shot to pieces. The news tells you when it is thick. Numbers in `weather` (fog…) and `sky.fogAlpha` in game.json.
 

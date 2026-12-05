@@ -1029,6 +1029,8 @@ const TIPS = [
   'Where people keep crossing a narrow river in peace, they bridge it, and armies cross there fast. In battle, bridges can burn.',
   'In winter the rivers freeze: armies cross on the ice, and a river no longer guards your border. Watch your river line when the snow comes.',
   'Far from towns soldiers go hungry and hit softer. Workers raise waystations (small tents) on busy roads out there to keep them fed; enemies burn them.',
+  'Weather matters, for everyone alike: heavy rain 🌧 or snow 🌨 slows marching and dulls arrows and catapults; a downpour floods the rivers so only bridges cross them easily; morning fog 🌫 halves how far archers can shoot.',
+  'At night armies in the field light campfires: follow the glow to see where every kingdom\'s soldiers are camped.',
 ];
 let tip = 0;
 function showTip(): void {
