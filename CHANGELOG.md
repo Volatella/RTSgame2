@@ -2,6 +2,14 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.7: smoother
+- **Fewer stutters.** Jobs that used to run on the same tick now take turns:
+  - each kingdom's soldier, cavalry and civilian "where to walk" maps;
+  - each kingdom's "walk home to heal" map;
+  - the 10-second checks (new hamlets, abandoned towns, hauntings, deserters, blight).
+
+  The slowest regular ticks went from about 50 ms to about 35 ms. The average stays about 15 ms.
+
 ## v0.10.6: a one-line top bar
 - **The top bar fits on one line again** (it had wrapped onto two since the death counter came in). Labels are now icons:
   - ⚔ soldiers, 🗺 provinces, 👥 people, ✚ wounded, ☠ fallen, ♜ capital, 🤝 alliances, and "+N/s" for recruits.

@@ -18,9 +18,10 @@ import { addWild, place } from './wild';
 export function updateSettlement(s: SimState): void {
   const c = cfg.settle;
   if (s.tick % TPS === 0) footfall(s);
-  if (s.tick % Math.round(c.checkSeconds * TPS) === 0) for (const side of SIDES) hamlet(s, side);
-  if (s.tick % Math.round(c.abandonCheckSeconds * TPS) === 0) abandon(s);
-  if (s.tick % Math.round(c.hauntCheckSeconds * TPS) === 0) haunt(s);
+  // Each job on its own offset, so they don't all land on one tick.
+  if ((s.tick + 13) % Math.round(c.checkSeconds * TPS) === 0) for (const side of SIDES) hamlet(s, side);
+  if ((s.tick + 29) % Math.round(c.abandonCheckSeconds * TPS) === 0) abandon(s);
+  if ((s.tick + 41) % Math.round(c.hauntCheckSeconds * TPS) === 0) haunt(s);
 }
 
 function footfall(s: SimState): void {

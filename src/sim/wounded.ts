@@ -9,13 +9,14 @@
 import { include } from './armies';
 import { cfg, DT, K, KIND, TERRAIN_SPEED, TPS } from './config';
 import { buildFieldMany, NEIGHBOURS } from './field';
-import { SIDES, type Army, type SimState } from './state';
+import { SIDES, type Army, type Side, type SimState } from './state';
 
 let next = new Float32Array(0);
 
 /** Rebuild each side's healing field: distance to its capital and its finished, loyal towns. */
-export function updateHealFields(s: SimState): void {
+export function updateHealFields(s: SimState, only?: Side): void {
   for (const side of SIDES) {
+    if (only !== undefined && side !== only) continue;
     const places: { x: number; y: number }[] = [s.map.bases[side]];
     // Towns, and finished forts (depots behind the fronts).
     for (const t of s.structures) if (t.side === side && (t.kind === 'town' || t.kind === 'fort') && t.progress >= 1 && !t.rebel) places.push(t);
@@ -25,7 +26,10 @@ export function updateHealFields(s: SimState): void {
 
 export function updateWounded(s: SimState): void {
   const c = cfg.wounded;
-  if (s.tick % (c.healFieldSeconds * TPS) === 0) updateHealFields(s);
+  // All sides at the start; then each side on its own tick, so no tick rebuilds all three.
+  const period = c.healFieldSeconds * TPS;
+  if (s.tick === 0) updateHealFields(s);
+  else for (const side of SIDES) if ((s.tick + side * 37) % period === 0) updateHealFields(s, side);
   const every = c.moveEveryTicks;
   if (s.tick % every !== 0) return;
   const size = s.map.size;
