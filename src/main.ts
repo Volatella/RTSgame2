@@ -7,6 +7,7 @@
 // town) and the generals carry them out. Any army can still be taken over:
 // select it and right-click.
 
+import { rulerTitle, TEMPER_TEXT } from './sim/rulers';
 import { cfg, K, KIND, TPS } from './sim/config';
 import { createState, KINGDOM_NAMES, SIDES, type Army, type Side } from './sim/state';
 import { step } from './sim/sim';
@@ -772,6 +773,10 @@ function updateHud(): void {
   let html = '';
   const host = state.armies.find((a) => a.side === me && a.garrison);
   const folk = state.armies.find((a) => a.side === me && a.civilian);
+  {
+    const r = state.sides[me].ruler;
+    if (r) html += `<div class="ruler" title="Your ruler is ${TEMPER_TEXT[r.temper]}. Rulers reign a few years; then an heir takes the throne.">👑 ${rulerTitle(r)}</div>`;
+  }
   html += `<h3>Your people</h3>`;
   if (host) {
     const r = routingShare(state, host);

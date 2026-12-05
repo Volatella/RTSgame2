@@ -173,6 +173,16 @@ In this order, one merged version each, all within the rules (headless seeded si
 6. **Save and load** (done, v0.10.18) to the browser (one slot plus autosave).
 7. **Sound.** (done, v0.10.19) Synthesised placeholder sounds (battle clash, horns at sieges, bells for new towns), with a mute button.
 
+## Rulers (autonomous overnight work, 0.10.49)
+
+Each kingdom has a named ruler (King or Queen) with a temperament that leans its generals one way. A ruler reigns for a few years, then dies, and an heir takes the throne (with a regnal number when a name comes back). The story goes in the chronicle, and the ruler shows in the side panel. Temperaments:
+- **Bold**: attacks at lower odds, marches on cities sooner, keeps fewer guards at home.
+- **Cautious**: attacks only at better odds, keeps more guards and a bigger reserve.
+- **Builder**: sends more soldiers to take provinces, and fewer on the long march.
+- **Just**: the generals as they are.
+
+The multipliers live in game.json. A narrative and flavour feature, not a new punishing mechanic.
+
 ## Varied maps (user request 2026-12-05: "make maps more varied"; built 0.10.12)
 
 - Each map is one of several landscapes:

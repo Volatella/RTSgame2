@@ -12,6 +12,7 @@ import { sumWild, updateWild } from './wild';
 import { updateStructures } from './structures';
 import { updateDepots } from './depots';
 import { updateRefugees } from './refugees';
+import { updateRulers } from './rulers';
 import { updateSettlement } from './settle';
 import { updateMilitia } from './militia';
 import { updateBlight } from './blight';
@@ -59,6 +60,7 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   updateLandscape(s);
   checkOutcome(s);
   updateDiplomacy(s);
+  updateRulers(s);
   updateChronicle(s);
   updateChampions(s);
   s.tick++;
