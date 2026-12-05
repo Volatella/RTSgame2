@@ -4,6 +4,7 @@
 
 import { cfg, seasonAt, TPS } from './config';
 import { SIDES, type SimState } from './state';
+import { chronicle } from './chronicle';
 
 /** A small, fixed hash of an integer to 0..1. */
 export function hash01(n: number): number {
@@ -47,6 +48,14 @@ export function updateWeatherNews(s: SimState): void {
   const now = weather(s.tick);
   const was = weather(s.tick - TPS);
   const x = s.map.size / 2;
+  // The first flood of each year goes into the chronicle.
+  const fa = cfg.weather.floodAt;
+  if (now.rain >= fa && was.rain < fa) {
+    const year = (t: number) => Math.floor(t / TPS / (cfg.kingdom.secondsPerSeason * 4));
+    const y = year(s.tick);
+    if (!s.chronicle.entries.some((e) => e.kind === 'weather' && year(e.tick) === y))
+      chronicle(s, 'weather', 'Floods: heavy rains swell the rivers over their banks, and for a while only the bridges cross them easily.', x, x);
+  }
   if (now.rain >= at && was.rain < at)
     for (const side of SIDES) s.events.push({ side, text: 'Heavy rain sweeps the land: bowstrings slacken, the roads turn to mud and the rivers flood (only bridges cross them easily).', x, y: x });
   if (now.snow >= at && was.snow < at)

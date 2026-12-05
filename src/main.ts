@@ -289,7 +289,8 @@ function yearReview(): void {
   // Veterans standing in each kingdom's armies (★).
   const vets = SIDES.filter((sd) => !state.sides[sd].fallen).map((sd) => [sd, state.armies.reduce((v, a) => v + (a.side === sd ? a.counts[KIND.VETERAN] : 0), 0)] as const).filter(([, v]) => v >= 1);
   const vet = vets.length ? ` Veterans: ${vets.map(([sd, v]) => `${KINGDOM_NAMES[sd]} ★${Math.round(v)}`).join(', ')}.` : '';
-  toast(`📜 Year ${n} is over: ${war}.${land ? ` Land: ${land} tiles.` : ''}${vet}`);
+  const flood = ev.some((e) => e.kind === 'weather') ? ' The rivers flooded.' : '';
+  toast(`📜 Year ${n} is over: ${war}.${land ? ` Land: ${land} tiles.` : ''}${vet}${flood}`);
 }
 
 /** A big battle just ended: a card with what each kingdom lost and who held the field. */

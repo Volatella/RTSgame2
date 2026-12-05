@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.99: floods in the chronicle
+- The first flood of each year goes into the chronicle (🌊), and the year-end summary says when the rivers flooded.
+
 ## v0.10.98: floods
 - A downpour floods the rivers: fords and river crossings are waded at about a third of their usual pace until the rain eases, while bridges stay dry, so a bridge suddenly matters. You see it on the map as swollen, muddy water spilling over the banks. Not in winter (the rivers are frozen then).
 - Numbers: `weather.floodAt` and `weather.floodSpeed` in game.json.
