@@ -170,7 +170,14 @@ Then, after Phase 9 (user, 2026-12-05): formations as autonomous abstract units 
 
 ## Later: de jure and de facto borders
 
-User (2026-12-04): "over time towns/factions should develop de jure and de facto borders." A kingdom's claim (de jure: land long held, provinces named by its towns, old borders) and its hold (de facto: what its soldiers and people control now) drift apart over time. Lost claims become reasons to fight (generals want them back, people there may rise); claims harden the longer land is held. To build after 0.6.9.
+User (2026-12-04): "over time towns/factions should develop de jure and de facto borders." A kingdom's claim (de jure: land long held, provinces named by its towns, old borders) and its hold (de facto: what its soldiers and people control now) drift apart over time. Lost claims become reasons to fight (generals want them back, people there may rise); claims harden the longer land is held.
+
+Built in 0.10.10 (first form):
+- Per-tile claims grow while a kingdom holds the land and fade slowly after it is lost.
+- Lost land is striped in the claimant's colour.
+- Generals send soldiers to win back provinces that are a fifth or more lost.
+
+Still to build: people on claimed land rising, and claims in treaties.
 
 ## Direction, 2026-12-04 evening (user requests; these change earlier decisions)
 The world should feel free-flowing and spontaneous, built up from nothing by the people in it. In build order (0.6.3 onward), before the rest of "A wilder world":

@@ -2,6 +2,12 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.10: old claims (de jure borders)
+- **Kingdoms remember their land.** The longer a kingdom holds land, the more firmly it counts it as its own (fully after about 2½ minutes). When the land is lost, the claim fades only slowly, over about 10 minutes.
+- **Lost land is striped** in the colour of the kingdom that claims it, so you can see where the borders "should" be as well as where they are.
+- **Generals want their land back.** When a fifth or more of a province is land a kingdom has lost, it sends soldiers to win it back ("Winning back …" in the needs list), ahead of taking new provinces.
+- **Hover over the land** to see which kingdom claims a province as its lost land, and how much of it.
+
 ## v0.10.9: see the shock
 - **You can see a fall shake the front.** When a town is taken or a town or fort destroyed, a ring in the winner's colour ripples out from it over the 16 tiles where soldiers lose or take heart. A darker ring in the loser's colour follows just behind it.
 

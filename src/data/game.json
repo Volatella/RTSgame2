@@ -80,6 +80,15 @@
     "flankFrom": 3,
     "flankDamage": 0.35
   },
+  "claims": {
+    "//": "De jure borders. A kingdom's claim on a tile grows while it holds it (to 1 after holdSeconds) and fades slowly once it doesn't (to 0 after fadeSeconds). Land it claims (claim >= claimedAt) that another kingdom holds is its lost land: its generals send soldiers to win back the provinces where lostShare of the tiles or more are lost (at most reclaimTargets), wanting reclaimNeed soldiers each at priority flow.pri.reclaim.",
+    "holdSeconds": 150,
+    "fadeSeconds": 600,
+    "claimedAt": 0.5,
+    "lostShare": 0.2,
+    "reclaimTargets": 2,
+    "reclaimNeed": 220
+  },
   "morale": {
     "//": "Per tile, per side, 0..1. Drops per second; below breakAt the tile routs (runs home, does not fight) until it recovers to rallyAt.",
     "breakAt": 0.25,
@@ -454,7 +463,7 @@
     "haulShare": 0.15,
     "pri": {
       "goalAttack": 95, "goalDefend": 90, "relief": 85, "invaded": 75, "siegeHold": 70, "front": 60,
-      "offense": 45, "offenseWeak": 25, "expand": 35, "guard": 10, "ridersInvaded": 80, "raid": 60, "flank": 55,
+      "offense": 45, "offenseWeak": 25, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "raid": 60, "flank": 55,
       "site": 90, "craft": 60, "settle": 50, "settleUnfounded": 75, "haul": 30, "home": 15
     }
   },

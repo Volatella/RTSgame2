@@ -36,6 +36,7 @@ export function hashState(s: SimState): string {
   let h = 0x811c9dc5;
   h = mixU32(mixU32(mixU32(h, s.seed >>> 0), s.tick), s.rng.s);
   h = mixBytes(h, s.map.terrain);
+  for (const C of s.claim) h = mixBytes(h, C);
   h = mixU32(h, s.armies.length);
   for (const a of s.armies) {
     h = mixU32(mixU32(mixU32(mixU32(h, a.id), a.side), a.share), a.mode === 'move' ? 1 : 0);

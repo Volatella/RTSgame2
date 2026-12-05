@@ -16,7 +16,7 @@ import { updateBlight } from './blight';
 import { updateCrafts } from './crafts';
 import { updateDiplomacy } from './diplomacy';
 import type { SimState } from './state';
-import { checkOutcome, cutOffLosses, updateLandscape, updateTerritory } from './world';
+import { checkOutcome, cutOffLosses, updateClaims, updateLandscape, updateTerritory } from './world';
 
 export function step(s: SimState, commands: readonly Command[] = []): void {
   s.events.length = 0;
@@ -30,7 +30,10 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   sumArmies(s);
   settleMorale(s);
   fight(s);
-  if (s.tick % cfg.territory.updateEveryTicks === 0) updateTerritory(s);
+  if (s.tick % cfg.territory.updateEveryTicks === 0) {
+    updateTerritory(s);
+    updateClaims(s);
+  }
   cutOffLosses(s);
   updateMorale(s);
   applyLosses(s);

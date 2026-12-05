@@ -1,6 +1,19 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.9, shock ripples)
+## Where things stand (Phase 10: v0.10.10, de jure claims)
+
+0.10.10 (PLAN.md "Later: de jure and de facto borders", first form):
+- `s.claim[side]` is a Float32Array per tile, included in the hash. world.ts `updateClaims` runs after `updateTerritory`:
+  - a side's claim grows `dt / holdSeconds` where it owns the tile and fades `dt / fadeSeconds` elsewhere;
+  - `RegionState.lost[side]` is the share of a province's tiles the side claims (≥ `claimedAt`) that another side owns.
+- ai.ts: for up to `reclaimTargets` provinces with `lost` ≥ `lostShare`, a "Winning back X" need (`reclaimNeed`, `pri.reclaim` 50). Seed 12345: the first reclaim needs appear around minute 5.
+- view.ts `updateLand` stripes lost land (every 5th diagonal) in the claimant's colour; the main.ts tooltip lists the claims.
+- Not built yet:
+  - people on land claimed by another kingdom growing restless (rebellions);
+  - claims shown on the minimap;
+  - peace treaties that cede claims.
+- Seed 12345: 15.2 ms per tick over 12 minutes.
+
 
 0.10.9:
 - `moraleShock` pushes `{x, y, winner, loser}` to `s.shocks` (at most 20). The shocks aren't hashed.
