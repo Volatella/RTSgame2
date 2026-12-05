@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.86: raiders change course
+- A raid party that finds its town too well guarded turns, once, for a weaker enemy town within 40 tiles instead of riding home ("Our raiders found their town too well guarded and turn for Thornmouth instead").
+
 ## v0.10.85: raids in the chronicle
 - Raids that reach their town go into the chronicle (🐎): "Riders of Bluevale raided Halstead of Duskmoor, burning its fields and carrying off 6 of its people."
 - The year review counts raids.
