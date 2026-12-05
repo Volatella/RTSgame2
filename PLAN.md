@@ -133,7 +133,7 @@ This replaces bands, flags and badges (Phases 2–9) and the settlers' camp.
 - **Recruits** appear at the kingdom's towns (more at bigger ones) and at the capital, and walk out to where they are needed. Civilians come from towns too.
 - **No capital at the start.** A kingdom starts as a crowd of civilians and a few soldiers at its landing place, with nothing built there. Its first village goes up on good land nearby, and the capital is the first town to grow rich (2,000 people and a market), as before. Until then there is no capital to attack or defend.
 - **Dots at every zoom.** Zoomed in, a dot for every soldier and civilian. Zoomed out, a fair sample of them, so you always see figures moving and dying instead of a heat map.
-- Wardens, the garrison, raids and flanking bands go away with bands. Raids and flanks come back as needs only cavalry answer (a cavalry field). Artillery comes later in Phase 10 as its own unit type.
+- Wardens, the garrison, raids and flanking bands go away with bands. Raids and flanks come back as needs only cavalry answer (a cavalry field). Riders (0.10.82): a quarter wait at the capital; 40% go raiding (one town held for 90 s, reachable without crossing a front); cavalry cut off from supply waste at a quarter of the usual rate. Artillery comes later in Phase 10 as its own unit type.
 
 Built in 0.10.8: a town taken, or a town or fort destroyed, shakes the loser's morale round it and lifts the winner's.
 
