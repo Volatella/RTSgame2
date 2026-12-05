@@ -1,6 +1,12 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.4, seasons, cleared forests)
+## Where things stand (Phase 10: v0.10.5, building sites, seasonal fields)
+
+0.10.5 (view only):
+- `drawBuilt` with `p < 1` draws a site: ground, poles, timber and stone that shrink with `1 - p`, and a crane from zoom 4 up.
+- `FIELD_RGB` per season colours the farm stripes in `updateLand`.
+- Browser (seed 12345, Year 2, 4×): 27 fps zoomed out, sim 15–18 ms per tick, no page errors.
+
 
 0.10.4:
 - `config.ts seasonAt(tick)` gives the season.

@@ -13,7 +13,7 @@ import { maxHp } from '../sim/structures';
 import { siegeDays } from '../sim/siege';
 import { BUILDINGS, has } from '../sim/crafts';
 import { blasts, deaths } from '../sim/combat';
-import { cfg, K, KIND, KINDS, TPS } from '../sim/config';
+import { cfg, K, KIND, KINDS, seasonAt, TPS } from '../sim/config';
 import { UNREACHABLE } from '../sim/field';
 import { SIDES, type Army, type Side, type Siege, type SimState, type Structure, type WildBand } from '../sim/state';
 import { kindCfg, wildCentre } from '../sim/wild';
@@ -31,6 +31,13 @@ export const SIDE_RGB: [number, number, number][] = [
   [214, 58, 44],
   [44, 104, 220],
   [150, 72, 204],
+];
+/** Farm field stripes per season: spring, summer, autumn, winter. */
+const FIELD_RGB: [number, number, number][][] = [
+  [[132, 176, 78], [112, 150, 66]],
+  [[214, 190, 92], [186, 170, 70]],
+  [[222, 178, 74], [168, 130, 70]],
+  [[128, 104, 78], [108, 88, 66]],
 ];
 /** Side colours for HTML. */
 export const SIDE_CSS = ['#ff7a6a', '#7aa8ff', '#c08aff'];
@@ -273,6 +280,7 @@ export class View {
 
   private updateLand(): void {
     const s = this.s;
+    const season = seasonAt(s.tick);
     if (this.lastLandTick >= 0 && s.tick - this.lastLandTick < 10) return;
     this.lastLandTick = s.tick;
     const size = s.map.size;
@@ -309,9 +317,12 @@ export class View {
         const x = i % size;
         const stripe = ((x + ((i - x) / size)) >> 1) & 1;
         const [r, g, b] = SIDE_RGB[s.farm[i]];
-        d[o] = stripe ? 214 : 186;
-        d[o + 1] = stripe ? 190 : 170;
-        d[o + 2] = stripe ? 92 : 70;
+        // Green shoots in spring, gold in summer and autumn, bare furrows in winter.
+        const [c0, c1] = FIELD_RGB[season];
+        const c = stripe ? c0 : c1;
+        d[o] = c[0];
+        d[o + 1] = c[1];
+        d[o + 2] = c[2];
         d[o] = d[o] * 0.85 + r * 0.15;
         d[o + 1] = d[o + 1] * 0.85 + g * 0.15;
         d[o + 2] = d[o + 2] * 0.85 + b * 0.15;
@@ -772,13 +783,53 @@ export class View {
     const wall = `rgb(${rgb.map((v) => Math.round(v * 0.45 + 60)).join(',')})`;
     const p = st.progress;
     if (p < 1) {
-      // Scaffolding: the outline of what is going up.
-      const half = (st.kind === 'town' ? 1.9 : st.kind === 'fort' ? 1.6 : 0.6) * z;
+      // A building site: staked-out ground, scaffold poles, timber and stone piled up
+      // (less as it is used), and a crane whose hook goes up and down.
+      const half = (st.kind === 'town' ? 1.9 : st.kind === 'fort' ? 1.6 : 0.8) * z;
+      ctx.fillStyle = 'rgba(150,120,80,0.35)';
+      ctx.fillRect(sx - half, sy - half, half * 2, half * 2);
       ctx.strokeStyle = 'rgba(240,220,160,0.8)';
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       ctx.strokeRect(sx - half, sy - half, half * 2, half * 2);
       ctx.setLineDash([]);
+      // Scaffold poles at the corners, rising with the work.
+      ctx.strokeStyle = '#c8a46a';
+      ctx.lineWidth = Math.max(1, z * 0.1);
+      ctx.beginPath();
+      const pole = half * (0.3 + p * 0.5);
+      for (const [cx, cy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.moveTo(sx + cx * half, sy + cy * half);
+        ctx.lineTo(sx + cx * half, sy + cy * half - pole);
+      }
+      ctx.stroke();
+      // Materials: timber logs and a stone heap outside the site, used up as it goes.
+      const left = 1 - p;
+      const lw = Math.max(2, z * 0.8) * (0.3 + left);
+      ctx.fillStyle = '#8a5a2e';
+      for (let q = 0; q < 3; q++) ctx.fillRect(sx + half + z * 0.3, sy - half + q * Math.max(1.5, z * 0.28), lw, Math.max(1, z * 0.2));
+      ctx.fillStyle = '#9c968a';
+      ctx.beginPath();
+      ctx.arc(sx - half - z * 0.6, sy + half - z * 0.4, Math.max(1.5, z * 0.5) * (0.3 + left), 0, Math.PI * 2);
+      ctx.fill();
+      if (z >= 4) {
+        // The crane.
+        const bx = sx + half * 0.6;
+        const by = sy - half * 0.6;
+        const top = by - half * 1.2;
+        ctx.strokeStyle = '#6e5330';
+        ctx.lineWidth = Math.max(1, z * 0.12);
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx, top);
+        ctx.lineTo(bx - half * 1.1, top);
+        const hook = top + (0.5 + 0.5 * Math.sin(this.now * 1.3 + st.id)) * half * 1.1;
+        ctx.moveTo(bx - half * 1.0, top);
+        ctx.lineTo(bx - half * 1.0, hook);
+        ctx.stroke();
+        ctx.fillStyle = '#9c968a';
+        ctx.fillRect(bx - half * 1.0 - z * 0.15, hook, z * 0.3, z * 0.25);
+      }
     }
     ctx.globalAlpha = p >= 1 ? 1 : 0.7;
     if (st.kind === 'town') {

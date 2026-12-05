@@ -135,6 +135,8 @@ This replaces bands, flags and badges (Phases 2–9) and the settlers' camp.
 - **Dots at every zoom.** Zoomed in, a dot for every soldier and civilian. Zoomed out, a fair sample of them, so you always see figures moving and dying instead of a heat map.
 - Wardens, the garrison, raids and flanking bands go away with bands. Raids and flanks come back as needs only cavalry answer (a cavalry field). Artillery comes later in Phase 10 as its own unit type.
 
+Built in 0.10.5: building sites show their work (poles, materials, a crane), and fields change colour with the seasons.
+
 Built in 0.10.4 (more line-shifting, a visibly developing world): seasons change marching speed, attrition and recruiting (winter is hard on armies far from home, autumn brings recruits), and towns fell the forest round them into open land.
 
 Built in 0.10.3 (user: "better visuals for towns", "total death counter"): cavalry form a third crowd per kingdom, the riders, with needs of their own: invaders, raids on rich weakly guarded towns, and the ends of fronts. Civilians avoid jobs near enemy soldiers. Towns are drawn with houses, streets, walls by level and a distinct look per building; zoomed out, they're house clusters. The top bar counts everyone fallen.
