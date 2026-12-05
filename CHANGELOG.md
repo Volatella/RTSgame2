@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.81: notes
+- HANDOFF.md: a problem found: riders sent on raids almost never reach the town they set out for (most die crossing the front). Written up for the next session. No change to the game.
+
 ## v0.10.80: a fanfare for the Guard
 - A fanfare plays when your veterans first gather as the Guard.
 

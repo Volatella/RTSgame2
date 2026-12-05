@@ -2,7 +2,7 @@
 
 ## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
 
-**Summary of the night for the user (0.10.38 → 0.10.80):**
+**Summary of the night for the user (0.10.38 → 0.10.81):**
 - War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
 - A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
 - Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69); wounded veterans heal back as veterans (0.10.70); from 300 veterans they gather as the Guard, an army of their own that the generals send to the fight most short of soldiers, marked on the map by a gold pennant (0.10.73–74); battles name the Guards that fought in them (0.10.79).
@@ -11,7 +11,10 @@
 - Fixes: soldiers no longer get stuck in lakes (0.10.42).
 - Speed: late game on seed 12345 from about 22 to about 17.5 ms per tick, with the same results (0.10.52, 0.10.53, 0.10.61, 0.10.62, 0.10.72).
 - Tried and taken out: winter quarters (0.10.58–59: no winter lull); pulling back cut-off soldiers and sealing an enemy's breach (never shipped). Both written up below.
+- Found, not fixed: riders' raids almost never reach their town (0.10.81 notes).
 - For the user to decide: all three kingdoms sit at the 10,000-soldier cap (`spawning.maxSoldiers`) from about minute 15 and none falls by minute 30 (seed 777), so wars grind on in the same places (a 'Fifth Battle of Duntor'); a higher cap or a cap that grows with land would let a winner pull ahead. Courts that move back and forth (courtMoveMargin); how strong breakthroughs and flanks should be (flow.pri.breakthrough 78, footFlank 65).
+
+0.10.81: notes only. Raids do not arrive. Seed 12345, 14 minutes: 20 'Riders set out to raid' messages, but the most of a side's cavalry ever within 6 tiles of its raid target was 17 (most raids: 0), and the riders crowds shrank to 3 / 10 / 287 by minute 14. Raising `pri.raid` 60 → 82 (above 'Riding down invaders' 80) with the raid wanting at most half the riders changed nothing (0–17 near). So the farms raids are meant to burn burn only where fronts pass. Tried with it, and taken out because raiders never arrive: `src/sim/raids.ts` (riders at the raided town carry off people to their nearest town: stealFrom 30 within 4 tiles, 0.05 a rider a second, at most 1% of the town a second, 80% arrive). Next step: find where the riders go and die (they probably cross the fronts; a raid route round the line, or only raiding towns not behind a front, may help).
 
 0.10.80: sound.ts `cueFor`: fanfare for 'gather as the Guard'. Speed notes (artillery, row spans) under the plan's Speed item.
 
