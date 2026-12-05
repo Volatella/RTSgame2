@@ -1,6 +1,6 @@
 # Handoff
 
-## Where things stand (overnight roadmap 7/7 done; then v0.10.20–22: wars on every landscape, follow camera)
+## Where things stand (overnight roadmap 7/7 done; then v0.10.20–30: wars on every landscape, follow camera, named battles and memorials, fire, bridges, what's new, time-lapse)
 
 0.10.30: time-lapse. `chronicle.maps` (optional; `MapSnap` {tick, own: Uint8Array at 1/`mapScale` resolution, towns: flat [x, y, side, level]...}) recorded every `chronicle.mapSeconds`, thinned past `maxMaps`. The UI is in chronicleUi.ts (`timelapseHtml`, `drawTimelapse`, `playTimelapse`).
 
@@ -473,6 +473,11 @@ Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type tha
 - Frame rate not measured on a real machine.
 
 ## Next session: ambitious plan
-1. **Phase 6, a wilder world** (PLAN.md): 0.6.1 wounded heal and rejoin; 0.6.2 deserters and bandits (a third, wild force fighting everyone); 0.6.3 undead from battlefields; 0.6.4 monster dens in wild places; 0.6.5 heroes; 0.6.6 a map made for settling; plus speed work.
-2. Badge clustering when zoomed out; a "kingdom" summary panel (towns, names, people, rebels).
-3. Then the commander AI (Phase 7).
+1. **Speed.** Late game is about 21–26 ms per tick (seed 12345, Node), so 4× speed cannot keep up. Profile shares: `fight` 21%, `moveArmy` 17%, `boxSum` 17% (spread over combat, morale, armies, wild), `buildFieldMany` 12%. Restricting the damage pass to army boxes gave nothing (the boxes cover most of the map late on). Better ideas:
+   - keep per-row "anything here" masks and skip empty rows in fight and morale;
+   - share the radius-1 sums between fight and morale (boxSum is linear: the foe sum is the sum of enemy tot sums);
+   - think in a Web Worker so drawing never waits.
+2. **Bridges along the crossing.** Build them in the travel direction (a clean line across) instead of a blob; burn bridges in war; waystations (depots) along roads extending supply (PLAN Direction 7).
+3. **Fronts that bend** (PLAN Phase 9 leftovers): salients, breakthroughs, flanking marches by the generals.
+4. **Plague or famine** as per-tile or per-town rules (ask the user first: it is a new punishing mechanic).
+5. **Heraldry and an art pass**, only when the user asks for art.
