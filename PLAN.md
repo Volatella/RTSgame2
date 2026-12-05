@@ -135,6 +135,8 @@ This replaces bands, flags and badges (Phases 2–9) and the settlers' camp.
 - **Dots at every zoom.** Zoomed in, a dot for every soldier and civilian. Zoomed out, a fair sample of them, so you always see figures moving and dying instead of a heat map.
 - Wardens, the garrison, raids and flanking bands go away with bands. Raids and flanks come back as needs only cavalry answer (a cavalry field). Artillery comes later in Phase 10 as its own unit type.
 
+Built in 0.10.8: a town taken, or a town or fort destroyed, shakes the loser's morale round it and lifts the winner's.
+
 Built in 0.10.5: building sites show their work (poles, materials, a crane), and fields change colour with the seasons.
 
 Built in 0.10.4 (more line-shifting, a visibly developing world): seasons change marching speed, attrition and recruiting (winter is hard on armies far from home, autumn brings recruits), and towns fell the forest round them into open land.

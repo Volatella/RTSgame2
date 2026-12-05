@@ -184,3 +184,27 @@ export function routingShare(s: SimState, a: { side: Side; x0: number; x1: numbe
     }
   return r / a.count;
 }
+
+/**
+ * A place has fallen: the loser's soldiers round it lose heart and the
+ * winner's take heart, most at the place and less further out.
+ */
+export function moraleShock(s: SimState, x: number, y: number, level: number, loser: Side, winner: Side): void {
+  const c = cfg.morale;
+  const size = s.map.size;
+  const R = c.fallRadius;
+  const k = 1 + c.fallPerLevel * Math.max(0, level - 1);
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  const lm = s.morale[loser];
+  const wm = s.morale[winner];
+  for (let yy = Math.max(0, cy - R); yy <= Math.min(size - 1, cy + R); yy++)
+    for (let xx = Math.max(0, cx - R); xx <= Math.min(size - 1, cx + R); xx++) {
+      const d = Math.hypot(xx - cx, yy - cy);
+      if (d > R) continue;
+      const f = (1 - d / R) * k;
+      const i = yy * size + xx;
+      lm[i] = Math.max(0, lm[i] - c.fallHit * f);
+      if (winner !== loser) wm[i] = Math.min(1, wm[i] + c.fallRally * f);
+    }
+}
