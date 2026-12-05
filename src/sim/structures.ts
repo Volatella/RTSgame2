@@ -22,7 +22,7 @@ import { bonus } from './crafts';
 import { cfg, DT, KIND, T, TPS } from './config';
 import { KIND_WORDS, passable, tileOf } from './map';
 import { nextFloat } from './rng';
-import { SIDES, type Side, type SimState, type Structure, type StructureKind } from './state';
+import { KINGDOM_NAMES, SIDES, type Side, type SimState, type Structure, type StructureKind } from './state';
 
 /** Per tile, the level (1..3) of the best finished fort of each side covering it; 0 none. Rebuilt with territory. */
 export let fortCover: Uint8Array[] = SIDES.map(() => new Uint8Array(0));
@@ -234,13 +234,41 @@ function rebellions(s: SimState, supplied: (side: Side, i: number) => boolean): 
   const r = cfg.rebellion;
   if (!s.rebellion || s.tick === 0 || s.tick % (r.checkEverySeconds * TPS) !== 0) return;
   for (const st of s.structures) {
-    if (st.kind !== 'town' || st.rebel || st.progress < 1 || st.people < r.minPeople) continue;
+    if (st.kind !== 'town' || st.rebel || st.progress < 1) continue;
     const home = s.map.bases[st.side];
     let guards = 0;
     const size = s.map.size;
     for (let y = Math.max(0, Math.floor(st.y) - 4); y <= Math.min(size - 1, Math.floor(st.y) + 4); y++)
       for (let x = Math.max(0, Math.floor(st.x) - 4); x <= Math.min(size - 1, Math.floor(st.x) + 4); x++) guards += s.tot[st.side][y * size + x];
+    // Old claims: on land another kingdom claims more strongly, the people may go over to it.
+    const cl = cfg.claims;
+    const ti = tileOf(s.map, st);
+    const ownClaim = s.claim[st.side][ti];
+    let claimant: Side | -1 = -1;
+    let pull = 0;
+    for (const o of SIDES)
+      if (o !== st.side && s.claim[o][ti] >= cl.claimedAt && s.claim[o][ti] - ownClaim > pull) {
+        claimant = o;
+        pull = s.claim[o][ti] - ownClaim;
+      }
+    if (claimant >= 0) {
+      const odds = cl.defectChance * pull * (guards >= r.guardedSoldiers ? r.guardedFactor : 1);
+      if (nextFloat(s.rng) < odds) {
+        const from = st.side as Side;
+        const to = claimant as Side;
+        const nm = st.name || 'a town';
+        s.events.push({ side: from, text: `The people of ${nm} remember they were ${KINGDOM_NAMES[to]}'s, and have gone over to them!`, x: st.x, y: st.y });
+        s.events.push({ side: to, text: `${nm}, once ours, has come back to us of its own will!`, x: st.x, y: st.y });
+        for (const o of SIDES) if (o !== from && o !== to) s.events.push({ side: o, text: `${nm} has gone over from ${KINGDOM_NAMES[from]} to ${KINGDOM_NAMES[to]}.`, x: st.x, y: st.y });
+        st.side = to;
+        st.siege = null;
+        st.hp = maxHp(st);
+        continue;
+      }
+    }
+    if (st.people < r.minPeople) continue;
     let chance = r.chance * (st.people / r.chancePeople) * (1 + Math.hypot(st.x - home.x, st.y - home.y) * r.distanceFactor);
+    if (claimant >= 0) chance *= cl.restlessFactor;
     if (guards >= r.guardedSoldiers) chance *= r.guardedFactor;
     if (!supplied(st.side, tileOf(s.map, st))) chance *= r.cutOffFactor;
     if (nextFloat(s.rng) >= chance) continue;

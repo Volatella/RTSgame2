@@ -1,6 +1,13 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.10, de jure claims)
+## Where things stand (Phase 10: v0.10.11, towns defect to claimants)
+
+0.10.11:
+- structures.ts `rebellions`: for every finished, non-rebel town (any size), the claimant with the largest `claim − own claim` at the town tile (claim ≥ `claimedAt`) wins it over with odds `defectChance × pull` (× `guardedFactor` if guarded). The town switches side, its siege is cleared and its hp restored.
+- Ordinary rebellions still need `minPeople`, and are `restlessFactor` × likelier on claimed land.
+- `holdSeconds` is now 400 and `fadeSeconds` 900.
+- Seed 12345: only one town was captured in 14 minutes, so no defection happened. Defections will be as rare as captures.
+
 
 0.10.10 (PLAN.md "Later: de jure and de facto borders", first form):
 - `s.claim[side]` is a Float32Array per tile, included in the hash. world.ts `updateClaims` runs after `updateTerritory`:
