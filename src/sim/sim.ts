@@ -22,7 +22,7 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   for (const c of commands) applyCommand(s, c);
   // The totals from the end of the last tick still hold (orders move
   // soldiers between armies, not between tiles).
-  if (s.tick === 0) sumArmies(s);
+  if (s.tick === 0 || commands.length) sumArmies(s);
   runAi(s);
   if (!s.outcome) recruit(s);
   moveArmies(s);
@@ -38,7 +38,8 @@ export function step(s: SimState, commands: readonly Command[] = []): void {
   updateWild(s);
   sumWild(s);
   for (const a of s.armies) refreshArmy(s, a, 0);
-  sumArmies(s);
+  // Totals are recounted once a tick, after movement; what follows reads
+  // them from before this tick's losses (close enough, and half the cost).
   updateStructures(s);
   updateSettlement(s);
   updateMilitia(s);

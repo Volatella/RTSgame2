@@ -1,6 +1,20 @@
 # Handoff
 
-## Where things stand (Phase 8: v0.8.2, wardens and blight)
+## Where things stand (v0.8.3, faster)
+
+0.8.3, speed:
+- armies.ts `moveArmies`: a coarse 8×8 presence grid per side. Bands with no foe within a cell move only on ticks where (tick + id) is even, with a double step; moves are clamped to the soldiers on the tile.
+- grid.ts `boxSum`: works only on the occupied rectangle; the vertical pass goes row by row.
+- combat.ts exports `nearFoes`, which morale reuses.
+- sim.ts: `sumArmies` runs once a tick, after movement. The end-of-tick recount is gone, so later systems read totals from before this tick's losses.
+- Bench (3 × 10k soldiers): 14.8 → 11.0 ms per tick. Full game, seed 12345, minute 12–13: 37 → about 27–31 ms in tsx. About 11% of the tsx profile is ESM getter overhead that the browser doesn't have.
+
+Next (user, 2026-12-05):
+- Capitals much later: settlers spread out, towns trade and grow, and only a rich city becomes the capital.
+- Troops replenish only from towns: bands far past the border refill slowly.
+- Then Phase 9, the war game.
+
+## v0.8.2 (wardens and blight)
 
 0.8.2:
 - Wardens: `Army.warden` (`cfg.wardens`). ai.ts step 1c creates and sizes them (recruit share 2 until full). Wild threats go to the nearest warden; otherwise wardens patrol. The field armies' threat loop skips wild groups the wardens can handle. wild.ts `wildFight` gives wardens `vsWild` damage. Names: "Wardens N" in main.ts, a 🏹 badge in view.ts.
