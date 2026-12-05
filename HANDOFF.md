@@ -543,6 +543,6 @@ Phases 1–4 plus Phase 5: many small bands, worker bands (a fifth unit type tha
    - the archer-range sum in armies.ts could use the same trick if a radius-R tot sum is ever needed elsewhere;
    - think in a Web Worker so drawing never waits.
 2. **Logistics:** bridges (0.10.31, burning 0.10.33) and waystations (0.10.41) are done. Next: should the AI march armies along roads (the march cost already favours roads)? Should waystations also send recruits forward?
-3. **Fronts that bend** (PLAN Phase 9 leftovers): breakthroughs are in (0.10.54); next, flanking marches by the foot soldiers (riders already turn flanks) and pulling back from a salient that gets cut off.
+3. **Fronts that bend** (PLAN Phase 9 leftovers): breakthroughs are in (0.10.54); next, flanking marches by the foot soldiers (riders already turn flanks). Pulling back cut-off soldiers was tried after 0.10.62 and dropped: on seed 12345 the soldiers out of supply (up to ~900 at minute 13) are mostly a campaign marching through enemy land, and a 'Falling back' need at the nearest supplied tile was already full of soldiers standing there (have 1,500 of 500 wanted), so it pulled no one back. Free flow cannot single out the soldiers in a pocket; it would need per-tile flow targets (a second field for out-of-supply tiles).
 4. **Plague or famine** as per-tile or per-town rules (ask the user first: it is a new punishing mechanic).
 5. **Heraldry and an art pass**, only when the user asks for art.
