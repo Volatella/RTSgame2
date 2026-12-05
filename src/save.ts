@@ -4,6 +4,7 @@
 // localStorage so the menu can show it without opening the database.
 
 import type { Side, SimState } from './sim/index';
+import { K } from './sim/config';
 
 export type Slot = 'manual' | 'auto';
 
@@ -58,6 +59,13 @@ export async function loadGame(slot: Slot): Promise<SaveRecord | null> {
     rec.state.events = [];
     rec.state.cleared = [];
     rec.state.shocks = [];
+    // Saves from before a unit type was added: give each army an empty layer for it.
+    const N = rec.state.map.size * rec.state.map.size;
+    for (const a of rec.state.armies) {
+      while (a.layers.length < K) a.layers.push(new Float32Array(N));
+      while (a.counts.length < K) a.counts.push(0);
+      while (a.mix.length < K) a.mix.push(0);
+    }
   }
   return rec;
 }
