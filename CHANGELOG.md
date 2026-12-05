@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.32: battles on the minimap
+- **The minimap shows where the fighting is:** a pulsing gold ring marks the battle being fought right now, and small dark crosses mark old battlefields (the same ones that have memorial stones). Click the minimap to jump there.
+
 ## v0.10.31: straighter bridges
 - **Bridges are now built as a line across the river**, plank by plank from the bank, instead of a wide wooden patch where crowds had milled about.
 
