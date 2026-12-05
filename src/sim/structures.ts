@@ -17,6 +17,7 @@
 //    follow. Traffic fades; roads stay.
 
 import { siegeFell, wallTake } from './siege';
+import { moraleShock } from './morale';
 import { bonus } from './crafts';
 import { cfg, DT, KIND, T, TPS } from './config';
 import { KIND_WORDS, passable, tileOf } from './map';
@@ -166,7 +167,8 @@ export function updateStructures(s: SimState): void {
         const taker = strongestFoe(s, st);
         siegeFell(s, st, taker);
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was taken by the enemy!`, x: st.x, y: st.y });
-        s.events.push({ side: taker, text: `You took an enemy ${structureName(st)}.`, x: st.x, y: st.y });
+        s.events.push({ side: taker, text: `You took an enemy ${structureName(st)}. Our soldiers nearby take heart; theirs waver.`, x: st.x, y: st.y });
+        moraleShock(s, st.x, st.y, st.level, st.side as Side, taker);
         st.side = taker;
         st.people *= cfg.rebellion.keepPeople;
         st.hp = maxHp(st) * 0.25;
@@ -176,6 +178,7 @@ export function updateStructures(s: SimState): void {
         s.events.push({ side: st.side, text: `Your ${structureName(st)} was destroyed!`, x: st.x, y: st.y });
         const by = strongestFoe(s, st);
         s.events.push({ side: by, text: `You destroyed an enemy ${structureName(st)}.`, x: st.x, y: st.y });
+        if (st.kind !== 'tower' && st.side >= 0) moraleShock(s, st.x, st.y, st.level, st.side as Side, by);
       }
     } else if (st.progress >= 1 && theirs <= 1) st.hp = Math.min(full, st.hp + c.regenPerSecond * DT);
   }

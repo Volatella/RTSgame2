@@ -2,6 +2,14 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.8: a fallen town shakes the front
+- **Losing a town hurts morale.** When a town is taken, or a town or fort destroyed:
+  - the losing kingdom's soldiers within 16 tiles lose heart (most right at the place, less further out);
+  - the winner's soldiers there take heart;
+  - bigger places hit harder.
+
+  Shaken soldiers break and run sooner, so one capture can make a whole stretch of the front give way. That's one more thing that moves the lines.
+
 ## v0.10.7: smoother
 - **Fewer stutters.** Jobs that used to run on the same tick now take turns:
   - each kingdom's soldier, cavalry and civilian "where to walk" maps;

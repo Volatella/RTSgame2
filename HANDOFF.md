@@ -1,6 +1,14 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.7, smoother ticks)
+## Where things stand (Phase 10: v0.10.8, morale shock on a fall)
+
+0.10.8:
+- morale.ts `moraleShock(s, x, y, level, loser, winner)`:
+  - the loser loses `fallHit × (1 − d/R) × (1 + fallPerLevel × (level − 1))` morale per tile within `fallRadius`;
+  - the winner gains `fallRally` × the same falloff.
+- Called from structures.ts when a town is taken, or a town or fort is destroyed (not towers).
+- Seed 12345: 17.2 ms per tick over 10 minutes. Runs differ: the earlier 12-minute run was 15 ms.
+
 
 0.10.7:
 - ai.ts `runAi`: `think` builds the soldiers' field. The riders' and civilians' fields are rebuilt `RIDERS_AT` (2) and `FOLK_AT` (4) ticks later from `st.needs`. `radius` is a module function now.
