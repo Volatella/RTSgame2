@@ -80,3 +80,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font: 
 #end .endrow { display: flex; gap: 14px; text-align: left; margin-top: 8px; }
 #end .endrow .tlside .muted { display: none; }
 #end .endrow .endlist { flex: 1; max-height: 240px; margin-top: 10px; }
+#report { position: fixed; top: 72px; left: 10px; width: 260px; background: rgba(20,18,14,0.92); border: 1px solid #8a7550; border-radius: 6px; padding: 8px 10px; cursor: pointer; font-size: 13px; animation: rin 0.4s ease-out; }
+#report .rhead { font-weight: bold; color: #f0dca8; margin-bottom: 2px; }
+#report .rrow { display: grid; grid-template-columns: 80px 1fr 52px; gap: 6px; align-items: center; margin-top: 4px; }
+#report .rrow span:last-child { text-align: right; }
+#report .rbar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; display: block; }
+#report .rbar span { display: block; height: 100%; }
+#report .rheld { margin-top: 6px; }
+@keyframes rin { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }

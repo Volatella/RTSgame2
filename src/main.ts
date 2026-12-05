@@ -20,6 +20,7 @@ import { cueFor, Sound } from './sound';
 import { loadGame, saveGame, saveInfo, type Slot } from './save';
 import { championTitle } from './sim/champions';
 import { chartsHtml, drawCharts, drawTimelapse, entriesHtml, playTimelapse, summaryLine, timelapseHtml, timelapsePlaying } from './chronicleUi';
+import type { ChronicleEntry } from './sim/chronicle';
 import pkg from '../package.json';
 import { showNews } from './news';
 
@@ -285,8 +286,44 @@ function yearReview(): void {
   toast(`📜 Year ${n} is over: ${war}.${land ? ` Land: ${land} tiles.` : ''}`);
 }
 
+/** A big battle just ended: a card with what each kingdom lost and who held the field. */
+let reportEl: HTMLDivElement | null = null;
+let reportTimer = 0;
+function battleReports(): void {
+  for (let n = state.chronicle.entries.length - 1, seen = 0; n >= 0 && seen < 20; n--, seen++) {
+    const e = state.chronicle.entries[n];
+    if (e.kind !== 'battle' || e.endedAt !== state.tick || !e.losses || (e.dead ?? 0) < cfg.chronicle.memorialDeaths) continue;
+    showReport(e);
+  }
+}
+function showReport(e: ChronicleEntry): void {
+  reportEl?.remove();
+  const losses = e.losses ?? [];
+  const most = Math.max(1, ...losses);
+  const rows = SIDES.filter((sd) => (losses[sd] ?? 0) > 0)
+    .sort((a, b) => losses[b] - losses[a])
+    .map((sd) => `<div class="rrow"><span style="color:${SIDE_CSS[sd]}">${KINGDOM_NAMES[sd]}</span><span class="rbar"><span style="width:${Math.round((100 * losses[sd]) / most)}%;background:${SIDE_CSS[sd]}"></span></span><span>${Math.round(losses[sd]).toLocaleString()}</span></div>`)
+    .join('');
+  const held = e.held !== undefined && e.held >= 0 ? `<div class="rheld"><span style="color:${SIDE_CSS[e.held]}">${KINGDOM_NAMES[e.held]}</span> held the field${e.held === me ? ' 🎉' : ''}</div>` : '<div class="rheld">No one holds the field.</div>';
+  const d = document.createElement('div');
+  d.id = 'report';
+  d.title = 'Click to look';
+  d.innerHTML = `<div class="rhead">⚔ ${e.name || 'A battle in the wilds'}</div><div class="muted">${calendar(e.tick) === calendar(e.endedAt ?? state.tick) ? calendar(e.tick) : `${calendar(e.tick)} to ${calendar(e.endedAt ?? state.tick)}`} · ${Math.round(e.dead ?? 0).toLocaleString()} fell</div>${rows}${held}`;
+  d.onclick = () => {
+    cam.x = e.x;
+    cam.y = e.y;
+    cam.zoom = Math.max(cam.zoom, 5);
+    d.remove();
+  };
+  document.body.appendChild(d);
+  reportEl = d;
+  clearTimeout(reportTimer);
+  reportTimer = window.setTimeout(() => d.remove(), cfg.chronicle.reportSeconds * 1000);
+}
+
 function afterTick(): void {
   yearReview();
+  battleReports();
   for (const e of state.events)
     if (e.side === me) {
       toast(e.text, e);

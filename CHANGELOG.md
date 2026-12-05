@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.39: battle reports
+- **When a big battle ends, a report card appears** at the top left: its name, when it was fought, how many soldiers each kingdom lost (with bars) and who held the field. Click the card to fly to the battlefield.
+- The chronicle remembers who held the field too: "The Battle of Kelholt: 1.9k fell. Bluevale held the field."
+
 ## v0.10.38: bridges in the chronicle
 - Bridges get their own 🌉 mark in the chronicle, so you can pick them out among the towns. Click one to fly there.
 
