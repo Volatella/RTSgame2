@@ -2,6 +2,13 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.5: building sites, fields through the year
+- **Building sites look like work in progress.** A new town, fort or tower starts as staked-out ground with:
+  - scaffold poles that rise as the work goes on;
+  - piles of timber and stone beside it that shrink as they're used;
+  - zoomed in, a crane lifting stones.
+- **Fields change with the seasons.** Farmland is green in spring, golden in summer and autumn, and bare brown furrows in winter.
+
 ## v0.10.4: seasons, cleared forests
 - **Seasons matter.** The calendar in the top bar now changes the war:
   - **Winter**: armies march 30% slower, soldiers far from home waste away 2.5 times as fast, recruits come 25% slower, and the land frosts over.
