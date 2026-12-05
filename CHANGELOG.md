@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.35: new tips
+- The tips at the bottom of the screen now cover the follow camera (F), the chronicle (C), memorials and champions, and bridges. The controls line lists F and C too.
+
 ## v0.10.34: the year in review
 - **As each year ends, a note sums it up:** how many battles were fought, how many towns were taken or burnt (or "a year of peace"), and how much land each kingdom gained or lost.
 
