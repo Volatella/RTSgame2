@@ -2195,6 +2195,30 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, view: View, s: SimSta
     ctx.fillStyle = SIDE_CSS[d.side];
     ctx.fillRect((d.x + 0.5) * k - 1.5, (d.y + 0.5) * k - 1.5, 3, 3);
   }
+  // Breakthroughs and flanking marches: small arrows in the kingdom's colour.
+  for (const side of SIDES)
+    for (const n of s.sides[side].needs) {
+      if (!n.from) continue;
+      const x0 = n.from.x * k;
+      const y0 = n.from.y * k;
+      const x1 = n.x * k;
+      const y1 = n.y * k;
+      const ang = Math.atan2(y1 - y0, x1 - x0);
+      ctx.strokeStyle = SIDE_CSS[side];
+      ctx.fillStyle = SIDE_CSS[side];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      if (n.via) ctx.quadraticCurveTo(n.via.x * k, n.via.y * k, x1, y1);
+      else ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x1 + Math.cos(ang) * 2, y1 + Math.sin(ang) * 2);
+      ctx.lineTo(x1 - 4 * Math.cos(ang - 0.6), y1 - 4 * Math.sin(ang - 0.6));
+      ctx.lineTo(x1 - 4 * Math.cos(ang + 0.6), y1 - 4 * Math.sin(ang + 0.6));
+      ctx.closePath();
+      ctx.fill();
+    }
   // Fighting now: a pulsing ring.
   const b = s.chronicle.battle;
   if (b && s.tick - b.last < cfg.chronicle.battleGapSeconds * TPS) {
