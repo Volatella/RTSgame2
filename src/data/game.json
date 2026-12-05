@@ -679,6 +679,14 @@
     "healFieldSeconds": 10,
     "moveEveryTicks": 2
   },
+  "refugees": {
+    "//": "When a town falls, `share` of the people it loses (taken: the 1 - rebellion.keepPeople who leave; burnt: all) flee, if at least minPeople. They walk down their kingdom's supply field at `speed` (times terrain speed), moving every moveEveryTicks, and join the nearest town of theirs on reaching a place of supply (within arriveRadius).",
+    "share": 0.8,
+    "minPeople": 20,
+    "speed": 0.8,
+    "arriveRadius": 2,
+    "moveEveryTicks": 2
+  },
   "wild": {
     "maxBands": 8,
     "tileCapacity": 40,

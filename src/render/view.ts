@@ -2011,6 +2011,34 @@ export class View {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+
+    // Refugees on the road from a fallen town: little round dots, pale, in a column.
+    if (s.refugees) {
+      const rr = Math.max(0.7, d * 0.35);
+      const per = perDot * 3;
+      for (const side of SIDES) {
+        if (!s.sides[side].fleeing) continue;
+        const R = s.refugees[side];
+        ctx.beginPath();
+        for (let y = vy0; y <= vy1; y++)
+          for (let x = vx0; x <= vx1; x++) {
+            const i = y * size + x;
+            const v = R[i];
+            if (v <= 0) continue;
+            const want = v / per;
+            let n = Math.floor(want);
+            if (hash01(i * 41 + side) < want - n) n++;
+            for (let q = 0; q < Math.min(n, 12); q++) {
+              const sx = ox + (x + hash01(i * 19 + q * 5 + side)) * z;
+              const sy = oy + (y + hash01(i * 29 + q * 13 + side)) * z;
+              ctx.moveTo(sx + rr, sy);
+              ctx.arc(sx, sy, rr, 0, Math.PI * 2);
+            }
+          }
+        ctx.fillStyle = tint(SIDE_RGB[side], 0.55);
+        ctx.fill();
+      }
+    }
   }
 }
 
