@@ -339,6 +339,26 @@ export class View {
         d[o + 2] = d[o + 2] * (1 - k) + 62 * k;
         d[o + 3] = Math.max(d[o + 3], 210 * Math.min(1, bl));
       }
+      if (side >= 0) {
+        // Lost land: claimed of old by another kingdom, striped in its colour.
+        let cs = -1;
+        let cv = cfg.claims.claimedAt;
+        for (const sd of SIDES) if (sd !== side && s.claim[sd][i] >= cv) {
+          cs = sd;
+          cv = s.claim[sd][i];
+        }
+        if (cs >= 0) {
+          const x = i % size;
+          const y = (i - x) / size;
+          if ((x + y) % 5 === 0) {
+            const [r, g, b] = SIDE_RGB[cs];
+            d[o] = d[o] * 0.4 + r * 0.6;
+            d[o + 1] = d[o + 1] * 0.4 + g * 0.6;
+            d[o + 2] = d[o + 2] * 0.4 + b * 0.6;
+            d[o + 3] = Math.max(d[o + 3], 170);
+          }
+        }
+      }
       if (edgeR[i]) {
         // Province borders: a faint dark line, barely there.
         if (d[o + 3] === 0) {

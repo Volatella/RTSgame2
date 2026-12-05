@@ -395,3 +395,34 @@ export function updateLandscape(s: SimState): void {
     }
   }
 }
+
+/**
+ * De jure borders: each side's claim grows on the land it holds and fades
+ * slowly where it doesn't. Also works out, per province, the share of its
+ * tiles each side claims but another holds (its lost land).
+ */
+export function updateClaims(s: SimState): void {
+  const c = cfg.claims;
+  const dt = cfg.territory.updateEveryTicks / TPS;
+  const up = dt / c.holdSeconds;
+  const down = dt / c.fadeSeconds;
+  const own = s.owner;
+  const reg = s.map.region;
+  const N = own.length;
+  for (const r of s.regions) for (const sd of SIDES) r.lost[sd] = 0;
+  for (const sd of SIDES) {
+    const C = s.claim[sd];
+    for (let i = 0; i < N; i++) {
+      const o = own[i];
+      if (o === sd) C[i] = Math.min(1, C[i] + up);
+      else if (C[i] > 0) {
+        C[i] = Math.max(0, C[i] - down);
+        if (o >= 0 && C[i] >= c.claimedAt && reg[i] >= 0) s.regions[reg[i]].lost[sd]++;
+      }
+    }
+  }
+  s.regions.forEach((r, k) => {
+    const n = s.map.regions[k].tiles || 1;
+    for (const sd of SIDES) r.lost[sd] /= n;
+  });
+}

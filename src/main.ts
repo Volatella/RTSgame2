@@ -652,7 +652,10 @@ function updateHover(): void {
   hover.style.top = `${mouseY + 16}px`;
   hover.innerHTML =
     `<b>${r.name || 'Unsettled land'}</b><br>🌾 ${dots(r.food)} ⛏ ${dots(r.ore)} 🌲 ${dots(r.timber)}` +
-    `<br>${SIDES.map((sd) => `<span style="color:${SIDE_CSS[sd]}">${Math.round(h[sd] * 100)}%</span>`).join(' · ')} held`;
+    `<br>${SIDES.map((sd) => `<span style="color:${SIDE_CSS[sd]}">${Math.round(h[sd] * 100)}%</span>`).join(' · ')} held` +
+    SIDES.filter((sd) => state.regions[k].lost[sd] >= 0.05)
+      .map((sd) => `<br><span style="color:${SIDE_CSS[sd]}">${KINGDOM_NAMES[sd]}</span> claims ${Math.round(state.regions[k].lost[sd] * 100)}% of it as its own lost land`)
+      .join('');
 }
 
 panel.addEventListener('click', (e) => {

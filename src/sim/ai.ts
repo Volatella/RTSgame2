@@ -212,6 +212,14 @@ function think(s: SimState, side: Side): void {
       .sort((a, b) => near(a.m) - near(b.m))
       .slice(0, f.expandTargets);
     for (const { m } of prov) add(m.tx, m.ty, f.expandNeed, pr.expand, `Taking ${m.name || 'a province'}`, false);
+    // Our old land that another kingdom holds now: win it back.
+    const cl = cfg.claims;
+    const lost = s.regions
+      .map((r, k) => ({ r, m: s.map.regions[k] }))
+      .filter(({ r }) => r.lost[side] >= cl.lostShare)
+      .sort((a, b) => b.r.lost[side] - a.r.lost[side])
+      .slice(0, cl.reclaimTargets);
+    for (const { m } of lost) add(m.tx, m.ty, cl.reclaimNeed, pr.reclaim, `Winning back ${m.name || 'our land'}`, false);
   }
   // Guarding our places: whoever is not needed elsewhere.
   const guard = (st.alive * f.guardShare) / homes.length;

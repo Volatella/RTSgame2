@@ -253,6 +253,8 @@ export interface SideState {
 export interface RegionState {
   /** Share of the region's tiles each side holds, joined to its capital (0..1). */
   held: number[];
+  /** Share of the region's tiles each side claims (de jure) but another side holds. */
+  lost: number[];
 }
 
 export interface Alliance {
@@ -285,6 +287,8 @@ export interface SimState {
   foe: Float32Array[];
   /** Territory owner per tile: -1 nobody, else the side. */
   owner: Int8Array;
+  /** De jure claims per side per tile (0..1): grows while held, fades slowly once lost. */
+  claim: Float32Array[];
   /** 1 where a side's soldiers are in supply (per side). */
   supplied: Uint8Array[];
   /** How dug in each side is on each tile (0..1). */
@@ -392,11 +396,12 @@ export function createState(opts: NewGameOptions): SimState {
     armies: [],
     nextArmyId: 1,
     sides: per((sd) => side(ai[sd] ?? true)),
-    regions: map.regions.map(() => ({ held: per(() => 0) })),
+    regions: map.regions.map(() => ({ held: per(() => 0), lost: per(() => 0) })),
     war: per((a) => per((b) => a !== b)),
     alliance: null,
     foe: per(() => new Float32Array(N)),
     owner: new Int8Array(N).fill(-1),
+    claim: per(() => new Float32Array(N)),
     supplied: per(() => new Uint8Array(N)),
     entrench: per(() => new Float32Array(N)),
     tot: per(() => new Float32Array(N)),
