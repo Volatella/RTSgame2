@@ -42,6 +42,8 @@ export interface Need {
   rider?: boolean;
   /** A breakthrough: the stretch of front it pushes on from (for the view's arrow). */
   from?: { x: number; y: number };
+  /** A flanking march: the point beside the line it swings past (the view bows its arrow through it). */
+  via?: { x: number; y: number };
 }
 
 /** The side's crowd of soldiers, and of civilians. */
@@ -248,6 +250,31 @@ function think(s: SimState, side: Side): void {
         const victim = s.owner[tileOf(s.map, { x: tx, y: ty })];
         if (victim >= 0 && victim !== side && s.war[side][victim]) s.events.push({ side: victim as Side, text: `The enemy has broken through our line!`, x: tx, y: ty });
       }
+    }
+  }
+  // Flanking march: on the busiest front, a column of foot soldiers swings round
+  // its side to hit the enemy line from beyond its end (riders do the same, faster).
+  if (auto && fronts.length && st.alive >= f.footFlankMinAlive) {
+    let k = 0;
+    for (let q = 1; q < fronts.length; q++) if (frontWeight[q] > frontWeight[k]) k = q;
+    const p = fronts[k];
+    const h = homes.reduce((a, c) => (dist(a, p) <= dist(c, p) ? a : c));
+    const d = dist(p, h) || 1;
+    const ux = (p.x - h.x) / d;
+    const uy = (p.y - h.y) / d;
+    // Which side to swing round: the one with fewer foes, judged a little way out.
+    const out = f.footFlankOut;
+    const left = { x: p.x - uy * out, y: p.y + ux * out };
+    const right = { x: p.x + uy * out, y: p.y - ux * out };
+    const sgn = countNear(s, foe, left, 6) <= countNear(s, foe, right, 6) ? 1 : -1;
+    const tx = Math.min(size - 1.5, Math.max(1.5, p.x - uy * out * sgn + ux * f.footFlankBehind));
+    const ty = Math.min(size - 1.5, Math.max(1.5, p.y + ux * out * sgn + uy * f.footFlankBehind));
+    add(tx, ty, st.alive * f.footFlankShare, pr.footFlank, 'Turning their flank', false);
+    const nf = needs[needs.length - 1];
+    if (nf && nf.label === 'Turning their flank') {
+      // Start the arrow out to the side, so it bows round the line.
+      nf.from = { x: p.x - ux * 3, y: p.y - uy * 3 };
+      nf.via = { x: p.x - uy * out * sgn * 1.3 - ux * 2, y: p.y + ux * out * sgn * 1.3 - uy * 2 };
     }
   }
   // Reserves: a share of the soldiers held back behind the busiest fronts, ready to move.

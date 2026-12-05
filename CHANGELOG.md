@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.63: flanking marches
+- Generals now send a column of foot soldiers (about 6% of the army) round the end of their busiest front, on the side with fewer enemies, to strike the line from beyond its end. A dashed curved arrow in the kingdom's colour shows the march. (Riders already did this; now the foot soldiers do too.)
+
 ## v0.10.62: faster fights with the wild
 - Fights with bandits, beasts and the dead now look only round the wild bands instead of the whole map, and reuse the soldier counts the battles already made (late game about 18.8 → 17.5 ms per tick). The game plays out exactly as before.
 
