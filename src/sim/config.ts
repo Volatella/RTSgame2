@@ -40,14 +40,16 @@ const BASE_DEFENSE = Float32Array.from(TERRAIN_DEFENSE);
 
 /**
  * Winter freezes the rivers and fords: armies cross on the ice, quicker,
- * and a river is no longer a moat. Set at the start of every tick from the
+ * and a river is no longer a moat; in a downpour they flood. Set at the start of every tick from the
  * tick alone, so every run (and every state in one process) agrees.
  */
-export function setSeasonTerrain(tick: number): void {
+export function setSeasonTerrain(tick: number, rain = 0): void {
   const ice = seasonAt(tick) === 3;
   const c = cfg.kingdom.ice;
+  // A downpour floods rivers and fords: slow to wade until it passes (bridges stay dry).
+  const flood = rain >= cfg.weather.floodAt ? cfg.weather.floodSpeed : 1;
   for (const t of [T.RIVER, T.FORD]) {
-    TERRAIN_SPEED[t] = ice ? Math.max(BASE_SPEED[t], c.speed) : BASE_SPEED[t];
+    TERRAIN_SPEED[t] = ice ? Math.max(BASE_SPEED[t], c.speed) : BASE_SPEED[t] * flood;
     TERRAIN_DEFENSE[t] = ice ? c.defense : BASE_DEFENSE[t];
   }
 }
