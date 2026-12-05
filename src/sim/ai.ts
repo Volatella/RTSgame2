@@ -164,11 +164,14 @@ function think(s: SimState, side: Side): void {
   const C = f.cell;
   const cn = Math.ceil(size / C);
   const fronts: P[] = [];
+  const frontWeight: number[] = [];
+  const broken = s.broken[side];
   for (let cy = 0; cy < cn; cy++)
     for (let cx = 0; cx < cn; cx++) {
       let hostile = 0;
       let own = 0;
       let owned = 0;
+      let routing = 0;
       let sx = 0;
       let sy = 0;
       for (let y = cy * C; y < Math.min(size, cy * C + C); y++)
@@ -181,6 +184,7 @@ function think(s: SimState, side: Side): void {
             sy += h * (y + 0.5);
           }
           own += mine[i];
+          if (broken[i]) routing += mine[i];
           if (s.owner[i] === side) owned++;
         }
       if (hostile < f.hostileMin) continue;
@@ -191,8 +195,32 @@ function think(s: SimState, side: Side): void {
       else {
         add(p.x, p.y, hostile * f.frontOdds, pr.front, 'Holding the front', false);
         fronts.push(p);
+        frontWeight.push(hostile);
+      }
+      // Our line is breaking here: the reserves rush in to shore it up.
+      if (routing >= f.plugAt) {
+        add(p.x, p.y, routing * f.plugOdds + hostile * 0.5, pr.plug, 'Shoring up the line', false);
+        if (s.tick - st.plugSince > f.plugNewsSeconds * TPS) {
+          st.plugSince = s.tick;
+          s.events.push({ side, text: `Our line is breaking! Reserves rush in to shore it up.`, x: p.x, y: p.y });
+        }
       }
     }
+  // Reserves: a share of the soldiers held back behind the busiest fronts, ready to move.
+  {
+    // One reserve per stretch of front: spots closer than reserveMin to one already chosen are merged into it.
+    const spots: P[] = [];
+    for (const { p } of fronts.map((p, k) => ({ p, w: frontWeight[k] })).sort((a, b) => b.w - a.w)) {
+      if (spots.length >= f.reserveFronts) break;
+      const h = homes.reduce((a, b) => (dist(a, p) <= dist(b, p) ? a : b));
+      const d = dist(p, h) || 1;
+      const back = Math.min(d, Math.max(f.reserveMin, d * f.reserveBack));
+      const q = { x: p.x + ((h.x - p.x) / d) * back, y: p.y + ((h.y - p.y) / d) * back };
+      if (spots.every((o) => dist(o, q) >= f.reserveMin)) spots.push(q);
+    }
+    const want = (st.alive * f.reserveShare) / Math.max(1, spots.length);
+    for (const q of spots) add(q.x, q.y, want, pr.reserve, 'In reserve', false);
+  }
   if (auto) {
     // When it can, take the nearest enemy places (fewer and lower priority when weaker).
     let foesAlive = 0;

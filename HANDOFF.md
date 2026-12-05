@@ -1,6 +1,13 @@
 # Handoff
 
-## Where things stand (Phase 10: v0.10.12, varied maps)
+## Where things stand (overnight roadmap 1/7 done: v0.10.13, reserves)
+
+0.10.13 (PLAN.md "Overnight roadmap" 1):
+- ai.ts `think`:
+  - the cell loop counts our routing soldiers (`s.broken`). A cell with `plugAt`+ routers gets a "Shoring up the line" need (`plugOdds` × routers + half the hostiles, `pri.plug` 80); `SideState.plugSince` throttles the news;
+  - "In reserve" needs: up to `reserveFronts` spots, `reserveBack` of the way from the busiest fronts toward the nearest home (at least `reserveMin` tiles, spots merged within `reserveMin`), sharing `reserveShare` of `alive`, at `pri.reserve` 40.
+- Seed 12345 (Green Isle): reserves appear from minute 6; 14 line-breaking alerts by minute 10; 16.6 ms per tick.
+
 
 0.10.12 (user: "make maps more varied"; PLAN.md "Varied maps"):
 - game.json `mapKinds`: id, name, blurb, plus any `mapgen` overrides.

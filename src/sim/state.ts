@@ -202,6 +202,8 @@ export interface SideState {
   /** Raiding: the band out raiding (-1 none), when the last raid set out, when it arrived (-1 not yet). */
   raidBand: number;
   raidSince: number;
+  /** When we last told the player reserves rushed to a breaking line (tick). */
+  plugSince: number;
   raidArrived: number;
   /** How far behind the average in land (0 = level or ahead, 1 = none): recruits and holds its land better. */
   underdog: number;
@@ -359,6 +361,7 @@ export function createState(opts: NewGameOptions): SimState {
     founded: false,
     raidBand: -1,
     raidSince: -1e9,
+    plugSince: -1e9,
     raidArrived: -1,
     capSiege: null,
     settle: [],

@@ -474,6 +474,14 @@
     "//riders": "The cavalry are a crowd of their own (the riders). Raids go for up to raidNeed of them; flanks: for the first flankFronts fronts, a spot flankOut tiles to the side and flankBehind tiles beyond the front, wanting flankNeed riders. Raids use cfg.raids (maxDistance, fleeOdds, everySeconds for messages).",
     "raidNeed": 250,
     "flankFronts": 2,
+    "//reserve": "Reserves: reserveShare of the soldiers wait reserveBack of the way from each of the reserveFronts busiest fronts toward home (at least reserveMin tiles behind it). Where routing soldiers of ours (plugAt or more) stand near foes, a 'Shoring up the line' need wants plugOdds times the routers plus the foes there.",
+    "reserveShare": 0.22,
+    "reserveFronts": 3,
+    "reserveBack": 0.3,
+    "reserveMin": 10,
+    "plugAt": 25,
+    "plugOdds": 1.5,
+    "plugNewsSeconds": 40,
     "flankOut": 9,
     "flankBehind": 5,
     "flankNeed": 150,
@@ -483,7 +491,7 @@
     "civilianSafeRadius": 8,
     "haulShare": 0.15,
     "pri": {
-      "goalAttack": 95, "goalDefend": 90, "relief": 85, "invaded": 75, "siegeHold": 70, "front": 60,
+      "goalAttack": 95, "goalDefend": 90, "relief": 85, "plug": 80, "invaded": 75, "siegeHold": 70, "front": 60, "reserve": 40,
       "offense": 45, "offenseWeak": 25, "expand": 35, "reclaim": 50, "guard": 10, "ridersInvaded": 80, "raid": 60, "flank": 55,
       "site": 90, "craft": 60, "settle": 50, "settleUnfounded": 75, "haul": 30, "home": 15
     }
