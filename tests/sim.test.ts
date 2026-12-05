@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { addArmy, cfg, createState, generateMap, hashState, resetBounds, step, tileOf, TPS, UNREACHABLE } from '../src/sim/index';
-import { moveArmies } from '../src/sim/armies';
+import { passable } from '../src/sim/map';
 import { applyLosses, fight, sumArmies } from '../src/sim/combat';
 import { buildField } from '../src/sim/field';
 import { routingShare, updateMorale } from '../src/sim/morale';
@@ -43,18 +43,22 @@ describe('simulation', () => {
     expect(run()).toBe(run());
   });
 
-  it('moving an army keeps its soldiers and brings them to the flag', () => {
+  it('soldiers flow to a hold marker without losing anyone on the way', () => {
     const s = createState({ seed: 5, ai: [false, false, false] });
     const b = s.map.bases[0];
-    const a = addArmy(s, 0, b.x, b.y - 20);
-    a.layers[0][tileOf(s.map, b)] = 500;
-    resetBounds(a);
-    for (let t = 0; t < 60 * TPS; t++) {
-      sumArmies(s);
-      moveArmies(s);
-    }
-    expect(a.count).toBeGreaterThan(495);
-    expect(a.arrived / a.count).toBeGreaterThan(0.9);
+    const host = s.armies.find((a) => a.side === 0 && a.garrison)!;
+    const before = host.count;
+    // A marker 20 tiles off, on open ground.
+    let goal = { x: b.x, y: b.y - 20 };
+    for (let r = 0; r < 10 && !passable(s.map, tileOf(s.map, goal)); r++) goal = { x: b.x + r, y: b.y - 20 + r };
+    step(s, [{ type: 'goal', side: 0, kind: 'hold', x: goal.x, y: goal.y }]);
+    for (let t = 0; t < 60 * TPS; t++) step(s);
+    let near = 0;
+    const size = s.map.size;
+    for (let y = Math.floor(goal.y) - 6; y <= Math.floor(goal.y) + 6; y++)
+      for (let x = Math.floor(goal.x) - 6; x <= Math.floor(goal.x) + 6; x++) for (let k = 0; k < 4; k++) near += host.layers[k][y * size + x];
+    expect(host.count).toBeGreaterThanOrEqual(before - 5);
+    expect(near).toBeGreaterThan(300);
   });
 
   it('two equal armies in contact wear each other down evenly', () => {

@@ -2,6 +2,19 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.0: free flow (no more bands)
+- **No more bands.** Each kingdom's soldiers are one free-flowing crowd, and its civilians another. There are no flags, badges, band numbers, splitting or merging.
+- **People go where they are needed.** Every couple of seconds each kingdom works out what needs people.
+  - Soldiers go, in order: to your attack and hold markers; to relieve a siege; to drive out invaders; to hold their own sieges; to the fronts; to take the nearest enemy places and nearby provinces; and to guard the towns.
+  - Civilians go to building sites, to towns ready for their next building, and out to settle new land, and rest in the towns.
+  - The crowd fills the nearest, most urgent need first, and a need that has enough stops pulling more. The panel on the right lists what needs people now (click a line to look there).
+- **Each unit type walks at its own speed.** Cavalry get there first.
+- **Recruits** appear at your towns, forts and capital (more at bigger towns) and walk out to where they are needed.
+- **No capital at the start.** A kingdom starts as a crowd of civilians and soldiers at its landing place, with nothing built there. The capital comes later, when a town grows rich (2,000 people and a market).
+- **Every person is a dot, at every zoom.** Zoomed out you see a fair sample of them. Soldiers are in the kingdom's colour; civilians are a pale tint of it.
+- Fewer things to click: lead the war with the Attack and Hold markers (keys 1 and 2) and the building tools.
+- Wardens, the garrison, raids and flanking bands are gone with the bands. Raids and flanks will come back as jobs for cavalry.
+
 ## v0.9.1: sieges
 - **Walls.** Towns, forts and capitals have walls. Soldiers just standing at them do little damage (a city's walls let through a tenth). Once the walls are breached, attackers can storm in.
 - **Sieges.** A big enemy force that surrounds a place and outnumbers its defenders starts a siege. The besiegers build rams and catapults over time, more the more of them there are. The engines batter the walls and kill people inside. A place that is ringed round, or cut off from your kingdom, eats its food stores and then starves: its people die, its militia melts away and its walls fall faster. A town that falls to a siege is usually taken, not razed.

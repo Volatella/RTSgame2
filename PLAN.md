@@ -122,6 +122,19 @@ Built in 0.9.1 (user: "make sieges a big deal"; plus "nerf the number of recruit
 - **Map**: a dashed ring in the besiegers' colour, tents, engines lobbing stones, a banner (SIEGE / STARVING / BREACHED, day N) with wall and food bars.
 - **Fewer recruits** (all recruit income × 0.5), **deadlier fighting** (unit damage × 1.5), **attrition** (beyond 20 tiles from a depot soldiers waste away, up to 0.6% a second at 70), **the underdog** (a kingdom with less land than the average recruits up to twice as fast and takes up to 30% less damage on its own land).
 
+## Phase 10: free flow (user decision 2026-12-05: "No bands at all"; "Dots at every zoom")
+
+This replaces bands, flags and badges (Phases 2–9) and the settlers' camp.
+- **Two crowds per kingdom.** All of a kingdom's soldiers are one free-flowing crowd: one density layer per unit type, as before, but with no bands. All its civilians are a second crowd. There are no flags, no band labels, no splitting or merging. The `Army` record survives in the code only as the container of a crowd's layers.
+- **Needs, not orders.** Every couple of seconds each kingdom lists what needs people, each with a place, a number wanted and a priority:
+  - soldiers: the player's attack and defend markers; its own places under siege (relief); enemies on its land and wild bands near its towns; its own sieges (hold); fronts where it is outnumbered; when stronger, the nearest enemy town, fort or capital; guarding its towns (the lowest);
+  - civilians: building sites; towns that need their next building; good empty land to settle; their towns (home).
+- **How the crowd moves.** Each crowd walks down one field to all its needs at once. A need's place counts as further away the lower its priority and the more of its want is already met. So the crowd spreads itself: the nearest unmet need fills first, and a need that has enough stops pulling more. Round each need is a patch sized to the number wanted; soldiers who reach their need's patch stop there and spread out over it. Each unit type walks at its own speed (cavalry get there first). Engaged soldiers stand and fight, routers run home, as before.
+- **Recruits** appear at the kingdom's towns (more at bigger ones) and at the capital, and walk out to where they are needed. Civilians come from towns too.
+- **No capital at the start.** A kingdom starts as a crowd of civilians and a few soldiers at its landing place, with nothing built there. Its first village goes up on good land nearby, and the capital is the first town to grow rich (2,000 people and a market), as before. Until then there is no capital to attack or defend.
+- **Dots at every zoom.** Zoomed in, a dot for every soldier and civilian. Zoomed out, a fair sample of them, so you always see figures moving and dying instead of a heat map.
+- Wardens, the garrison, raids and flanking bands go away with bands. Raids and flanks come back as needs only cavalry answer (a cavalry field). Artillery comes later in Phase 10 as its own unit type.
+
 ## Direction, 2026-12-05 night (user requests, to plan next)
 - "I kinda don't like how everything is built around these formations. Redesign all of it to be more free flowing", "particularly civilians"; "instead of 'settlers' as a class, have it all just be civilians whom are doing all the building"; "stop building the capital directly on spawn".
 - "I want to see each unit". "let roads be diagonal". "have battle artillery", "battle artillery should start having aoe". "make death more visual". "visualize the progression and development of the world more, instead of just having static icons". "add more things that can shift lines".

@@ -1,6 +1,41 @@
 # Handoff
 
-## Where things stand (Phase 9: v0.9.1, sieges)
+## Where things stand (Phase 10: v0.10.0, free flow)
+
+0.10.0 (PLAN.md "Phase 10"):
+- Each side has two crowds in `s.armies`:
+  - the soldiers' crowd (`garrison: true`, found with `hostOf`);
+  - the civilians' crowd (`civilian: true`, found with `folkOf`).
+  - Both have their own `field` and a `zone` array: the need-cost of the patch a tile is in.
+  - The old band code paths still exist for `Army` records without `zone` (tests' `addArmy` and the wild), but no bands are made.
+- `src/sim/ai.ts` was rewritten. `think()` lists `Need`s (in `SideState.needs`), then `flowTo()` builds one field per crowd with `buildFieldMany` goals `{x, y, cost, r}`:
+  - field.ts seeds a disc of radius r at the goal's cost;
+  - cost = (100 − priority) × `flow.priorityCost` + `flow.fullCost` × min(1.5, have / want);
+  - the patch: tiles where the field equals that patch's cost; people in their patch spread instead of walking on.
+  - ai.ts also builds forts behind long fights and watchtowers on the border, and picks the recruit recipe.
+- armies.ts:
+  - crowds move each kind at its own `KIND_SPEED` and skip the cohesion block;
+  - `recruit` spawns into the soldiers' crowd at the capital (once founded), towns and forts, weighted by people;
+  - `spawnWorkers` spawns into the civilians' crowd (at the capital only once founded).
+- Unfounded sides have no capital: combat skips the capital towers and walls, and the view draws nothing at the landing place.
+- View:
+  - dots at every zoom, with a 14,000-mark budget zoomed out;
+  - no badges for crowds;
+  - civilians are a pale tint of the side's colour.
+- main.ts:
+  - the panel shows the two crowds and the top needs;
+  - band selection, keys and orders are gone (`armyAt` is kept but unused).
+- Measured on seed 12345: 13.5 ms per tick over 15 minutes. Browser: 60 fps paused; at 4× about 18–21 fps, limited by the sim (4 ticks a frame).
+- Lines move a lot now: Redmarch fell to 290 tiles at minute 10 and came back to 4,900 by minute 15 (underdog help).
+- Next in Phase 10:
+  - cavalry needs (raids, flanks) on a cavalry-only field;
+  - battle artillery with splash damage;
+  - visible deaths (falling dots, bodies that fade);
+  - diagonal roads;
+  - the world visibly developing (fields, houses round towns, building sites);
+  - more things that shift lines.
+
+## Phase 9: v0.9.1, sieges
 
 0.9.1:
 - `src/sim/siege.ts`: `places()` (founded capitals, finished towns and forts), `updateSieges` once a second after updateStructures; `Siege` on `Structure.siege` and `SideState.capSiege` (hashed). `wallTake` / `capitalWallTake` scale soldier damage in structures.ts and the capital walls in combat.ts. `siegeFell` tells the story when a besieged place is taken or razed.
