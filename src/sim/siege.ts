@@ -15,7 +15,8 @@
 import { cfg, TPS } from './config';
 import { tileOf } from './map';
 import { maxHp } from './structures';
-import { SIDES, type Side, type SimState, type Siege, type Structure } from './state';
+import { KINGDOM_NAMES, SIDES, type Side, type SimState, type Siege, type Structure } from './state';
+import { chronicle } from './chronicle';
 
 export type PlaceKind = 'town' | 'fort' | 'capital';
 
@@ -110,6 +111,7 @@ export function updateSieges(s: SimState): void {
       setSiege(s, p, g);
       news(s, p, p.side, `The siege of ${p.name} has begun! ${Math.round(foes)} enemy soldiers surround its walls.`);
       news(s, p, by, `Your soldiers lay siege to ${p.name}.`);
+      chronicle(s, 'war', `${KINGDOM_NAMES[by]} lays siege to ${p.name} of ${KINGDOM_NAMES[p.side]}.`, p.x, p.y, by);
       for (const sd of SIDES) if (sd !== p.side && sd !== by) news(s, p, sd, `${p.name} is under siege.`);
       continue;
     }
@@ -118,6 +120,7 @@ export function updateSieges(s: SimState): void {
       const days = siegeDays(g);
       news(s, p, p.side, `The siege of ${p.name} is lifted after ${days} days!`);
       news(s, p, g.by, `Our siege of ${p.name} has failed after ${days} days.`);
+      chronicle(s, 'war', `The siege of ${p.name} is lifted after ${days} days.`, p.x, p.y, p.side);
       continue;
     }
     g.by = by;

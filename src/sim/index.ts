@@ -13,3 +13,4 @@ export * from './wild';
 export * from './diplomacy';
 export * from './militia';
 export * from './crafts';
+export * from './chronicle';

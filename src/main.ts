@@ -15,6 +15,7 @@ import { routingShare } from './sim/morale';
 import { structureName } from './sim/structures';
 import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
+import { chartsHtml, drawCharts, entriesHtml, summaryLine } from './chronicleUi';
 import pkg from '../package.json';
 
 /** Version of this build (package.json); bumped every iteration, see CHANGELOG.md. */
@@ -53,6 +54,7 @@ const toastBox = document.getElementById('toast')!;
 const help = document.getElementById('help')!;
 const toolsBox = document.getElementById('tools')!;
 const endBox = document.getElementById('end')!;
+const chronBox = document.getElementById('chron')!;
 const hover = document.getElementById('hover')!;
 
 const home = state.map.bases[me];
@@ -205,6 +207,7 @@ function frame(now: number): void {
   drawBox();
   drawMinimap(miniCtx, view, state, cam, W, H, mini.width);
   updateHud();
+  updateChronicle();
   requestAnimationFrame(frame);
 }
 
@@ -474,12 +477,16 @@ window.addEventListener('keydown', (e) => {
     case 'Digit6':
       setTool(TOOLS[Number(e.code.slice(5)) - 1].tool);
       break;
+    case 'KeyC':
+      toggleChronicle();
+      break;
     case 'Home':
     case 'KeyM':
       showWholeMap();
       break;
     case 'Escape':
-      if (tool !== 'none') setTool(tool);
+      if (!chronBox.hidden) toggleChronicle();
+      else if (tool !== 'none') setTool(tool);
       else select(null);
       break;
   }
@@ -553,7 +560,8 @@ function updateHud(): void {
     `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b></span>` +
     `<span title="Workers build forts, watchtowers and roads, and trade between towns">⚒ <b>${fmt(my.workers)}</b></span>` +
     `<span>🏠 <b>${towns(me)}</b> · 🏰 <b>${forts(me)}</b></span>` +
-    `<span title="Your capital is your biggest town; until one of your towns grows rich (2,000 people and a market) you have no capital">${seat(my)}</span>`;
+    `<span title="Your capital is your biggest town; until one of your towns grows rich (2,000 people and a market) you have no capital">${seat(my)}</span>` +
+    `<span class="btn" data-chron title="The chronicle: big moments and charts of every kingdom (C)">📜 Chronicle</span>`;
 
   // Your people: two crowds, no bands. Below, what needs them now.
   let html = '';
@@ -764,6 +772,41 @@ function showControls(): void {
 }
 showTip();
 
+// ---------- The chronicle ----------
+let chronAt = 0;
+function toggleChronicle(): void {
+  chronBox.hidden = !chronBox.hidden;
+  if (!chronBox.hidden) {
+    chronBox.innerHTML =
+      `<div class="cbox"><div class="chead"><h2>📜 The Chronicle</h2><span class="muted">${calendar(state.tick)} · ${state.map.kindName}</span><button id="chronx">Close (C)</button></div>` +
+      `<div class="cbody"><div>${chartsHtml()}<div class="muted" style="margin-top:6px">${SIDES.map((sd) => kname(sd)).join(' · ')}</div></div><div class="clist" id="clist"></div></div></div>`;
+    document.getElementById('chronx')!.onclick = toggleChronicle;
+    chronAt = 0;
+    updateChronicle();
+  }
+}
+function updateChronicle(): void {
+  if (chronBox.hidden || performance.now() - chronAt < 1000) return;
+  chronAt = performance.now();
+  drawCharts(chronBox, state, SIDE_CSS);
+  const list = document.getElementById('clist');
+  if (list && list.dataset.n !== String(state.chronicle.entries.length) + state.chronicle.entries.at(-1)?.text) {
+    list.dataset.n = String(state.chronicle.entries.length) + state.chronicle.entries.at(-1)?.text;
+    list.innerHTML = entriesHtml(state, SIDE_CSS, calendar);
+  }
+}
+topbar.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('[data-chron]')) toggleChronicle();
+});
+chronBox.addEventListener('click', (e) => {
+  const row = (e.target as HTMLElement).closest<HTMLElement>('.ce');
+  if (!row) return;
+  cam.x = Number(row.dataset.x);
+  cam.y = Number(row.dataset.y);
+  cam.zoom = Math.max(cam.zoom, 6);
+  toggleChronicle();
+});
+
 let endShown = false;
 function showEnd(): void {
   const o = state.outcome ?? { winner: SIDES.filter((sd) => !state.sides[sd].fallen)[0] ?? me, tick: state.tick };
@@ -772,7 +815,9 @@ function showEnd(): void {
   endBox.innerHTML =
     `<div><h1>${won ? 'Victory' : 'Defeat'}</h1>` +
     `<div>${won ? 'You are the last kingdom standing.' : 'Your kingdom has fallen: no capital and no town left.'} It lasted until ${calendar(o.tick)}.</div>` +
-    `<div>Losses: ${SIDES.map((sd) => `${KINGDOM_NAMES[sd]} ${fmt(state.sides[sd].lost)}`).join(' · ')}</div>` +
+    `<div class="muted">${summaryLine(state)}</div>` +
+    chartsHtml() +
+    `<div class="clist endlist">${entriesHtml(state, SIDE_CSS, calendar, 12)}</div>` +
     `<div class="muted">RTS 2D ${VERSION} · seed ${seed}</div>` +
     `<button id="again">New kingdom</button><button id="look">Keep looking</button></div>`;
   document.getElementById('again')!.onclick = () => {
@@ -780,6 +825,7 @@ function showEnd(): void {
     location.search = params.toString();
   };
   document.getElementById('look')!.onclick = () => (endBox.hidden = true);
+  requestAnimationFrame(() => drawCharts(endBox, state, SIDE_CSS));
 }
 
 startUpdateCheck(document.getElementById('update')!);

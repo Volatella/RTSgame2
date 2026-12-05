@@ -163,8 +163,8 @@ Built in 0.10.2 (user: "let roads be diagonal"; "people keep flickering in and o
 ## Overnight roadmap (user, 2026-12-05 night: "keep developing this game autonomously ... so I can see something impressive when I wake up")
 
 In this order, one merged version each, all within the rules (headless seeded sim, density not objects, numbers in game.json, placeholder art):
-1. **Reserves.** Each kingdom holds part of its soldiers back behind its fronts. Where its line breaks (its soldiers routing) or the foe breaks through, the reserve rushes there.
-2. **The chronicle.** The realm's history:
+1. **Reserves.** (done, v0.10.13) Each kingdom holds part of its soldiers back behind its fronts. Where its line breaks (its soldiers routing) or the foe breaks through, the reserve rushes there.
+2. **The chronicle.** (done, v0.10.14) The realm's history:
    - a dated list of the big moments (towns founded and taken, sieges, battles, alliances, winters, defections);
    - charts of each kingdom's soldiers, people, land and losses over time, in a panel you can open, and on the end screen.
 3. **Living sky.** Day and night (a soft light cycle, town lights at night), rain and snow by season, drifting cloud shadows. View only.

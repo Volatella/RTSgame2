@@ -38,3 +38,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font: 
 #help.tip { color: #f4e6b0; border: 1px solid #6b5a1a; }
 #hover { position: fixed; pointer-events: none; background: rgba(20,18,14,0.88); border: 1px solid #6b5a1a; border-radius: 5px; padding: 4px 8px; font-size: 12px; color: #eee; z-index: 5; }
 #hover[hidden] { display: none; }
+#topbar .btn { cursor: pointer; background: #2b2b2b; border: 1px solid #555; border-radius: 4px; padding: 1px 7px; }
+#topbar .btn:hover { background: #3a3a3a; }
+#chron { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 20; }
+#chron[hidden] { display: none; }
+#chron .cbox { background: #1b1a17; border: 1px solid #6b5a1a; border-radius: 8px; padding: 14px 18px; width: min(980px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
+#chron .chead { display: flex; align-items: baseline; gap: 14px; }
+#chron .chead h2 { margin: 0 0 8px; color: #d8c27a; font-size: 18px; }
+#chron .chead button { margin-left: auto; font: inherit; background: #2b2b2b; color: #eee; border: 1px solid #555; border-radius: 4px; padding: 3px 9px; cursor: pointer; }
+#chron .cbody { display: grid; grid-template-columns: 620px 1fr; gap: 14px; min-height: 0; overflow: hidden; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.charts canvas { width: 300px; height: 110px; border: 1px solid #333; border-radius: 3px; display: block; }
+.charts .ct { font-size: 12px; color: #ccc; margin-bottom: 2px; text-align: left; }
+.clist { overflow-y: auto; max-height: 70vh; font-size: 13px; text-align: left; }
+.clist .cd { color: #d8c27a; font-size: 11px; margin: 8px 0 2px; border-bottom: 1px solid #333; }
+.clist .ce { padding: 2px 4px; border-radius: 3px; cursor: pointer; }
+.clist .ce:hover { background: #2a2a2a; }
+.clist .muted, #chron .muted { color: #999; font-size: 12px; }
+#end .charts { margin: 12px auto 4px; width: 620px; }
+#end .endlist { max-height: 160px; margin-top: 8px; }
+@media (max-width: 1000px) { #chron .cbody { grid-template-columns: 1fr; overflow-y: auto; } }

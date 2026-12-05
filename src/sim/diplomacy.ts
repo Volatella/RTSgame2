@@ -7,6 +7,7 @@
 
 import { cfg, TPS } from './config';
 import { KINGDOM_NAMES, SIDES, type Side, type SimState } from './state';
+import { chronicle } from './chronicle';
 
 export function power(s: SimState, side: Side): number {
   const st = s.sides[side];
@@ -38,6 +39,7 @@ export function updateDiplomacy(s: SimState): void {
     if (age >= d.minSeconds && (p[al.against] < d.breakRatio * others || age >= d.maxSeconds)) {
       setWar(s, al.allies[0], al.allies[1], true);
       s.alliance = null;
+      chronicle(s, 'peace', `The alliance of ${KINGDOM_NAMES[al.allies[0]]} and ${KINGDOM_NAMES[al.allies[1]]} breaks up.`, s.map.bases[al.against].x, s.map.bases[al.against].y);
       for (const sd of SIDES) {
         const mine = al.allies.includes(sd);
         const other = al.allies.find((a) => a !== sd) ?? 0;
@@ -58,6 +60,7 @@ export function updateDiplomacy(s: SimState): void {
     if (p[top] < d.formRatio * Math.max(p[a], p[b])) continue;
     setWar(s, a, b, false);
     s.alliance = { allies: [a, b], against: top, since: s.tick };
+    chronicle(s, 'peace', `${KINGDOM_NAMES[a]} and ${KINGDOM_NAMES[b]} ally against mighty ${KINGDOM_NAMES[top]}.`, s.map.bases[top].x, s.map.bases[top].y, top);
     for (const sd of SIDES) {
       const other = sd === a ? b : a;
       s.events.push({

@@ -14,6 +14,7 @@ import { nextFloat } from './rng';
 import { SIDES, type Side, type SimState, type Structure } from './state';
 import { addStructure, maxHp, ruin, structureName } from './structures';
 import { addWild, place } from './wild';
+import { chronicle, nearPlace } from './chronicle';
 
 export function updateSettlement(s: SimState): void {
   const c = cfg.settle;
@@ -165,6 +166,7 @@ function haunt(s: SimState): void {
     const w = addWild(s, 'undead', r.x, r.y, -1);
     place(s, w, r.x, r.y, c.hauntSize + c.hauntPerLevel * r.level);
     w.doing = 'Haunting the ruins';
+    chronicle(s, 'wild', `The dead rise from the ruins${nearPlace(s, r.x, r.y) ? ` near ${nearPlace(s, r.x, r.y)}` : ''}.`, r.x, r.y);
     for (const side of SIDES) s.events.push({ side, text: 'The dead have risen from abandoned ruins!', x: r.x, y: r.y });
     return;
   }

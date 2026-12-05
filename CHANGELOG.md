@@ -2,6 +2,12 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.14: the chronicle
+- **📜 Chronicle** (button at the right of the top bar, or press **C**). It has two parts:
+  - **The big moments of your world, dated by year and season:** kingdoms founded, courts moving, sieges laid and lifted, towns taken or burnt, great battles (with how many fell), alliances made and broken, rebellions, defections, bandits, the dead rising, each winter. Click a line to look at the place.
+  - **Charts of every kingdom over time:** soldiers, people, land and everyone fallen, in their colours, with the years marked.
+- **The end screen** shows the charts, a count of battles, sieges and towns taken, and the last moments of the war.
+
 ## v0.10.13: reserves
 - **Generals keep reserves.** About a fifth of each kingdom's soldiers wait behind its busiest fronts, up to three stretches of front ("In reserve" in the needs list).
 - **Reserves shore up a breaking line.** Where a kingdom's soldiers start to run, its nearest free soldiers rush in ("Shoring up the line", a high priority). You're told: "Our line is breaking! Reserves rush in to shore it up."
