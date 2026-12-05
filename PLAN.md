@@ -135,6 +135,8 @@ This replaces bands, flags and badges (Phases 2–9) and the settlers' camp.
 - **Dots at every zoom.** Zoomed in, a dot for every soldier and civilian. Zoomed out, a fair sample of them, so you always see figures moving and dying instead of a heat map.
 - Wardens, the garrison, raids and flanking bands go away with bands. Raids and flanks come back as needs only cavalry answer (a cavalry field). Artillery comes later in Phase 10 as its own unit type.
 
+Built in 0.10.3 (user: "better visuals for towns", "total death counter"): cavalry form a third crowd per kingdom, the riders, with needs of their own: invaders, raids on rich weakly guarded towns, and the ends of fronts. Civilians avoid jobs near enemy soldiers. Towns are drawn with houses, streets, walls by level and a distinct look per building; zoomed out, they're house clusters. The top bar counts everyone fallen.
+
 Built in 0.10.1 (user: "have battle artillery", "battle artillery should start having aoe", "make death more visual"):
 - Artillery is unit type 6 (index 5, after workers): speed 0.9, size 2, cost 4, hp 14, range 8.
   - Each crew fires at the most crowded enemy tile within range. Every enemy within 1 tile of it takes 0.8 ÷ 40 damage a second for each crew firing, so the blast scales with how crowded the target is.

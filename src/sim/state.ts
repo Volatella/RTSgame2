@@ -171,6 +171,8 @@ export interface Army {
   paving: boolean;
   workA: number;
   workB: number;
+  /** The riders: a crowd of a side's cavalry with jobs of its own (raids, flanks). */
+  riders: boolean;
   /** A crowd (Phase 10): the need-cost of the patch each tile is in (UNREACHABLE outside every patch); null for others. */
   zone: Float32Array | null;
   /** Bounding box of tiles holding soldiers (inclusive). Empty when x0 > x1. */
@@ -424,6 +426,13 @@ export function createState(opts: NewGameOptions): SimState {
     g.doing = 'Soldiers';
     g.field = buildField(map, b.x, b.y);
     g.zone = new Float32Array(N).fill(1e9);
+    const riders = addArmy(s, sd, b.x, b.y);
+    riders.riders = true;
+    riders.share = 0;
+    riders.doing = 'Riders';
+    riders.mix = riders.mix.map((_, k) => (k === KIND.CAVALRY ? 1 : 0));
+    riders.field = buildField(map, b.x, b.y);
+    riders.zone = new Float32Array(N).fill(1e9);
     const folk = addArmy(s, sd, b.x, b.y);
     folk.civilian = true;
     folk.share = 0;
@@ -467,6 +476,7 @@ export function addArmy(s: SimState, side: Side, x: number, y: number, garrison 
     workA: -1,
     workB: -1,
     zone: null,
+    riders: false,
     manualTicks: 0,
     holdTicks: 0,
     doing: garrison ? 'Guarding the capital' : 'Forming up',

@@ -569,6 +569,7 @@ export function recruit(s: SimState): void {
     // at bigger towns) and walk out to wherever they are needed.
     const host = garrisonOf(s, side);
     if (!host) continue;
+    const riders = s.armies.find((a) => a.side === side && a.riders);
     const points = st.rate * DT;
     const b = s.map.bases[side];
     const homes: { x: number; y: number; w: number }[] = [];
@@ -585,17 +586,19 @@ export function recruit(s: SimState): void {
     for (let k = 0; k < K; k++) {
       if (mix[k] <= 0) continue;
       const n = (points * mix[k]) / w / KIND_COST[k];
+      // Cavalry join the riders.
+      const into = k === KIND.CAVALRY && riders ? riders : host;
       for (const h of homes) {
         const m = (n * h.w) / wsum;
         for (let dy = -1; dy <= 1; dy++)
           for (let dx = -1; dx <= 1; dx++) {
             const i = tileOf(s.map, { x: h.x + dx, y: h.y + dy });
-            host.layers[k][i] += m / 9;
-            include(host, i % size, Math.floor(i / size));
+            into.layers[k][i] += m / 9;
+            include(into, i % size, Math.floor(i / size));
           }
       }
-      host.counts[k] += n;
-      host.count += n;
+      into.counts[k] += n;
+      into.count += n;
       st.spawned += n;
     }
   }

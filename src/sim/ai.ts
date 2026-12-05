@@ -36,11 +36,16 @@ export interface Need {
   /** For the player: what it is. */
   label: string;
   civ: boolean;
+  /** A job for the riders (the cavalry crowd). */
+  rider?: boolean;
 }
 
 /** The side's crowd of soldiers, and of civilians. */
 export function hostOf(s: SimState, side: Side): Army | undefined {
   return s.armies.find((a) => a.side === side && a.garrison);
+}
+export function ridersOf(s: SimState, side: Side): Army | undefined {
+  return s.armies.find((a) => a.side === side && a.riders);
 }
 export function folkOf(s: SimState, side: Side): Army | undefined {
   return s.armies.find((a) => a.side === side && a.civilian);
@@ -99,6 +104,8 @@ function think(s: SimState, side: Side): void {
   const needs: Need[] = [];
   const add = (x: number, y: number, want: number, pri: number, label: string, civ: boolean) => {
     if (want < 1) return;
+    // Civilians keep away from fighting: no work where enemies or the wild are about.
+    if (civ && label !== 'Home' && countNear(s, foe, { x, y }, f.civilianSafeRadius) + (wild ? countNear(s, wild, { x, y }, f.civilianSafeRadius) : 0) > f.hostileMin) return;
     // On water or rock: the nearest open tile instead.
     if (!passable(s.map, tileOf(s.map, { x, y }))) {
       let found = false;
@@ -220,8 +227,58 @@ function think(s: SimState, side: Side): void {
     add(market.x, market.y, folkN * f.haulShare, pr.haul, `Hauling goods to ${market.name || 'market'}`, true);
   }
 
+  // --- Riders: the cavalry answer invaders first, raid weakly guarded enemy
+  //     towns, ride round the ends of fronts, and otherwise wait at home.
+  const riders = ridersOf(s, side);
+  const rc = cfg.raids;
+  const cav = s.totK[side][KIND.CAVALRY];
+  const radd = (x: number, y: number, want: number, pri: number, label: string) => {
+    if (want < 1 || x < 1 || y < 1 || x >= size - 1 || y >= size - 1 || !passable(s.map, tileOf(s.map, { x, y }))) return;
+    needs.push({ x, y, want, have: countNear(s, cav, { x, y }, radius(want) + 1), pri, label, civ: false, rider: true });
+  };
+  const rn = riders?.count ?? 0;
+  if (riders && rn >= 1) {
+    for (const n of [...needs]) if (!n.civ && n.label === 'Driving out invaders') radd(n.x, n.y, n.want * 0.5, pr.ridersInvaded, 'Riding down invaders');
+    if (auto) {
+      // A raid: the richest enemy town the riders outnumber its guard at.
+      let best: { x: number; y: number; name: string; side: Side; id: number } | null = null;
+      let bv = 0;
+      for (const t of s.structures) {
+        if (t.kind !== 'town' || t.progress < 1 || t.rebel || t.side < 0 || !s.war[side][t.side]) continue;
+        const d = Math.min(...homes.map((h) => dist(h, t)));
+        if (d > rc.maxDistance) continue;
+        const guard = countNear(s, foe, t, 8) + (t.militia ?? 0);
+        if (guard * rc.fleeOdds > rn) continue;
+        const v = (t.people + 100) / (1 + guard) / (1 + d / 30);
+        if (v > bv) {
+          bv = v;
+          best = { x: t.x + 2, y: t.y + 2, name: t.name || 'an enemy town', side: t.side as Side, id: t.id };
+        }
+      }
+      if (best) {
+        radd(best.x, best.y, Math.min(rn, f.raidNeed), pr.raid, `Raiding ${best.name}`);
+        if (st.raidBand !== best.id && s.tick - st.raidSince > rc.everySeconds * TPS) {
+          st.raidBand = best.id;
+          st.raidSince = s.tick;
+          s.events.push({ side, text: `Riders set out to raid ${best.name}.`, x: best.x, y: best.y });
+          s.events.push({ side: best.side, text: `Enemy riders are raiding ${best.name}!`, x: best.x, y: best.y });
+        }
+      }
+      // Flanks: round the side of a front, a little behind the enemy line.
+      for (const p of fronts.slice(0, f.flankFronts)) {
+        const d = dist(p, home) || 1;
+        const ux = (p.x - home.x) / d;
+        const uy = (p.y - home.y) / d;
+        const sgn = (Math.floor(p.x) + Math.floor(p.y)) % 2 ? 1 : -1;
+        radd(p.x - uy * f.flankOut * sgn + ux * f.flankBehind, p.y + ux * f.flankOut * sgn + uy * f.flankBehind, f.flankNeed, pr.flank, 'Turning their flank');
+      }
+    }
+    for (const p of homes) radd(p.x, p.y, (rn * f.guardShare) / homes.length, pr.guard, 'Riders at home');
+  }
+
   st.needs = needs;
-  if (host) flowTo(s, host, needs.filter((n) => !n.civ), radius);
+  if (riders) flowTo(s, riders, needs.filter((n) => n.rider), radius);
+  if (host) flowTo(s, host, needs.filter((n) => !n.civ && !n.rider), radius);
   if (folk) flowTo(s, folk, needs.filter((n) => n.civ), radius);
 
   if (auto) {

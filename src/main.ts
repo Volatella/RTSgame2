@@ -545,6 +545,7 @@ function updateHud(): void {
     `<span title="${why}">Recruits <b>+${my.rate.toFixed(0)}</b>/s</span>` +
     `<span title="Provinces each kingdom holds more than half of, joined to its capital">Provinces ${vs((sd) => String(held(sd)))}</span>` +
     `<span title="People living in each kingdom's towns; they bring recruits">People ${vs((sd) => fmt(state.sides[sd].people))}</span>` +
+    `<span title="Everyone killed so far: ${SIDES.map((sd) => `${KINGDOM_NAMES[sd]} ${fmt(state.sides[sd].lost)}`).join(', ')}">☠ <b>${fmt(SIDES.reduce((p: number, sd) => p + state.sides[sd].lost, 0))}</b> fallen</span>` +
     `<span title="Wounded soldiers walking to a town or the capital to heal; ${fmt(my.healed)} healed and back in the ranks so far">✚ <b>${fmt(my.wounded)}</b> wounded</span>` +
     `<span title="Workers build forts, watchtowers and roads, and trade between towns">⚒ <b>${fmt(my.workers)}</b></span>` +
     `<span>🏠 <b>${towns(me)}</b> · 🏰 <b>${forts(me)}</b></span>` +
@@ -559,6 +560,8 @@ function updateHud(): void {
     const r = routingShare(state, host);
     html += `<div class="army"><span><span class="swatch" style="background:${armyColor(host)}"></span>Soldiers<br><span class="muted">${host.counts.map((n, k) => (n >= 1 && k !== KIND.WORKER ? `${KIND_ICON[k]} ${fmt(n)}` : '')).filter(Boolean).join(' · ')}</span>${r > 0.05 ? `<br><span style="color:#ffb0a0">${Math.round(r * 100)}% running</span>` : ''}</span><b>${fmt(host.count)}</b></div>`;
   }
+  const riders = state.armies.find((a) => a.side === me && a.riders);
+  if (riders) html += `<div class="army"><span><span class="swatch" style="background:${armyColor(riders)}"></span>Riders<br><span class="muted">cavalry: raids, flanks, chasing invaders</span></span><b>${fmt(riders.count)}</b></div>`;
   if (folk) html += `<div class="army"><span><span class="swatch" style="background:${armyColor(folk)}"></span>Civilians<br><span class="muted">build, farm, settle new land</span></span><b>${fmt(folk.count)}</b></div>`;
   const needs = [...state.sides[me].needs].sort((p, q) => q.pri - p.pri);
   const needRows = (civ: boolean) =>
