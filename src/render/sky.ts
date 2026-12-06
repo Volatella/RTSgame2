@@ -4,23 +4,13 @@
 
 import { cfg, T, TPS } from '../sim/config';
 import { SIDES, type SimState } from '../sim/state';
-import { fog, hash01, weather } from '../sim/weather';
+import { daylight, fog, hash01, weather } from '../sim/weather';
 
 const sky = () => cfg.sky;
 
 const hash = hash01;
 
-/** 0 at full day, 1 at deepest night; and how much dusk or dawn glow there is (0..1). */
-export function daylight(tick: number): { dark: number; dusk: number } {
-  const k = sky();
-  const p = (tick / TPS / k.daySeconds + k.startHour) % 1;
-  const light = 0.5 + 0.5 * Math.cos(p * Math.PI * 2);
-  const dark = Math.max(0, Math.min(1, (k.nightStarts - light) / k.nightStarts));
-  const dusk = Math.max(0, 1 - Math.abs(light - k.nightStarts) / k.duskWidth);
-  return { dark: dark * dark * (3 - 2 * dark), dusk };
-}
-
-export { weather };
+export { daylight, weather };
 
 export class Sky {
   private clouds: HTMLCanvasElement;

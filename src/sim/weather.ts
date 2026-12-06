@@ -15,6 +15,16 @@ export function hash01(n: number): number {
   return (h >>> 0) / 4294967296;
 }
 
+/** 0 at full day, 1 at deepest night; and how much dusk or dawn glow there is (0..1). */
+export function daylight(tick: number): { dark: number; dusk: number } {
+  const k = cfg.sky;
+  const p = (tick / TPS / k.daySeconds + k.startHour) % 1;
+  const light = 0.5 + 0.5 * Math.cos(p * Math.PI * 2);
+  const dark = Math.max(0, Math.min(1, (k.nightStarts - light) / k.nightStarts));
+  const dusk = Math.max(0, 1 - Math.abs(light - k.nightStarts) / k.duskWidth);
+  return { dark: dark * dark * (3 - 2 * dark), dusk };
+}
+
 /** Rain or snow now: 0 dry, up to 1 a downpour. The weather changes every few tens of seconds. */
 export function weather(tick: number): { rain: number; snow: number } {
   const k = cfg.sky;
@@ -52,7 +62,8 @@ export function weatherEffect(tick: number): { move: number; ranged: number; ran
   const w = cfg.weather;
   const { rain, snow } = weather(tick);
   return {
-    move: 1 - (1 - w.rainMove) * rain - (1 - w.snowMove) * snow,
+    // Armies march slower in the dark (they make camp).
+    move: (1 - (1 - w.rainMove) * rain - (1 - w.snowMove) * snow) * (1 - (1 - w.nightMove) * daylight(tick).dark),
     ranged: 1 - (1 - w.rainRanged) * rain - (1 - w.snowRanged) * snow,
     range: 1 - (1 - w.fogRange) * fog(tick),
   };
