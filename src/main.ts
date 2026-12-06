@@ -8,7 +8,7 @@
 // select it and right-click.
 
 import { rulerTitle, TEMPER_TEXT } from './sim/rulers';
-import { cfg, K, KIND, TPS } from './sim/config';
+import { cfg, K, KIND, seasonAt, TPS } from './sim/config';
 import { createState, KINGDOM_NAMES, SIDES, type Army, type Side } from './sim/state';
 import { step } from './sim/sim';
 import { armyCentre, zoneRadius, type Command } from './sim/armies';
@@ -17,6 +17,7 @@ import { structureName } from './sim/structures';
 import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, SIDE_RGB, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
 import { skyIcon, weather } from './render/sky';
+import { weatherEffect } from './sim/weather';
 import { cueFor, Sound } from './sound';
 import { loadGame, saveGame, saveInfo, type Slot } from './save';
 import { championTitle } from './sim/champions';
@@ -291,6 +292,19 @@ function yearReview(): void {
   const vet = vets.length ? ` Veterans: ${vets.map(([sd, v]) => `${KINGDOM_NAMES[sd]} ★${Math.round(v)}`).join(', ')}.` : '';
   const flood = ev.some((e) => e.kind === 'weather') ? ' The rivers flooded.' : '';
   toast(`📜 Year ${n} is over: ${war}.${land ? ` Land: ${land} tiles.` : ''}${vet}${flood}`);
+}
+
+/** The weather's effects now, when there are any, for the top bar. */
+function weatherLine(tick: number): string {
+  const e = weatherEffect(tick);
+  const parts: string[] = [];
+  const move = e.move * cfg.kingdom.seasonMove[seasonAt(tick)];
+  if (move < 0.97) parts.push(`march ${Math.round(move * 100)}%`);
+  if (e.ranged < 0.97) parts.push(`arrows ${Math.round(e.ranged * 100)}%`);
+  if (e.range < 0.97) parts.push(`range ${Math.round(e.range * 100)}%`);
+  if (weather(tick).rain >= cfg.weather.floodAt && seasonAt(tick) !== 3) parts.push('rivers in flood');
+  if (!parts.length) return '';
+  return ` <span style="color:#9fb8c8" title="What night, the season and the weather do to every kingdom's soldiers right now: marching pace, arrow and catapult damage and range, and whether the rivers are in flood (only bridges cross them easily)">${parts.join(' · ')}</span>`;
 }
 
 /** A big battle just ended: a card with what each kingdom lost and who held the field. */
@@ -763,7 +777,7 @@ function updateHud(): void {
     `<span class="btn" data-mute title="Sound on or off">${sound.muted ? '🔇' : '🔊'}</span>` +
     `<span class="btn${logBox.hidden ? '' : ' on'}" data-log title="News: every message so far, newest first (L)">📰</span>` +
     `<span class="btn${follow ? ' on' : ''}" data-follow title="Follow the action: the camera goes to battles, sieges and champions on its own (F)">🎥</span>` +
-    `<span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter: heavy rain or snow slows marching and dulls arrows and catapults for everyone, and morning fog (🌫) shortens their range (the drawing can be turned off in Settings)">${skyIcon(state.tick)}</span>` : ''} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×${performance.now() - behindAt < 1500 ? ' <span style="color:#e9a37a" title="The simulation cannot keep up with this speed on this computer, so it runs as fast as it can">(max)</span>' : ''}`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
+    `<span title="Time played ${clock(state.tick)}"><b>${calendar(state.tick)}</b>${view.sky.on ? ` <span title="Time of day and weather. Days pass, nights fall and towns light their lamps; rain in spring and autumn, snow in winter: heavy rain or snow slows marching and dulls arrows and catapults for everyone, and morning fog (🌫) shortens their range (the drawing can be turned off in Settings)">${skyIcon(state.tick)}</span>` : ''}${weatherLine(state.tick)} ${paused ? '<b>PAUSED</b>' : `${SPEEDS[speedIdx]}×${performance.now() - behindAt < 1500 ? ' <span style="color:#e9a37a" title="The simulation cannot keep up with this speed on this computer, so it runs as fast as it can">(max)</span>' : ''}`} <span style="color:#888">${fps.toFixed(0)} fps · sim ${simMs.toFixed(1)} ms</span></span>` +
     `<span title="Soldiers in each kingdom (you are ${KINGDOM_NAMES[me]} first)">⚔ ${vs((sd) => (state.sides[sd].fallen ? '—' : fmt(state.sides[sd].alive)))}<span class="power">${bar}</span></span>` +
     pact +
     `<span title="Recruits a second. ${why}"><b>+${my.rate.toFixed(0)}</b>/s</span>` +
