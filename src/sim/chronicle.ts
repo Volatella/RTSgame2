@@ -143,7 +143,9 @@ export function updateChronicle(s: SimState): void {
   const x = (bi % size) + 0.5;
   const y = Math.floor(bi / size) + 0.5;
   const cur = c.battle;
-  if (cur && Math.hypot(cur.x - x, cur.y - y) < k.battleRadius && c.entries[cur.entry]) {
+  // A fight that drags on past battleMaxSeconds is written down as over, and the next one begins.
+  const tooLong = cur && c.entries[cur.entry] && s.tick - c.entries[cur.entry].tick > k.battleMaxSeconds * TPS;
+  if (cur && !tooLong && Math.hypot(cur.x - x, cur.y - y) < k.battleRadius && c.entries[cur.entry]) {
     // The same battle goes on: it grows in the record.
     cur.dead += dead;
     cur.last = s.tick;
@@ -214,7 +216,9 @@ const ORDINALS = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seven
 function battleName(c: Chronicle, place: string): string {
   if (!place) return '';
   const before = c.entries.filter((e) => e.kind === 'battle' && e.name?.endsWith(`Battle of ${place}`)).length;
-  return `The ${ORDINALS[before] ?? `${before + 1}th `}Battle of ${place}`;
+  const n = before + 1;
+  const suf = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `The ${ORDINALS[before] ?? `${n}${suf} `}Battle of ${place}`;
 }
 
 function battleText(dead: number, name: string): string {

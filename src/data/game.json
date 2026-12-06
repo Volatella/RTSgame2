@@ -568,6 +568,8 @@
     "//guardInBattle": "A kingdom's Guard counts as having fought in a battle once guardInBattle of its veterans stood in the fighting within battleRadius of it.",
     "guardInBattle": 50,
     "battleGapSeconds": 30,
+    "//battleMaxSeconds": "A battle that goes on longer than this is closed (losses, who held the field, memorial) and the fighting after it is the next battle (\"the Second Battle of ...\").",
+    "battleMaxSeconds": 90,
     "greatBattleDeaths": 1000,
     "nearRadius": 30,
     "//memorial": "Battles where at least memorialDeaths fell leave a named memorial on the map (zoomed out a little); within memorialSpacing tiles only the bigger one is shown.",

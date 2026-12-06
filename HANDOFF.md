@@ -2,7 +2,7 @@
 
 ## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
 
-**Summary of the night for the user (0.10.38 → 0.10.103):**
+**Summary of the night for the user (0.10.38 → 0.10.104):**
 - War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
 - A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
 - Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69); wounded veterans heal back as veterans (0.10.70); from 300 veterans they gather as the Guard, an army of their own that the generals send to the fight most short of soldiers, marked on the map by a gold pennant (0.10.73–74); battles name the Guards that fought in them (0.10.79).
@@ -15,7 +15,9 @@
 - Riders ride out (0.10.82): spare riders leave home to raid, flank and ride down invaders; raids keep their town and avoid fronts; cavalry live off the land when cut off. Raid parties (0.10.83): a raid is a band split off the riders that rides as a block, burns the town's fields, carries off people (0.10.84) and comes home; raids are in the chronicle and year review (0.10.85); a party facing a strong guard turns for a weaker town nearby (0.10.86); a 🐎 badge on parties and fires round the raided town (0.10.87); raid parties on the minimap (0.10.91).
 - For the user to decide: all three kingdoms sit at the 10,000-soldier cap (`spawning.maxSoldiers`) from about minute 15 and none falls by minute 30 (seed 777), so wars grind on in the same places (a 'Fifth Battle of Duntor'); a higher cap or a cap that grows with land would let a winner pull ahead. Courts that move back and forth (courtMoveMargin); how strong breakthroughs and flanks should be (flow.pri.breakthrough 78, footFlank 65).
 
-0.10.103: drawMemorials (view.ts) adds a pennant in SIDE_RGB[e.held] beside stones of finished battles. Note: battles on seed 12345 merge into very long fights (only 1 finished battle by minute 25, 87,000 dead in the ongoing one), so memorials and banners are rare; splitting a long front fight into several named battles might be worth a look.
+0.10.104: chronicle.ts closes a battle older than `chronicle.battleMaxSeconds` (90) and starts the next; seed 12345 has 15 battle entries by minute 25 (was 2). Ordinals past Tenth get proper suffixes. Champions rise per battle, so there may be more of them.
+
+0.10.103: drawMemorials (view.ts) adds a pennant in SIDE_RGB[e.held] beside stones of finished battles. Note: battles on seed 12345 merge into very long fights (only 1 finished battle by minute 25, 87,000 dead in the ongoing one), so memorials and banners are rare; splitting a long front fight into several named battles might be worth a look (done in 0.10.104).
 
 0.10.102: `daylight` moved to sim/weather.ts (sky.ts re-exports it); `weatherEffect().move` also scales by night (`weather.nightMove` at full dark). Hash on seed 12345 f891b080, ~17 ms/tick. 30-minute check on seed 12345 at 0.10.101: clean, 17–20 ms/tick, none fallen, 44 towns, 1 raid arrived. (A first run seemed to stall at minute 24; replaying from minute 24 and a full rerun both went through, so it was the container pausing, not the sim.)
 
