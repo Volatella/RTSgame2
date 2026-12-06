@@ -1129,6 +1129,27 @@ export class View {
       ctx.fillStyle = '#3a342a';
       ctx.font = `${great ? 8 : 6}px sans-serif`;
       ctx.fillText('⚔', sx, sy);
+      // The banner of the kingdom that held the field, on a pole beside the stone.
+      if (e.held !== undefined && e.held >= 0) {
+        const px = sx + r * 1.3;
+        const top = sy - r * 2.6;
+        ctx.strokeStyle = '#2a2720';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px, sy + r);
+        ctx.lineTo(px, top);
+        ctx.stroke();
+        const wave = Math.sin(performance.now() / 400 + e.tick) * r * 0.25;
+        const fw = r * 1.6;
+        ctx.fillStyle = `rgb(${SIDE_RGB[e.held].join(',')})`;
+        ctx.beginPath();
+        ctx.moveTo(px, top);
+        ctx.quadraticCurveTo(px + fw * 0.5, top + wave, px + fw, top + r * 0.45);
+        ctx.quadraticCurveTo(px + fw * 0.5, top + r * 0.9 + wave, px, top + r * 0.9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
       // The name, quietly, like the province names.
       if (z >= 2.5 || great) {
         const name = (e.name || 'Battle in the wilds').replace(/^The /, '');
