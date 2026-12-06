@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.115: hide the interface (H)
+
+Press H to hide the top bar, side panel, minimap and buttons and just watch the world (the captions stay); press it again to bring them back. With F as well, the camera roams from story to story on its own.
+
 ## v0.10.114: victory fireworks
 
 When a kingdom wins a big battle (300 or more fell and it held the field), fireworks go up over its capital for 20 seconds: rockets climbing, then bursts of sparks in its colour, gold and white, brighter at night. View only (follows the Day, night and weather setting). Numbers in `chronicle.firework*`.
