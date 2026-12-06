@@ -291,7 +291,10 @@ function yearReview(): void {
   const vets = SIDES.filter((sd) => !state.sides[sd].fallen).map((sd) => [sd, state.armies.reduce((v, a) => v + (a.side === sd ? a.counts[KIND.VETERAN] : 0), 0)] as const).filter(([, v]) => v >= 1);
   const vet = vets.length ? ` Veterans: ${vets.map(([sd, v]) => `${KINGDOM_NAMES[sd]} ★${Math.round(v)}`).join(', ')}.` : '';
   const flood = ev.some((e) => e.kind === 'weather') ? ' The rivers flooded.' : '';
-  toast(`📜 Year ${n} is over: ${war}.${land ? ` Land: ${land} tiles.` : ''}${vet}${flood}`);
+  // The bloodiest battle of the year, by name.
+  const big = ev.filter((e) => e.kind === 'battle' && (e.dead ?? 0) > 0).sort((a, b) => (b.dead ?? 0) - (a.dead ?? 0))[0];
+  const bloodiest = big ? ` Bloodiest: ${(big.name || 'a battle in the wilds').replace(/^The /, 'the ')} (${Math.round(big.dead ?? 0).toLocaleString('en')} fell${big.held !== undefined && big.held >= 0 ? `, ${KINGDOM_NAMES[big.held]} held the field` : ''}).` : '';
+  toast(`📜 Year ${n} is over: ${war}.${bloodiest}${land ? ` Land: ${land} tiles.` : ''}${vet}${flood}`);
 }
 
 /** The weather's effects now, when there are any, for the top bar. */

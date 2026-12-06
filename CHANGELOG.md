@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.109: the year's bloodiest battle
+- The year-end summary now names the year's bloodiest battle, how many fell and who held the field.
+
 ## v0.10.108: notes
 - No change to the game: the hand-over notes record a fresh 30-minute check on the second test map (clean) and a speed idea that did not pay off.
 
