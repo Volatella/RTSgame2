@@ -139,6 +139,28 @@ export class Sky {
       }
       ctx.globalCompositeOperation = 'source-over';
     }
+    // A rainbow for a little while after a downpour clears in daylight.
+    if (dark < 0.2 && wx.rain < 0.05) {
+      let after = 0;
+      for (let k2 = 1; k2 <= k.rainbowSeconds; k2++)
+        if (weather(s.tick - k2 * TPS).rain >= 0.5) {
+          after = 1 - k2 / (k.rainbowSeconds + 1);
+          break;
+        }
+      if (after > 0) {
+        const cx = w * 0.62;
+        const cy = h * 1.05;
+        const R = Math.min(w, h * 1.6) * 0.62;
+        const cols = ['255,80,80', '255,170,60', '255,235,90', '110,220,110', '90,160,255', '160,110,230'];
+        ctx.lineWidth = Math.max(4, R * 0.018);
+        for (let n = 0; n < cols.length; n++) {
+          ctx.strokeStyle = `rgba(${cols[n]},${(k.rainbowAlpha * after * (1 - dark * 4)).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R - n * ctx.lineWidth, Math.PI, 2 * Math.PI);
+          ctx.stroke();
+        }
+      }
+    }
     // Rain streaks or snowflakes, on the screen.
     const amount = Math.max(wx.rain, wx.snow);
     if (amount < 0.02) return;

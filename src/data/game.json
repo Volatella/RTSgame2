@@ -516,7 +516,10 @@
     "campAlpha": 0.5,
     "campEverySeconds": 2,
     "//fogAlpha": "How pale the morning fog (see weather) is drawn at its thickest.",
-    "fogAlpha": 0.5
+    "fogAlpha": 0.5,
+    "//rainbow": "After a downpour (rain 0.5 or more) clears in daylight, a rainbow fades over rainbowSeconds of game time, at most rainbowAlpha.",
+    "rainbowSeconds": 12,
+    "rainbowAlpha": 0.22
   },
   "weather": {
     "//": "Rain and snow (see sky: when and how hard) in the sim, the same for every kingdom: in a full downpour soldiers march at rainMove of their pace and arrows and catapults hit at rainRanged; snow likewise (on top of winter's own slower marching). Lighter rain or snow scales between 1 and these. A downpour or snowstorm reaching newsAt makes the news.",
