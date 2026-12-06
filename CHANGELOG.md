@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.114: victory fireworks
+
+When a kingdom wins a big battle (300 or more fell and it held the field), fireworks go up over its capital for 20 seconds: rockets climbing, then bursts of sparks in its colour, gold and white, brighter at night. View only (follows the Day, night and weather setting). Numbers in `chronicle.firework*`.
+
 ## v0.10.113: crows over the battlefield
 
 Crows gather and circle over a battlefield where many fell, from the fighting until a little over a minute after it ends: more of them the bloodier the battle (up to 9). View only. Numbers in `chronicle.crow*`.
