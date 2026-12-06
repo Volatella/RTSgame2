@@ -529,6 +529,14 @@
     "boltSeconds": 0.5,
     "flashAlpha": 0.22
   },
+  "difficulty": {
+    "//": "Settings > Difficulty. Each level sets the strength of every kingdom but yours: their recruiting and their soldier cap (spawning.maxSoldiers and the land cap) are multiplied by it. Normal is 1: the game as balanced.",
+    "levels": [
+      { "id": "easy", "name": "Easy", "strength": 0.75, "blurb": "The other kingdoms recruit a quarter slower and field a quarter fewer soldiers" },
+      { "id": "normal", "name": "Normal", "strength": 1, "blurb": "Every kingdom is equal" },
+      { "id": "hard", "name": "Hard", "strength": 1.3, "blurb": "The other kingdoms recruit 30% faster and field 30% more soldiers" }
+    ]
+  },
   "weather": {
     "//": "Rain and snow (see sky: when and how hard) in the sim, the same for every kingdom: in a full downpour soldiers march at rainMove of their pace and arrows and catapults hit at rainRanged; snow likewise (on top of winter's own slower marching). Lighter rain or snow scales between 1 and these. A downpour or snowstorm reaching newsAt makes the news.",
     "rainMove": 0.85,

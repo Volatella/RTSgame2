@@ -232,6 +232,8 @@ export interface SideState {
   raidArrived: number;
   /** How far behind the average in land (0 = level or ahead, 1 = none): recruits and holds its land better. */
   underdog: number;
+  /** Difficulty: scales this kingdom's recruiting and its soldier cap (1 or missing: normal). */
+  strength?: number;
   /** Open land its civilians are going to settle (kept until tick `until`). */
   settle: { x: number; y: number; until: number }[];
   /** When the generals last started a watchtower. */

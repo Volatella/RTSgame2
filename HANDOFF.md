@@ -2,7 +2,7 @@
 
 ## Where things stand (night of 2026-12-05: v0.10.38–0.10.64 built autonomously; before that the overnight roadmap and v0.10.20–37)
 
-**Summary of the night for the user (0.10.38 → 0.10.111):**
+**Summary of the night for the user (0.10.38 → 0.10.112):**
 - War stories: battle reports with losses and who held the field (0.10.39), the 5 great battles (0.10.40), graves of champions (0.10.48), a news log (L, 0.10.47), breakthroughs in the chronicle and year review (0.10.57, 0.10.60).
 - A living kingdom: kings and queens with tempers that steer their generals, successions, shown in the side panel, chronicle and over each court (0.10.49–51); refugees fleeing taken towns (0.10.46); waystations that supply armies (0.10.41); frozen rivers in winter (0.10.44); bridges in the chronicle (0.10.38).
 - Veterans: swordsmen and spearmen who live through melee become veterans (★, gold marks), with more health and damage; the chronicle tells when a kingdom first has 500 (0.10.69); wounded veterans heal back as veterans (0.10.70); from 300 veterans they gather as the Guard, an army of their own that the generals send to the fight most short of soldiers, marked on the map by a gold pennant (0.10.73–74); battles name the Guards that fought in them (0.10.79).
@@ -18,6 +18,7 @@
 0.10.109: yearReview (main.ts) names the year's bloodiest battle.
 0.10.110: sky.ts draws a faint rainbow for up to `sky.rainbowSeconds` after a downpour (rain ≥ 0.5) clears in daylight; view only.
 0.10.111: thunderstorms. sky.ts `lightning(s)` works out a strike from the tick alone (rain ≥ `sky.stormAt`, one chance per `boltEverySeconds` slot); drawOver flashes the screen and draws a jagged bolt; main.ts plays `sound.thunder(delay, loud)` (low filtered noise) once per strike id, every frame. To screenshot one, temporarily set boltChance 1, boltSeconds 2.9, stormAt 0.1 and warp=774 on seed 12345.
+0.10.112: difficulty. SideState `strength?` (missing = 1, so old saves load) multiplies a kingdom's recruit rate and cap in armies.ts recruit; hashed only when not 1 (baseline hash unchanged, 96c32b30). Command `{type:'strength', side, target, value}`. main.ts sets it for every other kingdom at start (`?difficulty=` or localStorage `rts2d.difficulty`) and from the Settings buttons. Seed 12345 minute 8: normal 9.9k/8.2k/10k soldiers, hard (others 1.3) 9.1k/13k/13k and the player's land 6.7k → 5.3k. Not tuned further: for the user to judge.
 
 0.10.108 (notes only): 30-minute check on seed 777 at 0.10.107: clean, 14–16 ms/tick late, none fallen, 44 towns, all three at the 10k soldier cap from minute 15 (a stalemate for the user to judge), 0 raids arrived, floods and fog breakthroughs in the chronicle. Tried: updateMorale's main loop only over a dirty rect (begin/settle unions, moraleShock squares, last box) ∪ the box: same hash 96c32b30 but no gain (17.05 vs 17.11 ms; late boxes cover most of the map), so not shipped. The seed-12345 bench hash is still 96c32b30 after 0.10.107 (no fog breakthrough before minute 12).
 

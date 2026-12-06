@@ -32,7 +32,8 @@ export type Command =
   | { type: 'merge'; side: Side; army: number; into: number }
   | { type: 'disband'; side: Side; army: number }
   | { type: 'control'; side: Side; ai: boolean }
-  | { type: 'rebellion'; side: Side; on: boolean };
+  | { type: 'rebellion'; side: Side; on: boolean }
+  | { type: 'strength'; side: Side; target: Side; value: number };
 
 /** Radius (in field distance) of the ground an army spreads over at its flag. */
 export function zoneRadius(a: Army): number {
@@ -600,8 +601,10 @@ export function recruit(s: SimState): void {
     const avgLand = SIDES.reduce((p: number, sd) => p + (s.sides[sd].fallen ? 0 : s.sides[sd].land), 0) / Math.max(1, SIDES.filter((sd) => !s.sides[sd].fallen).length);
     const behind = avgLand > 0 ? Math.max(0, 1 - st.land / avgLand) : 0;
     st.underdog = behind;
-    st.rate = (sp.baseRate + landRate + regionRate + townRate) * sp.rateScale * (1 + sp.underdog.recruitBonus * behind) * cfg.kingdom.seasonRecruit[seasonAt(s.tick)];
-    st.cap = Math.min(sp.maxSoldiers, capN);
+    // Difficulty (see cfg.difficulty): a stronger kingdom recruits faster and fields more soldiers.
+    const strength = st.strength ?? 1;
+    st.rate = (sp.baseRate + landRate + regionRate + townRate) * sp.rateScale * (1 + sp.underdog.recruitBonus * behind) * cfg.kingdom.seasonRecruit[seasonAt(s.tick)] * strength;
+    st.cap = Math.min(sp.maxSoldiers, capN) * strength;
     let alive = 0;
     let workers = 0;
     for (const a of s.armies) if (a.side === side) a.civilian ? (workers += a.count) : (alive += a.count);
@@ -732,6 +735,9 @@ export function applyCommand(s: SimState, cmd: Command): void {
       return;
     case 'rebellion':
       s.rebellion = cmd.on;
+      return;
+    case 'strength':
+      s.sides[cmd.target].strength = Math.max(0.1, Math.min(3, cmd.value));
       return;
     case 'flag': {
       if (s.armies.filter((a) => a.side === cmd.side).length >= cfg.army.maxArmiesPerSide + cfg.workers.maxBands) return;

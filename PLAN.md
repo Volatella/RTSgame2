@@ -173,6 +173,10 @@ In this order, one merged version each, all within the rules (headless seeded si
 6. **Save and load** (done, v0.10.18) to the browser (one slot plus autosave).
 7. **Sound.** (done, v0.10.19) Synthesised placeholder sounds (battle clash, horns at sieges, bells for new towns), with a mute button.
 
+## Difficulty (Phase 7 'difficulty levels'; autonomous overnight work, 0.10.112)
+
+Settings > Difficulty: Easy, Normal or Hard. A level sets the strength of every kingdom but the player's: their recruiting and their soldier cap are multiplied by it (Easy 0.75, Normal 1, Hard 1.3; `difficulty.levels` in game.json). It can be changed mid-game, is remembered for the next game, and can be set with `?difficulty=hard`. Normal is the game as balanced; the AI does not think any better on Hard, it just has more soldiers.
+
 ## Rulers (autonomous overnight work, 0.10.49)
 
 Each kingdom has a named ruler (King or Queen) with a temperament that leans its generals one way. A ruler reigns for a few years, then dies, and an heir takes the throne (with a regnal number when a name comes back). The story goes in the chronicle, and the ruler shows in the side panel. Temperaments:
