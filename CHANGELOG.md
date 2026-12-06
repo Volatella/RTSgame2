@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.112: difficulty levels
+
+Settings > Difficulty: Easy, Normal or Hard. On Easy the other kingdoms recruit a quarter slower and field a quarter fewer soldiers; on Hard 30% more (seed 12345 at minute 8: about 13,000 soldiers each against your 9,000). Normal plays exactly as before. You can change it mid-game; the choice is remembered for the next game (or use `?difficulty=hard`). Numbers in `difficulty.levels`.
+
 ## v0.10.111: thunderstorms
 
 In the heaviest rain (the same that floods the rivers) lightning strikes: the screen flashes, a jagged bolt comes down on the map, and thunder rolls (sooner and louder when the strike is in view). About 40 strikes an hour of play. View and sound only; the battles are unchanged. Tunable in `sky` (stormAt, boltEverySeconds, boltChance, boltSeconds, flashAlpha) and `sound.thunder`.

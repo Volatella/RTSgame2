@@ -56,6 +56,17 @@ if (aiMode === 'none') for (const o of others) startAi[o] = false;
 const kname = (sd: Side) => `<b style="color:${SIDE_CSS[sd]}">${KINGDOM_NAMES[sd]}</b>`;
 
 const state = loaded ? loaded.state : createState({ seed, ai: startAi, rebellion: params.get('rebels') !== 'off', mapKind: params.get('map') });
+// Difficulty: ?difficulty=easy|normal|hard, else the last one chosen in Settings. Sets every other kingdom's strength.
+const levelOf = (id: string | null) => cfg.difficulty.levels.find((l) => l.id === id);
+if (!loaded) {
+  const lv = levelOf(params.get('difficulty')) ?? levelOf(localStorage.getItem('rts2d.difficulty'));
+  if (lv && lv.strength !== 1) for (const o of others) state.sides[o].strength = lv.strength;
+}
+/** The difficulty level now in play, from the other kingdoms' strength. */
+const difficultyNow = () => {
+  const v = state.sides[others[0]].strength ?? 1;
+  return cfg.difficulty.levels.reduce((b, l) => (Math.abs(l.strength - v) < Math.abs(b.strength - v) ? l : b));
+};
 // ?warp=300: for testing, play the first 300 seconds at once before the game shows (slow: a few seconds per minute).
 if (!loaded && params.has('warp')) for (let i = Number(params.get('warp')) * TPS; i > 0; i--) step(state);
 const view = new View(state);
@@ -891,6 +902,7 @@ function updateHud(): void {
     others.map((o) => `<label><input type="checkbox" data-ai="${o}" ${state.sides[o].ai ? 'checked' : ''}> ${KINGDOM_NAMES[o]} plays</label>`).join('') +
     `<label title="Night falls and towns light up, clouds drift over, rain and snow fall by season. Looks only: it changes nothing in the game"><input type="checkbox" data-sky ${view.sky.on ? 'checked' : ''}> Day, night and weather</label>` +
     `<label title="Big towns, far from the capital or cut off, may rise up"><input type="checkbox" data-rebels ${state.rebellion ? 'checked' : ''}> Towns may rebel</label>` +
+    `<div style="margin-top:6px">Difficulty: ${cfg.difficulty.levels.map((l) => `<button data-difficulty="${l.id}" title="${l.blurb}"${l.id === difficultyNow().id ? ' style="font-weight:bold;outline:1px solid currentColor"' : ''}>${l.name}</button>`).join('')}</div>` +
     `<div style="margin-top:6px">New game on a new map:<br>${[{ id: 'any', name: 'Any', blurb: 'The seed picks the landscape' }, ...cfg.mapKinds].map((k) => `<button data-newmap="${k.id}" title="${k.blurb}">${k.name}</button>`).join('')}</div>` +
     `<div style="margin-top:6px"><button data-news="1" title="The latest changes to the game">📰 What's new</button></div>` +
     `<div class="muted">Landscape: ${state.map.kindName} · seed ${seed} · ${VERSION}</div></details>`;
@@ -956,6 +968,15 @@ panel.addEventListener('click', (e) => {
     const was = paused;
     paused = true;
     showNews(document.getElementById('news')!, VERSION, () => (paused = was), true);
+    return;
+  }
+  if (t.dataset.difficulty !== undefined) {
+    const lv = levelOf(t.dataset.difficulty);
+    if (!lv) return;
+    localStorage.setItem('rts2d.difficulty', lv.id);
+    for (const o of others) queue.push({ type: 'strength', side: me, target: o, value: lv.strength });
+    toast(`Difficulty: ${lv.name}. ${lv.blurb}.`);
+    panelDirty = true;
     return;
   }
   if (t.dataset.newmap !== undefined) {
