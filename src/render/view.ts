@@ -18,7 +18,7 @@ import { UNREACHABLE } from '../sim/field';
 import { SIDES, type Army, type Side, type Siege, type SimState, type Structure, type WildBand } from '../sim/state';
 import { kindCfg, wildCentre } from '../sim/wild';
 import { drawTerrain, repaintTiles } from './terrainImage';
-import { Sky } from './sky';
+import { daylight, Sky } from './sky';
 import { weather } from '../sim/weather';
 import { championTitle, type Champion } from '../sim/champions';
 import { rulerTitle } from '../sim/rulers';
@@ -589,6 +589,7 @@ export class View {
       this.drawFx(ctx, cam, w, h, time);
     }
     this.sky.drawOver(ctx, s, ox, oy, z, w, h, time);
+    if (this.sky.on) this.drawFireworks(ctx, ox, oy, z, w, h, time);
 
     // Provinces people have settled carry a name (quietly, like a map's lettering).
     if (z >= 2) {
@@ -1094,6 +1095,94 @@ export class View {
   }
 
   /** Crows circling over fresh battlefields: dark wings flapping round where many fell. */
+  /** Real time each firework burst was first drawn (by burst id), so it animates smoothly whatever the tick rate. */
+  private fwStart = new Map<number, number>();
+
+  /** Fireworks over the capital of a kingdom that won a great battle, for a while after it ends. */
+  private drawFireworks(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number, w: number, h: number, time: number): void {
+    const k = cfg.chronicle;
+    const s = this.s;
+    const now = s.tick;
+    const es = s.chronicle.entries;
+    const every = Math.max(1, Math.round(k.fireworkEverySeconds * TPS));
+    const glow = 0.75 + 0.25 * daylight(now).dark;
+    let drew = false;
+    for (let n = es.length - 1; n >= 0; n--) {
+      const e = es[n];
+      if (now - e.tick > (k.battleMaxSeconds + k.battleGapSeconds + k.fireworkSeconds) * TPS) break;
+      if (e.kind !== 'battle' || e.endedAt === undefined || e.held === undefined || e.held < 0 || (e.dead ?? 0) < k.fireworkDeaths) continue;
+      const sd = e.held;
+      const side = s.sides[sd];
+      if (!side.founded || side.fallen) continue;
+      const since = now - e.endedAt;
+      if (since < 0 || since > k.fireworkSeconds * TPS) continue;
+      const base = s.map.bases[sd];
+      const cx = ox + base.x * z;
+      const cy = oy + base.y * z;
+      const H = Math.max(70, z * 10);
+      if (cx < -H * 2 || cy < -H * 2 || cx > w + H * 2 || cy > h + H) continue;
+      const last = Math.floor(since / every);
+      const cols = [SIDE_RGB[sd], [255, 215, 120], [255, 250, 235]];
+      for (let i = Math.max(0, last - 3); i <= last; i++) {
+        const id = e.tick * 4096 + i;
+        let t0 = this.fwStart.get(id);
+        if (t0 === undefined) {
+          t0 = time - (since - i * every) / TPS;
+          this.fwStart.set(id, t0);
+        }
+        const age = time - t0;
+        if (age < 0 || age > 2.4) continue;
+        if (!drew) {
+          ctx.globalCompositeOperation = 'lighter';
+          drew = true;
+        }
+        const hx = hash01(id * 5 + 1);
+        const x0 = cx + (hx - 0.5) * Math.max(30, z * 8);
+        const top = cy - H * (0.7 + 0.5 * hash01(id * 5 + 2));
+        const rise = 0.55;
+        if (age < rise) {
+          // The rocket climbing, with a short trail.
+          const y = cy - (cy - top) * (age / rise);
+          ctx.strokeStyle = `rgba(255,220,160,${(0.8 * glow).toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x0, y);
+          ctx.lineTo(x0, Math.min(cy, y + 10));
+          ctx.stroke();
+          continue;
+        }
+        // The burst: sparks flying out, falling and fading.
+        const a = age - rise;
+        const fade = Math.max(0, 1 - a / 1.8);
+        const col = cols[Math.floor(hash01(id * 5 + 3) * cols.length)];
+        const speed = Math.max(45, z * 6) * (0.8 + 0.5 * hash01(id * 5 + 4));
+        const spread = a * (1 - a / 4.5);
+        if (a < 0.15) {
+          const gr = ctx.createRadialGradient(x0, top, 0, x0, top, speed * 0.6);
+          gr.addColorStop(0, `rgba(255,255,240,${(0.5 * glow).toFixed(3)})`);
+          gr.addColorStop(1, 'rgba(255,255,240,0)');
+          ctx.fillStyle = gr;
+          ctx.fillRect(x0 - speed, top - speed, speed * 2, speed * 2);
+        }
+        ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(fade * glow).toFixed(3)})`;
+        const sp = 3;
+        for (let j = 0; j < 18; j++) {
+          const ang = (j / 18) * 6.283 + hx;
+          const v = speed * (0.75 + 0.25 * hash01(id * 31 + j));
+          const px = x0 + Math.cos(ang) * v * spread;
+          const py = top + Math.sin(ang) * v * spread + 14 * a * a;
+          ctx.fillRect(px - sp / 2, py - sp / 2, sp, sp);
+          // A fainter spark trailing behind.
+          const tx = x0 + Math.cos(ang) * v * spread * 0.8;
+          const ty = top + Math.sin(ang) * v * spread * 0.8 + 14 * a * a * 0.7;
+          ctx.fillRect(tx - 1, ty - 1, 2, 2);
+        }
+      }
+    }
+    if (drew) ctx.globalCompositeOperation = 'source-over';
+    if (this.fwStart.size > 300) for (const [id, t0] of this.fwStart) if (time - t0 > 10) this.fwStart.delete(id);
+  }
+
   private drawCrows(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number, w: number, h: number, time: number): void {
     if (z < 1.5) return;
     const k = cfg.chronicle;
