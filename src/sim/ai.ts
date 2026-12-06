@@ -24,6 +24,7 @@ import { nextFloat } from './rng';
 import { places, siegeOf } from './siege';
 import { eliteOf } from './veterans';
 import { countNear, raidOf, startRaid } from './raidparty';
+import { fog, weather } from './weather';
 
 interface P {
   x: number;
@@ -170,6 +171,11 @@ function think(s: SimState, side: Side): void {
   const frontWeight: number[] = [];
   const broken = s.broken[side];
   const breaks: { p: P; own: number; odds: number }[] = [];
+  // The generals use the weather: they break through at lower odds under cover of fog,
+  // and hold back from it while the rivers are in flood.
+  const mist = fog(s.tick);
+  const flooded = weather(s.tick).rain >= cfg.weather.floodAt;
+  const breakOdds = f.breakOdds * (1 - (1 - cfg.weather.fogBreakOdds) * mist) * (flooded ? cfg.weather.floodBreakOdds : 1);
   for (let cy = 0; cy < cn; cy++)
     for (let cx = 0; cx < cn; cx++) {
       let hostile = 0;
@@ -201,7 +207,7 @@ function think(s: SimState, side: Side): void {
         fronts.push(p);
         frontWeight.push(hostile);
         // Far stronger here than the enemy: a chance to break through.
-        if (own >= f.breakMin && own >= hostile * f.breakOdds) breaks.push({ p, own, odds: own / hostile });
+        if (own >= f.breakMin && own >= hostile * breakOdds) breaks.push({ p, own, odds: own / hostile });
       }
       // Our line is breaking here: the reserves rush in to shore it up.
       if (routing >= f.plugAt) {
@@ -238,9 +244,9 @@ function think(s: SimState, side: Side): void {
       if (nb && nb.label === 'Breaking through') nb.from = { x: p.x, y: p.y };
       if (s.tick - (st.breakSince ?? -1e9) > f.breakNewsSeconds * TPS) {
         st.breakSince = s.tick;
-        s.events.push({ side, text: `Our soldiers break through the enemy line and push on!`, x: tx, y: ty });
+        s.events.push({ side, text: mist > 0.3 ? `Under cover of the fog, our soldiers break through the enemy line and push on!` : `Our soldiers break through the enemy line and push on!`, x: tx, y: ty });
         const near = nearPlace(s, tx, ty);
-        chronicle(s, 'push', `${KINGDOM_NAMES[side]} broke through the enemy line${near ? ` near ${near}` : ''}.`, tx, ty, side);
+        chronicle(s, 'push', `${KINGDOM_NAMES[side]} broke through the enemy line${near ? ` near ${near}` : ''}${mist > 0.3 ? ' under cover of the fog' : ''}.`, tx, ty, side);
         const victim = s.owner[tileOf(s.map, { x: tx, y: ty })];
         if (victim >= 0 && victim !== side && s.war[side][victim]) s.events.push({ side: victim as Side, text: `The enemy has broken through our line!`, x: tx, y: ty });
       }

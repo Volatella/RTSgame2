@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.107: generals read the weather
+- The generals now use the weather. Under cover of a morning fog they break through enemy lines at lower odds (two thirds of the usual), and the news and chronicle say so ("…broke through the enemy line under cover of the fog"). While the rivers are in flood they wait for better odds before pushing on. On a test map, 3 of 19 breakthroughs in 25 minutes came in the fog. Numbers: `weather.fogBreakOdds`, `weather.floodBreakOdds`.
+
 ## v0.10.106: a little faster
 - Morale bookkeeping copies less and only looks for routers where armies stand. Same results; about half a millisecond a tick on average (timings on the test machine wander by a millisecond or two).
 
