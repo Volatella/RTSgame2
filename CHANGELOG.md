@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.110: rainbows
+
+After a downpour clears in daylight, a faint rainbow arcs over the land for a few seconds (view only; `sky.rainbowSeconds`, `sky.rainbowAlpha`).
+
 ## v0.10.109: the year's bloodiest battle
 - The year-end summary now names the year's bloodiest battle, how many fell and who held the field.
 
