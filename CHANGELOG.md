@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.106: a little faster
+- Morale bookkeeping copies less and only looks for routers where armies stand. Same results; about half a millisecond a tick on average (timings on the test machine wander by a millisecond or two).
+
 ## v0.10.105: weather at a glance
 - The top bar now says what the night, the season and the weather are doing right now, when they do anything: e.g. "march 68% · arrows 60% · rivers in flood" or "range 57%" in a morning fog. Hover it for an explanation.
 

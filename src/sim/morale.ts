@@ -25,6 +25,8 @@ let near: Float32Array[] = SIDES.map(() => new Float32Array(0));
 let routNear: Float32Array[] = SIDES.map(() => new Float32Array(0));
 let routing = new Float32Array(0);
 let nearFoe: Float32Array[] = [];
+const nearUse: Float32Array[] = [];
+const foeUse: Float32Array[] = [];
 
 /** Before movement: every tile's soldiers carry the tile's morale. */
 // The rectangles each side's tiles were last worked over in (beginMoraleMoves, settleMorale).
@@ -153,24 +155,30 @@ export function updateMorale(s: SimState): void {
   const blocking = cfg.army.blockingEnemy;
   for (const side of SIDES) {
     // Own soldiers and foes within one tile: the same sums fight() made this tick.
-    if (nearTot.length === 3 && nearTot[side].length === N) near[side].set(nearTot[side]);
-    else boxSum(s.tot[side], near[side], size, 1);
-    if (nearFoes.length === 3 && nearFoes[side].length === N) nearFoe[side].set(nearFoes[side]);
-    else boxSum(s.foe[side], nearFoe[side], size, 1);
+    // (Read-only here, and nothing changes them between fight() and now: use them as they are.)
+    if (nearTot.length === 3 && nearTot[side].length === N) nearUse[side] = nearTot[side];
+    else boxSum(s.tot[side], (nearUse[side] = near[side]), size, 1);
+    if (nearFoes.length === 3 && nearFoes[side].length === N) foeUse[side] = nearFoes[side];
+    else boxSum(s.foe[side], (foeUse[side] = nearFoe[side]), size, 1);
   }
   for (const side of SIDES) {
     const t = s.tot[side];
     const br = s.broken[side];
-    for (let i = 0; i < N; i++) routing[i] = br[i] ? t[i] : 0;
-    boxSum(routing, routNear[side], size, 1, totBounds(s, side));
+    // Routers only stand inside the side's box.
+    const b = totBounds(s, side);
+    routing.fill(0);
+    const i0 = b ? Math.max(0, b[1]) * size : 0;
+    const i1 = b ? Math.min(N, (b[3] + 1) * size) : N;
+    for (let i = i0; i < i1; i++) if (br[i]) routing[i] = t[i];
+    boxSum(routing, routNear[side], size, 1, b);
   }
 
   for (const side of SIDES) {
     const mine = s.tot[side];
     const mineK = s.totK[side];
     const theirs = s.foe[side];
-    const nearMe = near[side];
-    const nearE = nearFoe[side];
+    const nearMe = nearUse[side];
+    const nearE = foeUse[side];
     const rn = routNear[side];
     const m = s.morale[side];
     const br = s.broken[side];
