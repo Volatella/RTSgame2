@@ -15,6 +15,7 @@ export class Sound {
   private dinFilter: BiquadFilterNode | null = null;
   private rainGain: GainNode | null = null;
   private windGain: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
   private clashAt = 0;
   private lastCue: Record<string, number> = {};
   muted = localStorage.getItem('rts2d.mute') === '1';
@@ -37,6 +38,7 @@ export class Sound {
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = buf;
     const loop = (filterType: BiquadFilterType, freq: number, q: number) => {
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -101,6 +103,27 @@ export class Sound {
     o.connect(f).connect(g).connect(this.master!);
     o.start(t);
     o.stop(t + 0.2);
+  }
+
+  /** Thunder after a lightning strike: a rumble of low noise, after delay seconds, at loud (0..1). */
+  thunder(delay: number, loud: number): void {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || !this.noise) return;
+    const t = ctx.currentTime + delay;
+    const dur = 2.2 + Math.random();
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(loud > 0.7 ? 1100 : 500, t);
+    f.frequency.exponentialRampToValueAtTime(90, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.001, cfg.sound.thunder * loud), t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(this.master!);
+    src.start(t, Math.random());
+    src.stop(t + dur + 0.1);
   }
 
   /** A short cue for a big moment. The same cue at most once every few seconds. */

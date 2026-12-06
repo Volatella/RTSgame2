@@ -2,6 +2,10 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.111: thunderstorms
+
+In the heaviest rain (the same that floods the rivers) lightning strikes: the screen flashes, a jagged bolt comes down on the map, and thunder rolls (sooner and louder when the strike is in view). About 40 strikes an hour of play. View and sound only; the battles are unchanged. Tunable in `sky` (stormAt, boltEverySeconds, boltChance, boltSeconds, flashAlpha) and `sound.thunder`.
+
 ## v0.10.110: rainbows
 
 After a downpour clears in daylight, a faint rainbow arcs over the land for a few seconds (view only; `sky.rainbowSeconds`, `sky.rainbowAlpha`).

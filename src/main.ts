@@ -16,7 +16,7 @@ import { routingShare } from './sim/morale';
 import { structureName } from './sim/structures';
 import { armyColor, drawMinimap, KIND_ICON, SIDE_CSS, SIDE_RGB, View, type Camera } from './render/view';
 import { startUpdateCheck } from './render/updateCheck';
-import { skyIcon, weather } from './render/sky';
+import { lightning, skyIcon, weather } from './render/sky';
 import { weatherEffect } from './sim/weather';
 import { cueFor, Sound } from './sound';
 import { loadGame, saveGame, saveInfo, type Slot } from './save';
@@ -255,6 +255,13 @@ function frame(now: number): void {
     lastSound = now;
     const wx = view.sky.on ? weather(state.tick) : { rain: 0, snow: 0 };
     sound.ambience(fightingInView(), wx.rain, wx.snow, !paused && !state.outcome);
+  }
+  // Thunder after each lightning strike: sooner and louder when it struck in view.
+  const bolt = view.sky.on && !paused ? lightning(state) : null;
+  if (bolt && bolt.id !== lastBolt) {
+    lastBolt = bolt.id;
+    const near = Math.abs(bolt.x - cam.x) * cam.zoom < W / 2 && Math.abs(bolt.y - cam.y) * cam.zoom < H / 2;
+    sound.thunder(near ? 0.15 + Math.random() * 0.4 : 0.8 + Math.random() * 1.2, near ? 1 : 0.5);
   }
   if (!paused && !state.outcome && now - lastAutosave > cfg.save.autosaveSeconds * 1000) {
     lastAutosave = now;
@@ -1133,6 +1140,7 @@ chronBox.addEventListener('click', (e) => {
 // ---------- Sound ----------
 const sound = new Sound();
 let lastSound = 0;
+let lastBolt = -1;
 const wake = () => sound.start();
 window.addEventListener('pointerdown', wake);
 window.addEventListener('keydown', wake);
