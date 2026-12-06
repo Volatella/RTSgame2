@@ -734,6 +734,7 @@ export class View {
     this.drawRaidSmoke(ctx, s, ox, oy, z, time);
     for (const wb of s.wilds) this.drawWild(ctx, wb, ox, oy, z);
     for (const c of s.champions) this.drawChampion(ctx, c, ox, oy, z, time);
+    this.drawCrows(ctx, ox, oy, z, w, h, time);
   }
 
   /** A champion: a golden star in its kingdom's colour, a soft aura, its name when close. */
@@ -1090,6 +1091,47 @@ export class View {
         ctx.fillText('Waystation', sx, sy + r + 2);
       }
     }
+  }
+
+  /** Crows circling over fresh battlefields: dark wings flapping round where many fell. */
+  private drawCrows(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number, w: number, h: number, time: number): void {
+    if (z < 1.5) return;
+    const k = cfg.chronicle;
+    const now = this.s.tick;
+    const es = this.s.chronicle.entries;
+    ctx.strokeStyle = 'rgba(20,18,22,0.85)';
+    ctx.lineCap = 'round';
+    for (let n = es.length - 1; n >= 0; n--) {
+      const e = es[n];
+      if (now - e.tick > (k.battleMaxSeconds + k.battleGapSeconds + k.crowSeconds) * TPS) break;
+      if (e.kind !== 'battle' || (e.dead ?? 0) < k.crowDeaths) continue;
+      const since = e.endedAt === undefined ? 0 : (now - e.endedAt) / TPS;
+      if (since >= k.crowSeconds) continue;
+      const fade = Math.min(1, (k.crowSeconds - since) / (k.crowSeconds / 3));
+      const sx = ox + e.x * z;
+      const sy = oy + e.y * z;
+      const R = Math.max(85, k.crowTiles * 2 * z) + 30;
+      if (sx < -R || sy < -R || sx > w + R || sy > h + R) continue;
+      const count = Math.min(k.crowMax, k.crowBase + Math.floor((e.dead ?? 0) / k.crowPerDead));
+      const size = Math.max(5, Math.min(11, z * 0.9));
+      ctx.lineWidth = Math.max(1.2, size * 0.28);
+      ctx.globalAlpha = fade;
+      for (let i = 0; i < count; i++) {
+        const seed = e.tick * 31 + i * 7;
+        const r = Math.max(45 + 40 * hash01(seed), k.crowTiles * (1 + hash01(seed)) * z);
+        const dir = hash01(seed + 1) < 0.5 ? -1 : 1;
+        const a = dir * time * (0.35 + 0.3 * hash01(seed + 2)) + (i + 0.6 * hash01(seed + 3)) * (6.283 / count);
+        const x = sx + Math.cos(a) * r;
+        const y = sy + Math.sin(a) * r * 0.6 - Math.max(14, z * 1.5);
+        const flap = Math.sin(time * (7 + 3 * hash01(seed + 4)) + i) * 0.5 * size;
+        ctx.beginPath();
+        ctx.moveTo(x - size, y - flap);
+        ctx.quadraticCurveTo(x - size * 0.4, y - size * 0.2, x, y);
+        ctx.quadraticCurveTo(x + size * 0.4, y - size * 0.2, x + size, y - flap);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   private drawMemorials(ctx: CanvasRenderingContext2D, ox: number, oy: number, z: number, w: number, h: number): void {
