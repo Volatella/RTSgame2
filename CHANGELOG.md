@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.103: victors' banners
+- A finished great battle's memorial stone now flies a small waving banner in the colours of the kingdom that held the field.
+
 ## v0.10.102: night marches
 - Armies and civilians move more slowly at night (80% pace at the darkest hour), while they sit by their campfires. Fights go on as before. Number: `weather.nightMove` in game.json.
 
