@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.104: more battles in the record
+- A fight that drags on for more than 90 seconds is now closed in the chronicle (losses, who held the field, a memorial stone and report card) and the fighting after it becomes the next battle ("The Third Battle of Ashford"). Before, a whole front's fighting could be one endless battle (one finished battle by minute 25 on a test map; now about fifteen). Number: `chronicle.battleMaxSeconds`.
+
 ## v0.10.103: victors' banners
 - A finished great battle's memorial stone now flies a small waving banner in the colours of the kingdom that held the field.
 
