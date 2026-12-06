@@ -455,7 +455,7 @@
     "hauntPerLevel": 40
   },
   "sound": {
-    "//": "Synthesised placeholder sound. volume: master. The battle din (din) is full when dinFull soldiers are fighting on screen, with clangs of steel at clash. rain and wind follow the weather. cue: loudness of horns, bells, fanfares and drums; the same cue repeats at most every cueGapSeconds.",
+    "//": "Synthesised placeholder sound. volume: master. The battle din (din) is full when dinFull soldiers are fighting on screen, with clangs of steel at clash. rain and wind follow the weather. cue: loudness of horns, bells, fanfares and drums; thunder: after lightning; the same cue repeats at most every cueGapSeconds.",
     "volume": 0.5,
     "din": 0.3,
     "dinFull": 400,
@@ -463,7 +463,9 @@
     "rain": 0.12,
     "wind": 0.15,
     "cue": 0.35,
-    "cueGapSeconds": 3
+    "cueGapSeconds": 3,
+    "//thunder": "Loudness of the thunder after a lightning strike (half when the strike is off screen).",
+    "thunder": 0.5
   },
   "speed": {
     "//": "View only. Each frame the sim may take at most frameBudgetMs (at least one tick); if it falls behind, the game runs slower rather than stuttering.",
@@ -519,7 +521,13 @@
     "fogAlpha": 0.5,
     "//rainbow": "After a downpour (rain 0.5 or more) clears in daylight, a rainbow fades over rainbowSeconds of game time, at most rainbowAlpha.",
     "rainbowSeconds": 12,
-    "rainbowAlpha": 0.22
+    "rainbowAlpha": 0.22,
+    "//storm": "In rain of at least stormAt there is thunder and lightning: every boltEverySeconds of game time a strike comes with odds boltChance, lasting boltSeconds, lighting the screen at most flashAlpha (half that when the bolt is off screen).",
+    "stormAt": 0.7,
+    "boltEverySeconds": 3,
+    "boltChance": 0.5,
+    "boltSeconds": 0.5,
+    "flashAlpha": 0.22
   },
   "weather": {
     "//": "Rain and snow (see sky: when and how hard) in the sim, the same for every kingdom: in a full downpour soldiers march at rainMove of their pace and arrows and catapults hit at rainRanged; snow likewise (on top of winter's own slower marching). Lighter rain or snow scales between 1 and these. A downpour or snowstorm reaching newsAt makes the news.",

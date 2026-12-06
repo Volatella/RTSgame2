@@ -161,6 +161,36 @@ export class Sky {
         }
       }
     }
+    // Lightning in a thunderstorm: a flash over everything and a jagged bolt.
+    const bolt = lightning(s);
+    if (bolt) {
+      const sx = ox + bolt.x * z;
+      const sy = oy + bolt.y * z;
+      const seen = sx > -40 && sy > -40 && sx < w + 40 && sy < h + 40;
+      const fade = (1 - bolt.age) * (1 - bolt.age);
+      ctx.fillStyle = `rgba(225,232,255,${(k.flashAlpha * fade * (seen ? 1 : 0.5)).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+      if (seen && bolt.age < 0.6) {
+        const pts: number[] = [];
+        let x = sx + (hash01(bolt.id * 13 + 1) - 0.5) * 160;
+        const steps = 9;
+        for (let i = 0; i <= steps; i++) {
+          const y = -10 + (sy + 10) * (i / steps);
+          const jig = i === steps ? 0 : (hash01(bolt.id * 13 + i + 2) - 0.5) * 50;
+          x = x + (sx - x) / (steps - i + 1) + jig;
+          pts.push(i === steps ? sx : x, y);
+        }
+        const a = 1 - bolt.age / 0.6;
+        for (const [lw, al] of [[9, 0.18], [2.5, 0.95]] as const) {
+          ctx.strokeStyle = `rgba(235,240,255,${(al * a).toFixed(3)})`;
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          ctx.moveTo(pts[0], pts[1]);
+          for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+          ctx.stroke();
+        }
+      }
+    }
     // Rain streaks or snowflakes, on the screen.
     const amount = Math.max(wx.rain, wx.snow);
     if (amount < 0.02) return;
@@ -188,6 +218,26 @@ export class Sky {
       }
     }
   }
+}
+
+/**
+ * The lightning strike under way at this tick, or null. In rain of at least
+ * sky.stormAt, each boltEverySeconds slot of game time holds a strike with
+ * odds boltChance, lasting boltSeconds, at a hashed spot on the map. Worked
+ * out from the tick alone, so it is the same every time and freezes on pause.
+ */
+export function lightning(s: SimState): { id: number; age: number; x: number; y: number } | null {
+  const k = sky();
+  if (weather(s.tick).rain < k.stormAt) return null;
+  const slotLen = Math.max(2, Math.round(k.boltEverySeconds * TPS));
+  const len = Math.max(1, Math.round(k.boltSeconds * TPS));
+  const id = Math.floor(s.tick / slotLen);
+  if (hash01(id * 7 + 3) >= k.boltChance) return null;
+  const start = id * slotLen + Math.floor(hash01(id * 7 + 1) * Math.max(1, slotLen - len));
+  const age = (s.tick - start) / len;
+  if (age < 0 || age >= 1) return null;
+  const size = s.map.size;
+  return { id, age, x: hash01(id * 7 + 5) * size, y: hash01(id * 7 + 6) * size };
 }
 
 /** Soldiers per side per campCell square; a fire in each square with enough of them. */
