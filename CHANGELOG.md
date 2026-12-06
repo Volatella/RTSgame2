@@ -2,6 +2,9 @@
 
 Version numbers are `0.<phase>.<n>`: a new phase raises the middle number, a smaller change in between raises the last one. The game shows its version at the left of the top bar, and the launcher prints it when it starts.
 
+## v0.10.102: night marches
+- Armies and civilians move more slowly at night (80% pace at the darkest hour), while they sit by their campfires. Fights go on as before. Number: `weather.nightMove` in game.json.
+
 ## v0.10.101: weather tips
 - Two new tips in the help bar: what rain, snow, floods and fog do, and the campfires at night.
 

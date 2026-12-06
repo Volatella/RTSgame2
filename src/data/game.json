@@ -533,7 +533,9 @@
     "fogFrom": 0.62,
     "fogTo": 0.92,
     "fogRange": 0.5,
-    "fogNewsAt": 0.6
+    "fogNewsAt": 0.6,
+    "//nightMove": "At deepest night (see sky: day and night) soldiers march at nightMove of their pace; dusk and dawn in between.",
+    "nightMove": 0.8
   },
   "champions": {
     "//": "Named heroes, single markers. When a battle (see chronicle) has cost riseDeaths lives, the side with most soldiers there may (riseChance) raise a champion, at most perSide living at once. A champion walks at speed tiles a second toward the fiercest fight (own soldiers facing at least fightAt foes) within searchRadius, else its biggest crowd of soldiers. Own soldiers within auraRadius gain auraMorale morale a second. Each second near foes it may fall: riskPerFoe per foe within 2 tiles, divided by (1 + friends × guardPerFriend) and (1 + battles × renownGuard), at most maxRisk; its fall shakes morale like losing a place of level fallShockLevel. Titles after knightAfter and legendAfter battles.",
